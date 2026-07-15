@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tiệm Ăn Smart - AI Menu Builder</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-fixed-variant": "#783200",
+                        "primary-container": "#00855d",
+                        "primary": "#006948",
+                        "on-error": "#ffffff",
+                        "surface-container-low": "#f0f3ff",
+                        "outline-variant": "#bccac0",
+                        "surface-bright": "#f9f9ff",
+                        "surface-container-lowest": "#ffffff",
+                        "secondary-fixed-dim": "#ffb690",
+                        "outline": "#6d7a72",
+                        "error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffdad7",
+                        "surface-container-highest": "#d8e3fb",
+                        "surface": "#f9f9ff",
+                        "secondary-fixed": "#ffdbca",
+                        "on-primary-fixed-variant": "#005137",
+                        "surface-tint": "#006c4a",
+                        "surface-container": "#e7eeff",
+                        "on-primary": "#ffffff",
+                        "inverse-on-surface": "#ecf1ff",
+                        "tertiary-container": "#ba5551",
+                        "on-secondary-container": "#5c2400",
+                        "tertiary-fixed-dim": "#ffb3ae",
+                        "secondary-container": "#fd761a",
+                        "on-primary-container": "#f5fff7",
+                        "surface-variant": "#d8e3fb",
+                        "inverse-surface": "#263143",
+                        "on-tertiary-fixed": "#410004",
+                        "error": "#ba1a1a",
+                        "background": "#f9f9ff",
+                        "tertiary": "#9b3e3b",
+                        "on-secondary-fixed": "#341100",
+                        "secondary": "#9d4300",
+                        "on-surface": "#111c2d",
+                        "on-tertiary": "#ffffff",
+                        "surface-dim": "#cfdaf2",
+                        "on-tertiary-fixed-variant": "#7f2928",
+                        "on-primary-fixed": "#002114",
+                        "primary-fixed-dim": "#68dba9",
+                        "on-tertiary-container": "#fffbff",
+                        "on-background": "#111c2d",
+                        "surface-container-high": "#dee8ff",
+                        "on-secondary": "#ffffff",
+                        "on-error-container": "#93000a",
+                        "inverse-primary": "#68dba9",
+                        "primary-fixed": "#85f8c4",
+                        "on-surface-variant": "#3d4a42"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px",
+                        "2xl": "1rem"
+                    },
+                    "spacing": {
+                        "base": "4px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "40px",
+                        "container-max": "1280px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "headline-lg": ["Be Vietnam Pro"],
+                        "body-md": ["Be Vietnam Pro"],
+                        "body-lg": ["Be Vietnam Pro"],
+                        "label-md": ["Be Vietnam Pro"],
+                        "headline-md": ["Be Vietnam Pro"],
+                        "headline-lg-mobile": ["Be Vietnam Pro"],
+                        "display-lg": ["Be Vietnam Pro"],
+                        "label-sm": ["Be Vietnam Pro"]
+                    },
+                    "fontSize": {
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                        "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                        "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                        "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined.fill {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+        .bento-card {
+            background: #FFFFFF;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .bento-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
+        }
+        .shimmer {
+            background: linear-gradient(90deg, #f0f3ff 25%, #dee8ff 50%, #f0f3ff 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite linear;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md min-h-screen flex">
+<!-- SideNavBar -->
+<nav class="bg-surface-container-lowest border-r border-outline-variant h-screen w-64 fixed left-0 top-0 hidden md:flex flex-col p-gutter gap-4 z-40">
+<div class="flex items-center gap-3 mb-8">
+<img alt="Tiệm Ăn Smart Logo" class="w-10 h-10 rounded-lg object-cover" src="https://lh3.googleusercontent.com/aida/AP1WRLsxlRfAfEvc_wek-zMjLulik2wPC_47SXnBsjaMM-Q6WyaAsizMUUzFW0b91Hef4GVTeFcgFEFBaHyTGu6JXw_MXPpOoezWTGT9VC5h_ilCEN96KFaqdNxDnhzMIAUxz3ARTH42ggZ5-XYUsMM5N3rYHanvEmYudRDHElqR5ofIzQceQuHaMxTnCCQ0XErUZd-VEDG7LaNPf_JP6JKldOEphe-j78cgiqz8nAd1jcHjUAAxmFgZw3BnYA1i"/>
+<div>
+<h1 class="font-headline-md text-headline-md text-primary tracking-tight">Admin Panel</h1>
+<p class="font-label-md text-label-md text-on-surface-variant">Tiệm Ăn Smart</p>
+</div>
+</div>
+<div class="flex flex-col gap-2 flex-grow">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors group" href="#">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg bg-primary-container text-on-primary-container font-semibold scale-98 transition-all" href="#">
+<span class="material-symbols-outlined fill">restaurant_menu</span>
+<span class="font-label-md text-label-md">AI Menu</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors group" href="#">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">receipt_long</span>
+<span class="font-label-md text-label-md">Orders</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors group" href="#">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Debt</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors group" href="#">
+<span class="material-symbols-outlined text-outline group-hover:text-primary transition-colors">analytics</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+</div>
+<button class="mt-auto flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors">
+<span class="material-symbols-outlined">chat</span>
+<span class="font-label-md text-label-md">Support Chat</span>
+</button>
+<div class="flex items-center gap-3 pt-4 border-t border-outline-variant mt-4">
+<img alt="Admin profile" class="w-10 h-10 rounded-full object-cover" data-alt="A professional headshot of a young modern office worker with a bright, welcoming smile, well-lit studio lighting, against a clean light grey background, high resolution, minimalist corporate style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"/>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md font-semibold">Admin User</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Manager</span>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 ml-0 md:ml-64 p-margin-mobile md:p-margin-desktop flex flex-col lg:flex-row gap-gutter min-h-screen">
+<!-- Center Canvas: Menu Builder -->
+<div class="flex-1 flex flex-col gap-6 max-w-4xl">
+<!-- Header & Controls -->
+<header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-surface-container-lowest p-6 rounded-2xl bento-card">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Menu Builder</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Design the daily menu or let AI optimize it for you.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-2 bg-surface-container-low text-primary px-4 py-2 rounded-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined">calendar_today</span>
+                        Mon, Oct 24
+                    </button>
+<button class="flex items-center gap-2 bg-secondary-container text-on-secondary-container px-4 py-2 rounded-lg font-label-md text-label-md font-semibold hover:opacity-90 transition-opacity shadow-sm relative overflow-hidden group">
+<div class="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+<span class="material-symbols-outlined fill">auto_awesome</span>
+                        AI Suggestion
+                    </button>
+</div>
+</header>
+<!-- Menu Grid -->
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+<!-- Dish Card 1 -->
+<article class="bento-card rounded-2xl overflow-hidden flex flex-col group relative">
+<div class="h-48 w-full relative overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A beautiful overhead shot of a fresh grilled salmon salad bowl with vibrant greens, cherry tomatoes, and a light citrus dressing, served in a modern matte white bowl on a light slate table, bright natural daylight, high-end food photography style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBpNTX0tMRQgLa_Ioa53o8SOfKqxX9uR1tZd9ZEO9vAnc9mcVUhorI7JpaF2btmgZZ1JLccl3Em8sULl6NQk1vzBGOSjbMVvT0UpHmoE3vdkSIRc_fxebsK8fUJmZI1hg9eGI3smzGHe4_u9CdXatvgJTbJaRTvR_BFzD97myKSpuTe5zFVR0dleR3ihTXo3MfkIg1BqIHr1-HCYG0STERZWIqcnkkmNPNr9qkOTLuF1cyvGGkd2tRXcg"/>
+<div class="absolute top-3 right-3 flex gap-1">
+<span class="bg-white/90 backdrop-blur-sm text-primary px-2 py-1 rounded-md font-label-sm text-label-sm shadow-sm">High Protein</span>
+</div>
+</div>
+<div class="p-4 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-headline-md text-[18px] leading-snug font-semibold text-on-surface">Grilled Salmon Salad</h3>
+<span class="font-label-md text-label-md font-bold text-primary">85k</span>
+</div>
+<p class="font-body-md text-label-sm text-on-surface-variant line-clamp-2 mb-4">Fresh Norwegian salmon, mixed greens, cherry tomatoes, citrus vinaigrette.</p>
+<div class="mt-auto flex justify-between items-center pt-3 border-t border-surface-container">
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">local_fire_department</span> 420 kcal</span>
+<div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-md transition-colors"><span class="material-symbols-outlined text-[20px]">edit</span></button>
+<button class="p-1.5 text-error hover:bg-error-container rounded-md transition-colors"><span class="material-symbols-outlined text-[20px]">delete</span></button>
+</div>
+</div>
+</div>
+</article>
+<!-- Dish Card 2 -->
+<article class="bento-card rounded-2xl overflow-hidden flex flex-col group relative">
+<div class="h-48 w-full relative overflow-hidden">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="A comforting bowl of modern Vietnamese Pho with tender rare beef slices, fresh herbs, and clear rich broth, photographed top-down on a minimalist wooden surface with bright, clean natural lighting, high contrast, sharp details." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD-wrMeVpT-zO3YIRgSE2x6Cr-tIJHCqaX1hY5zoG0GTunNvzGvxz6mzenO0BpzRf1Ui94lZ0zWrYqDVQ0mHRuqqYYdNaRmC3QXEj9vd5BvIDTK8vIxY2tiBLQmFnOcZXJ8fDZuYlAPe1KLFq5_IKJE2E8jaS61suQsp6iKn4ypiQ3RV_nrku0eCoSOKs6agLfCfvAMj463_oUN3Us0OctGJWYHMQpm_qWhuxuGjSb9gGWfAObkH5cQnw"/>
+</div>
+<div class="p-4 flex-1 flex flex-col">
+<div class="flex justify-between items-start mb-2">
+<h3 class="font-headline-md text-[18px] leading-snug font-semibold text-on-surface">Classic Beef Pho</h3>
+<span class="font-label-md text-label-md font-bold text-primary">65k</span>
+</div>
+<p class="font-body-md text-label-sm text-on-surface-variant line-clamp-2 mb-4">Traditional clear broth, tender beef slices, fresh rice noodles, and aromatic herbs.</p>
+<div class="mt-auto flex justify-between items-center pt-3 border-t border-surface-container">
+<span class="font-label-sm text-label-sm text-outline flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">local_fire_department</span> 550 kcal</span>
+<div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+<button class="p-1.5 text-on-surface-variant hover:text-primary hover:bg-surface-container-low rounded-md transition-colors"><span class="material-symbols-outlined text-[20px]">edit</span></button>
+<button class="p-1.5 text-error hover:bg-error-container rounded-md transition-colors"><span class="material-symbols-outlined text-[20px]">delete</span></button>
+</div>
+</div>
+</div>
+</article>
+<!-- Add New Slot -->
+<div class="bento-card rounded-2xl border-2 border-dashed border-outline-variant bg-surface-bright flex flex-col items-center justify-center p-6 h-full min-h-[300px] cursor-pointer hover:border-primary hover:bg-surface-container-low transition-colors group">
+<div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-4 group-hover:bg-primary group-hover:text-white transition-colors">
+<span class="material-symbols-outlined text-[28px]">add</span>
+</div>
+<span class="font-label-md text-label-md font-medium text-on-surface-variant group-hover:text-primary">Add from Library</span>
+</div>
+</section>
+<!-- Bottom Action -->
+<div class="mt-auto pt-6 flex justify-end">
+<button class="bg-primary text-on-primary px-8 py-3 rounded-xl font-label-md text-label-md font-bold shadow-lg shadow-primary/20 hover:bg-surface-tint transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined">publish</span>
+                    Publish Daily Menu
+                </button>
+</div>
+</div>
+<!-- Right Sidebar: AI Optimizer & Library -->
+<aside class="w-full lg:w-80 flex flex-col gap-6 flex-shrink-0">
+<!-- AI Optimizer Panel -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 border border-secondary-fixed-dim/30 shadow-lg relative overflow-hidden bento-card">
+<div class="absolute top-0 right-0 w-32 h-32 bg-secondary-container/10 rounded-bl-full -mr-10 -mt-10 blur-2xl"></div>
+<div class="flex items-center gap-2 mb-4 relative">
+<span class="material-symbols-outlined text-secondary-container fill">model_training</span>
+<h3 class="font-label-md text-label-md font-bold text-on-surface">Smart Optimizer</h3>
+</div>
+<div class="space-y-4 relative">
+<div class="flex gap-3 items-start bg-secondary-fixed/30 p-3 rounded-xl border border-secondary-fixed-dim/20">
+<span class="material-symbols-outlined text-secondary text-[20px] mt-0.5">insights</span>
+<div>
+<p class="font-body-md text-label-sm text-on-surface-variant leading-relaxed">This menu is low on protein compared to user preferences. Consider adding a chicken dish.</p>
+<button class="mt-2 text-primary font-label-sm text-label-sm font-semibold hover:underline">View Suggestions</button>
+</div>
+</div>
+<div class="flex gap-3 items-start bg-surface-container p-3 rounded-xl">
+<span class="material-symbols-outlined text-primary text-[20px] mt-0.5">check_circle</span>
+<div>
+<p class="font-body-md text-label-sm text-on-surface-variant leading-relaxed">Average price is 75k, fitting well within the target user budget range.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Dish Library Quick Search -->
+<div class="bg-surface-container-lowest rounded-2xl p-5 flex-1 bento-card flex flex-col">
+<h3 class="font-label-md text-label-md font-bold text-on-surface mb-4">Dish Library</h3>
+<div class="relative mb-4">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="w-full bg-surface-bright border border-outline-variant rounded-xl py-2 pl-10 pr-4 font-body-md text-label-sm focus:border-primary focus:ring-1 focus:ring-primary transition-all outline-none" placeholder="Search dishes..." type="text"/>
+</div>
+<div class="flex gap-2 mb-4 overflow-x-auto pb-2 scrollbar-hide">
+<span class="px-3 py-1 bg-surface-container-high rounded-full font-label-sm text-label-sm whitespace-nowrap cursor-pointer hover:bg-primary-container hover:text-on-primary-container transition-colors">All</span>
+<span class="px-3 py-1 bg-surface-bright border border-outline-variant rounded-full font-label-sm text-label-sm whitespace-nowrap cursor-pointer hover:bg-surface-container transition-colors">Chicken</span>
+<span class="px-3 py-1 bg-surface-bright border border-outline-variant rounded-full font-label-sm text-label-sm whitespace-nowrap cursor-pointer hover:bg-surface-container transition-colors">Vegan</span>
+</div>
+<div class="flex flex-col gap-3 overflow-y-auto pr-2" style="max-height: 400px;">
+<!-- Library Item -->
+<div class="flex items-center gap-3 p-2 rounded-xl hover:bg-surface-container-low transition-colors cursor-pointer group border border-transparent hover:border-outline-variant/30">
+<img class="w-12 h-12 rounded-lg object-cover" data-alt="A small square thumbnail image of a perfectly roasted chicken breast with quinoa and steamed broccoli, bright, appetizing colors, clean white background." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBirKKt-wcQ1_JrIIxrHcse6WeZgv7e3BjI89SnLwVLVCPJGzmXZI_TUBLmoGGVER5AAIBNrYTLloPra7x35HT5L0_KCRe_oh0UMGfLBu90pUkVPFfH_8NBmxQecnuKv2lOhcY9yzIMKl9DMp2l-VwT84mZMKGpUR8AWkbaGdFgu6n7A3fhtVg0bFBvH6_IS2VwGMfzvpAyd0yhghh2BMDGMSSYUr_o5m4QIhKhvplsgq8BKlwaiavjEw"/>
+<div class="flex-1">
+<h4 class="font-label-md text-label-sm font-semibold text-on-surface">Herb Roasted Chicken</h4>
+<span class="font-label-sm text-label-sm text-outline">70k • High Protein</span>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+<!-- Library Item -->
+<div class="flex items-center gap-3 p-2 rounded-xl hover:bg-surface-container-low transition-colors cursor-pointer group border border-transparent hover:border-outline-variant/30">
+<img class="w-12 h-12 rounded-lg object-cover" data-alt="A small square thumbnail of a vibrant vegan buddha bowl with roasted sweet potatoes, chickpeas, avocado, and kale, bright studio lighting, minimalist style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBOsh96jMAy2aYRr4cI5CSR-pRYUTLWlVAuEptlqLa-3JdjcuozyJPtg8TSweCU6I7jrtYRM568OAT-La71TZK79G6u-oIoTqwSw4SYTgjGUxQhNb_OehIwNbB3c_NphLEzi5IV-ZYyEpM2VdbFDJVmOXQfU1SWS1n84dbc4XyBXnuH23HgZ7m-IjL9C7PrbJJfoigqecvWqsJjDRcgXzU4CHG-22L27htBhqzWumtOvNGgtMayHzxiBQ"/>
+<div class="flex-1">
+<h4 class="font-label-md text-label-sm font-semibold text-on-surface">Vegan Power Bowl</h4>
+<span class="font-label-sm text-label-sm text-outline">80k • Vegan</span>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+</div>
+</div>
+</aside>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="bg-white shadow-lg fixed bottom-0 w-full z-50 md:hidden rounded-t-xl flex justify-around items-center px-4 py-2 pb-safe border-t border-outline-variant/20">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-colors p-2" href="#">
+<span class="material-symbols-outlined text-[24px]">home</span>
+<span class="font-label-sm text-[10px] mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-2xl px-4 py-1 scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined fill text-[24px]">smart_toy</span>
+<span class="font-label-sm text-[10px] mt-1 font-semibold">AI Menu</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-colors p-2" href="#">
+<span class="material-symbols-outlined text-[24px]">chat_bubble</span>
+<span class="font-label-sm text-[10px] mt-1">Chat</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-colors p-2" href="#">
+<span class="material-symbols-outlined text-[24px]">person</span>
+<span class="font-label-sm text-[10px] mt-1">Profile</span>
+</a>
+</nav>
+</body></html>

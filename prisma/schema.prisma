@@ -1,0 +1,145 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+enum UserStatus {
+  ACTIVE
+  PENDING_VERIFICATION
+  LOCKED
+}
+
+enum OrderStatus {
+  PENDING      // Chờ xác nhận
+  PREPARING    // Đang chuẩn bị / nấu
+  DELIVERING   // Đang giao
+  DELIVERED    // Đã giao thành công
+  CANCELLED    // Đã hủy
+}
+
+enum PaymentStatus {
+  UNPAID       // Chưa thanh toán (Ghi nợ)
+  PAID         // Đã thanh toán
+}
+
+enum TransactionType {
+  ORDER        // Phát sinh nợ từ đơn hàng
+  PAYMENT      // Thanh toán nợ (trả tiền mặt, chuyển khoản)
+  ADJUSTMENT   // Điều chỉnh nợ thủ công bởi Admin
+}
+
+model Company {
+  id        String   @id @default(uuid())
+  name      String   // Tên doanh nghiệp (ví dụ: FPT, Viettel...)
+  address   String?  // Địa chỉ doanh nghiệp
+  users     User[]
+  orders    Order[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id          String     @id // Khóa chính map với User ID từ Supabase Auth
+  email       String     @unique
+  phone       String     @unique // Số điện thoại chính chủ để liên lạc nhanh
+  fullName    String
+  role        UserRole   @default(CUSTOMER)
+  status      UserStatus @default(ACTIVE)
+  
+  // Quản lý công nợ
+  debtLimit   Decimal    @default(300000.00) // Hạn mức nợ mặc định: 300,000 VND
+  currentDebt Decimal    @default(0.00)      // Tổng nợ hiện tại trong tháng
+  
+  // Quan hệ doanh nghiệp
+  companyId   String
+  company     Company    @relation(fields: [companyId], references: [id])
+  
+  orders       Order[]
+  transactions DebtTransaction[]
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Dish {
+  id          String          @id @default(uuid())
+  name        String
+  description String?
+  price       Decimal         // Giá tiền món ăn
+  imageUrl    String?
+  isAvailable Boolean         @default(true)
+  
+  // Quan hệ với thực đơn ngày
+  menuItems   DailyMenuItem[]
+  orderItems  OrderItem[]
+  
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model DailyMenuItem {
+  id        String   @id @default(uuid())
+  date      String   // Định dạng YYYY-MM-DD để dễ quản lý menu theo ngày cụ thể
+  dishId    String
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([date, dishId]) // Đảm bảo món ăn không bị trùng trong một ngày
+}
+
+model Order {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id])
+  companyId     String
+  company       Company       @relation(fields: [companyId], references: [id])
+  
+  date          String        // Ngày nhận suất ăn (định dạng YYYY-MM-DD)
+  status        OrderStatus   @default(PENDING)
+  paymentStatus PaymentStatus @default(UNPAID)
+  totalAmount   Decimal
+  
+  orderItems    OrderItem[]
+  transactions  DebtTransaction[]
+  
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId    String
+  dish      Dish     @relation(fields: [dishId], references: [id])
+  quantity  Int      @default(1)
+  price     Decimal  // Lưu giá tại thời điểm đặt để tránh bị ảnh hưởng khi giá món ăn thay đổi
+  
+  createdAt DateTime @default(now())
+}
+
+model DebtTransaction {
+  id          String          @id @default(uuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
+  orderId     String?         // Liên kết với đơn hàng nếu giao dịch phát sinh từ đơn hàng
+  order       Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
+  amount      Decimal         // Số tiền phát sinh (âm đối với nợ mới, dương khi thanh toán)
+  type        TransactionType
+  note        String?         // Ghi chú thanh toán (ví dụ: Chuyển khoản Techcombank, Tiền mặt...)
+  
+  createdAt   DateTime        @default(now())
+}

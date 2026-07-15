@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Tiệm Ăn Smart - Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary-container": "#5c2400",
+                    "background": "#f9f9ff",
+                    "surface-container": "#e7eeff",
+                    "primary-container": "#00855d",
+                    "primary-fixed": "#85f8c4",
+                    "surface-container-lowest": "#ffffff",
+                    "tertiary": "#9b3e3b",
+                    "tertiary-container": "#ba5551",
+                    "error": "#ba1a1a",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-fixed": "#ffdad7",
+                    "surface-variant": "#d8e3fb",
+                    "on-secondary-fixed-variant": "#783200",
+                    "inverse-primary": "#68dba9",
+                    "on-error": "#ffffff",
+                    "tertiary-fixed-dim": "#ffb3ae",
+                    "on-secondary-fixed": "#341100",
+                    "surface-container-highest": "#d8e3fb",
+                    "on-background": "#111c2d",
+                    "on-secondary": "#ffffff",
+                    "secondary-fixed": "#ffdbca",
+                    "on-tertiary-fixed-variant": "#7f2928",
+                    "secondary-container": "#fd761a",
+                    "on-primary-fixed-variant": "#005137",
+                    "error-container": "#ffdad6",
+                    "surface-dim": "#cfdaf2",
+                    "secondary-fixed-dim": "#ffb690",
+                    "surface-container-low": "#f0f3ff",
+                    "on-tertiary-fixed": "#410004",
+                    "on-primary-fixed": "#002114",
+                    "inverse-on-surface": "#ecf1ff",
+                    "outline-variant": "#bccac0",
+                    "primary-fixed-dim": "#68dba9",
+                    "on-surface-variant": "#3d4a42",
+                    "surface-container-high": "#dee8ff",
+                    "on-error-container": "#93000a",
+                    "primary": "#006948",
+                    "on-surface": "#111c2d",
+                    "on-primary-container": "#f5fff7",
+                    "on-primary": "#ffffff",
+                    "surface-bright": "#f9f9ff",
+                    "secondary": "#9d4300",
+                    "outline": "#6d7a72",
+                    "surface": "#f9f9ff",
+                    "on-tertiary-container": "#fffbff",
+                    "surface-tint": "#006c4a",
+                    "inverse-surface": "#263143"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "margin-mobile": "16px",
+                    "margin-desktop": "40px",
+                    "container-max": "1280px",
+                    "base": "4px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "body-lg": ["Be Vietnam Pro"],
+                    "headline-lg-mobile": ["Be Vietnam Pro"],
+                    "label-sm": ["Be Vietnam Pro"],
+                    "display-lg": ["Be Vietnam Pro"],
+                    "headline-lg": ["Be Vietnam Pro"],
+                    "headline-md": ["Be Vietnam Pro"],
+                    "body-md": ["Be Vietnam Pro"],
+                    "label-md": ["Be Vietnam Pro"]
+            },
+            "fontSize": {
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}]
+            }
+          },
+        }
+      }
+    </script>
+<style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .glass-top {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen pb-24 md:pb-0">
+<!-- TopNavBar (Mobile First, Hide Bottom Nav on MD) -->
+<header class="glass-top shadow-[0_8px_30px_rgba(0,0,0,0.04)] docked full-width top-0 sticky z-50 transition-all duration-300">
+<div class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
+<div class="flex items-center gap-3">
+<img alt="Tiệm Ăn Smart Logo" class="w-10 h-10 object-cover rounded-full shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZN5L19osK19pN-dF8a2TeXhmnqlbDDiDCdUN1qmTVLSwZJyMvY4zK5Ro8BKE0pzEDLWiQnWrA304aYqXt-f0AJ3vtpRV8oTWLQtGxPfS5fsxQuc5wqMHSLZO0MU-d4CpYL0i32eJnZI4GgUQ00NXGN-eAkKGV3aPP3wSV6VQ_DDCCeYtH_q2sEv7Tt_EjygtyCPjRPD4t03FDLHWUo5NykfAR4KK_EtOrcGanRojEwuyjEbr8vDdQSg"/>
+<span class="font-display-lg text-headline-md text-primary dark:text-primary-fixed tracking-tight">Tiệm Ăn Smart</span>
+</div>
+<!-- Desktop Nav Items -->
+<nav class="hidden md:flex gap-8">
+<a class="text-primary dark:text-primary-fixed font-bold border-b-2 border-primary py-2 hover:bg-surface-container-low transition-colors duration-200" href="#">Home</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary py-2 hover:bg-surface-container-low transition-colors duration-200" href="#">AI Menu</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary py-2 hover:bg-surface-container-low transition-colors duration-200" href="#">Orders</a>
+<a class="text-on-surface-variant dark:text-surface-variant hover:text-primary py-2 hover:bg-surface-container-low transition-colors duration-200" href="#">Profile</a>
+</nav>
+<div class="flex items-center gap-4">
+<button aria-label="notifications" class="relative p-2 rounded-full hover:bg-surface-container-low transition-colors text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button aria-label="shopping_cart" class="relative p-2 rounded-full hover:bg-surface-container-low transition-colors text-primary md:hidden">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">shopping_cart</span>
+<span class="absolute top-1 right-0 bg-primary text-on-primary text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">2</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-6 space-y-6 md:space-y-8">
+<!-- Welcome & Status Bento Row -->
+<section class="grid grid-cols-1 md:grid-cols-12 gap-4">
+<!-- Welcome Card -->
+<div class="md:col-span-4 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+<div>
+<h2 class="font-headline-md text-headline-md mb-1 text-on-surface">Good Morning, Alex 👋</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Ready to plan your meals for the week?</p>
+</div>
+<div class="mt-4 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-container">star</span>
+<span class="font-label-md text-label-md text-secondary-container">Gold Member</span>
+</div>
+</div>
+<!-- Debt Limit Widget -->
+<div class="md:col-span-4 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+<div class="flex justify-between items-center mb-3">
+<h3 class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Weekly Allowance</h3>
+<span class="material-symbols-outlined text-outline">account_balance_wallet</span>
+</div>
+<div class="mb-2 flex justify-between items-baseline">
+<span class="font-headline-md text-headline-md text-primary">120k</span>
+<span class="font-body-md text-body-md text-on-surface-variant">/ 300k limit</span>
+</div>
+<div class="w-full h-2 bg-surface-variant rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-primary-container w-[40%] rounded-full"></div>
+</div>
+<p class="mt-2 font-label-sm text-label-sm text-on-surface-variant text-right">40% used</p>
+</div>
+<!-- Cut-off Time Counter -->
+<div class="md:col-span-4 bg-primary rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.08)] text-on-primary relative overflow-hidden flex flex-col justify-center">
+<div class="absolute -right-6 -top-6 opacity-20">
+<span class="material-symbols-outlined text-9xl">schedule</span>
+</div>
+<div class="relative z-10">
+<h3 class="font-label-md text-label-md opacity-90 mb-1 uppercase tracking-wider">Order Cut-off Time</h3>
+<div class="font-display-lg text-headline-lg-mobile md:text-headline-lg font-bold mb-2 tracking-tight">02h 15m</div>
+<p class="font-body-md text-body-md opacity-90 flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">info</span>
+                        Until 10:00 AM today
+                    </p>
+</div>
+</div>
+</section>
+<!-- AI Recommendation Bento -->
+<section>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary-container" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Today's Picks for You</h2>
+</div>
+<button class="text-primary font-label-md text-label-md hover:underline">View All</button>
+</div>
+<div class="flex overflow-x-auto hide-scrollbar gap-4 pb-4 md:grid md:grid-cols-3 md:overflow-visible">
+<!-- Quick Order Card 1 -->
+<div class="min-w-[280px] md:min-w-0 bg-surface-container-lowest rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col border border-transparent hover:border-primary-container/30 transition-all">
+<div class="bg-cover bg-center w-full h-40" data-alt="A beautifully plated grilled salmon fillet resting on a bed of fresh quinoa and vibrant steamed broccoli. The scene is shot from a top-down perspective on a minimalist white ceramic plate, placed on a light oak wooden table. Soft, natural window lighting creates a bright, modern, and healthy food aesthetic with subtle shadows and high clarity." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBs5q80sRzRKYHFqNsl8d_zkWVeJgfKbQ8fph1QAVcMkXQTXgs_oE0QKjwoFtHLnZQs11GCjlvSR55XfxzhoCugRJvFoTgj2CsqqZ1_kLBMY2zajrl5wVwYVDcecskhy0e1pf_W7GOicQJysH6nKs4SqSdX6NkZzqC_Bw6_mDZkGbaqbIPL8hDFgHRp8Rm2V_uToy75wz-CoPe0kIWB0HYUnKr-YuDhsnjE2YovMF3nhGfkmt0ObUJHeg')">
+<div class="p-3 flex justify-end">
+<span class="bg-white/90 text-primary-container font-label-sm text-label-sm px-2 py-1 rounded-full shadow-sm backdrop-blur-sm">Keto Friendly</span>
+</div>
+</div>
+<div class="p-4 flex flex-col flex-grow justify-between gap-4">
+<div>
+<h3 class="font-headline-md text-[18px] leading-tight mb-1">Grilled Salmon Bowl</h3>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">Fresh Norwegian salmon, quinoa, broccoli, light soy glaze.</p>
+</div>
+<div class="flex items-center justify-between mt-auto">
+<span class="font-headline-md text-[18px] text-primary">65k</span>
+<button class="bg-primary text-on-primary p-2 rounded-lg hover:bg-primary-container transition-colors shadow-sm flex items-center justify-center">
+<span class="material-symbols-outlined">add_shopping_cart</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Quick Order Card 2 -->
+<div class="min-w-[280px] md:min-w-0 bg-surface-container-lowest rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col border border-transparent hover:border-primary-container/30 transition-all">
+<div class="bg-cover bg-center w-full h-40" data-alt="A hearty and colorful vegan buddha bowl filled with roasted sweet potatoes, crisp chickpeas, fresh spinach, and sliced avocado, drizzled with a creamy tahini dressing. The dish is presented in a modern, shallow matte-grey bowl set against a clean, light marble countertop. The lighting is soft and airy, emphasizing fresh, healthy, and premium culinary design." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuDS932Bz4crdfL3Sq65sAOBHUMA6YS4DhH3UT5REbJZJhZ2OAlfSIJmXGY81KCd0giy96ZIFDuGDC5uQU_xF9tHLx6X6Nm41VqD-J0mp2RzHElUZxZ5ZITyX9vrwqM1f6JUON_AJk0HDGmBqrIk_xnxqv9gSICZBtXgq88raBIqTOrcyAV2hIJ6otLcSaJYakCI-SCA8227GEQVO0mDoLEcqSHD3bK-3PoSmli40hnliyCTD4O0lr4I5A')">
+<div class="p-3 flex justify-end">
+<span class="bg-white/90 text-primary-container font-label-sm text-label-sm px-2 py-1 rounded-full shadow-sm backdrop-blur-sm">Vegan</span>
+</div>
+</div>
+<div class="p-4 flex flex-col flex-grow justify-between gap-4">
+<div>
+<h3 class="font-headline-md text-[18px] leading-tight mb-1">Roasted Veggie Buddha Bowl</h3>
+<p class="font-body-md text-body-md text-on-surface-variant line-clamp-2">Sweet potatoes, chickpeas, spinach, avocado, tahini.</p>
+</div>
+<div class="flex items-center justify-between mt-auto">
+<span class="font-headline-md text-[18px] text-primary">55k</span>
+<button class="bg-primary text-on-primary p-2 rounded-lg hover:bg-primary-container transition-colors shadow-sm flex items-center justify-center">
+<span class="material-symbols-outlined">add_shopping_cart</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center px-4 py-2 pb-safe bg-white dark:bg-on-background shadow-[0_-4px_20px_rgba(0,0,0,0.05)] shadow-lg z-50 md:hidden rounded-t-xl">
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-2xl px-4 py-1 active:bg-surface-variant transition-colors duration-150 active:scale-90" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-sm text-label-sm-mobile mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1 active:bg-surface-variant transition-colors duration-150 rounded-2xl" href="#">
+<span class="material-symbols-outlined">smart_toy</span>
+<span class="font-label-sm text-label-sm-mobile mt-1">AI Menu</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1 active:bg-surface-variant transition-colors duration-150 rounded-2xl" href="#">
+<span class="material-symbols-outlined">chat_bubble</span>
+<span class="font-label-sm text-label-sm-mobile mt-1">Chat</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-4 py-1 active:bg-surface-variant transition-colors duration-150 rounded-2xl" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-sm text-label-sm-mobile mt-1">Profile</span>
+</a>
+</nav>
+<!-- Floating AI Chatbot Bubble -->
+<button class="fixed bottom-24 right-4 md:bottom-8 md:right-8 bg-primary-container text-on-primary-container w-14 h-14 rounded-full shadow-[0_20px_40px_rgba(0,0,0,0.08)] flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform duration-200">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+<span class="absolute -top-1 -right-1 flex h-4 w-4">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary-container opacity-75"></span>
+<span class="relative inline-flex rounded-full h-4 w-4 bg-secondary-container border-2 border-white"></span>
+</span>
+</button>
+</body></html>

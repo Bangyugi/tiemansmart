@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tiệm Ăn Smart - Financial Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary-container": "#5c2400",
+                    "background": "#f9f9ff",
+                    "surface-container": "#e7eeff",
+                    "primary-container": "#00855d",
+                    "primary-fixed": "#85f8c4",
+                    "surface-container-lowest": "#ffffff",
+                    "tertiary": "#9b3e3b",
+                    "tertiary-container": "#ba5551",
+                    "error": "#ba1a1a",
+                    "on-tertiary": "#ffffff",
+                    "tertiary-fixed": "#ffdad7",
+                    "surface-variant": "#d8e3fb",
+                    "on-secondary-fixed-variant": "#783200",
+                    "inverse-primary": "#68dba9",
+                    "on-error": "#ffffff",
+                    "tertiary-fixed-dim": "#ffb3ae",
+                    "on-secondary-fixed": "#341100",
+                    "surface-container-highest": "#d8e3fb",
+                    "on-background": "#111c2d",
+                    "on-secondary": "#ffffff",
+                    "secondary-fixed": "#ffdbca",
+                    "on-tertiary-fixed-variant": "#7f2928",
+                    "secondary-container": "#fd761a",
+                    "on-primary-fixed-variant": "#005137",
+                    "error-container": "#ffdad6",
+                    "surface-dim": "#cfdaf2",
+                    "secondary-fixed-dim": "#ffb690",
+                    "surface-container-low": "#f0f3ff",
+                    "on-tertiary-fixed": "#410004",
+                    "on-primary-fixed": "#002114",
+                    "inverse-on-surface": "#ecf1ff",
+                    "outline-variant": "#bccac0",
+                    "primary-fixed-dim": "#68dba9",
+                    "on-surface-variant": "#3d4a42",
+                    "surface-container-high": "#dee8ff",
+                    "on-error-container": "#93000a",
+                    "primary": "#006948",
+                    "on-surface": "#111c2d",
+                    "on-primary-container": "#f5fff7",
+                    "on-primary": "#ffffff",
+                    "surface-bright": "#f9f9ff",
+                    "secondary": "#9d4300",
+                    "outline": "#6d7a72",
+                    "surface": "#f9f9ff",
+                    "on-tertiary-container": "#fffbff",
+                    "surface-tint": "#006c4a",
+                    "inverse-surface": "#263143"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "margin-mobile": "16px",
+                    "margin-desktop": "40px",
+                    "container-max": "1280px",
+                    "base": "4px",
+                    "gutter": "24px"
+            },
+            "fontFamily": {
+                    "body-lg": ["Be Vietnam Pro"],
+                    "headline-lg-mobile": ["Be Vietnam Pro"],
+                    "label-sm": ["Be Vietnam Pro"],
+                    "display-lg": ["Be Vietnam Pro"],
+                    "headline-lg": ["Be Vietnam Pro"],
+                    "headline-md": ["Be Vietnam Pro"],
+                    "body-md": ["Be Vietnam Pro"],
+                    "label-md": ["Be Vietnam Pro"]
+            },
+            "fontSize": {
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "headline-lg-mobile": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "label-sm": ["12px", {"lineHeight": "16px", "fontWeight": "600"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500"}]
+            }
+          }
+        }
+      }
+    </script>
+<style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased flex">
+<!-- SideNavBar (from JSON) -->
+<nav class="bg-surface-container-lowest dark:bg-on-background h-screen w-64 fixed left-0 top-0 hidden md:flex flex-col border-r border-outline-variant dark:border-outline shadow-none z-40">
+<div class="flex flex-col h-full p-gutter gap-4">
+<div class="flex items-center gap-3 mb-6">
+<img alt="Tiệm Ăn Smart Logo" class="w-10 h-10 rounded-lg" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAZN5L19osK19pN-dF8a2TeXhmnqlbDDiDCdUN1qmTVLSwZJyMvY4zK5Ro8BKE0pzEDLWiQnWrA304aYqXt-f0AJ3vtpRV8oTWLQtGxPfS5fsxQuc5wqMHSLZO0MU-d4CpYL0i32eJnZI4GgUQ00NXGN-eAkKGV3aPP3wSV6VQ_DDCCeYtH_q2sEv7Tt_EjygtyCPjRPD4t03FDLHWUo5NykfAR4KK_EtOrcGanRojEwuyjEbr8vDdQSg"/>
+<div>
+<h2 class="font-headline-md text-headline-md text-primary dark:text-primary-fixed">Admin Panel</h2>
+<p class="font-label-md text-label-md text-on-surface-variant">Tiệm Ăn Smart</p>
+</div>
+</div>
+<div class="flex flex-col gap-2 flex-grow">
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">restaurant_menu</span>
+<span class="font-label-md text-label-md">AI Menu</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">receipt_long</span>
+<span class="font-label-md text-label-md">Orders</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Debt</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 rounded-lg bg-primary-container text-on-primary-container font-semibold scale-98 transition-all hover:translate-x-1 duration-200" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+</div>
+<div class="mt-auto">
+<button class="w-full py-3 px-4 rounded-lg bg-surface-container-low text-on-surface-variant font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-surface-variant transition-colors">
+<span class="material-symbols-outlined">chat</span> Support Chat
+                </button>
+</div>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-64 min-h-screen bg-background">
+<!-- Top Navigation Bar for Mobile Only (since desktop has sidebar) - simplifying header for desktop content area -->
+<header class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto md:hidden bg-white/80 dark:bg-on-background/80 backdrop-blur-md sticky top-0 z-50 shadow-sm shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+<h1 class="font-display-lg text-headline-md text-primary dark:text-primary-fixed tracking-tight">Tiệm Ăn Smart</h1>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed">notifications</span>
+</div>
+</header>
+<div class="px-margin-mobile md:px-margin-desktop py-8 max-w-container-max mx-auto">
+<!-- Header & Actions -->
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-1">Financial Overview</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Track revenue, user growth, and ordering trends.</p>
+</div>
+<button class="bg-primary text-on-primary px-6 py-3 rounded-lg font-label-md text-label-md flex items-center gap-2 hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+<span class="material-symbols-outlined">download</span>
+                    Export Monthly Report
+                </button>
+</div>
+<!-- Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+<!-- Metrics Row (4 cols each on desktop) -->
+<div class="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<p class="font-label-md text-label-md text-on-surface-variant">Total Revenue</p>
+<span class="material-symbols-outlined text-primary bg-primary-container/20 p-2 rounded-lg">payments</span>
+</div>
+<div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">₫142.5M</h3>
+<p class="font-label-sm text-label-sm text-primary mt-1 flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">trending_up</span> +12.5% vs last month</p>
+</div>
+</div>
+<div class="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<p class="font-label-md text-label-md text-on-surface-variant">Active Users</p>
+<span class="material-symbols-outlined text-secondary-container bg-secondary-container/20 p-2 rounded-lg">group</span>
+</div>
+<div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">2,450</h3>
+<p class="font-label-sm text-label-sm text-primary mt-1 flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">trending_up</span> +5.2% vs last month</p>
+</div>
+</div>
+<div class="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<p class="font-label-md text-label-md text-on-surface-variant">Monthly Growth</p>
+<span class="material-symbols-outlined text-tertiary bg-tertiary/20 p-2 rounded-lg">show_chart</span>
+</div>
+<div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">18%</h3>
+<p class="font-label-sm text-label-sm text-primary mt-1 flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">trending_up</span> Consistent</p>
+</div>
+</div>
+<div class="col-span-1 md:col-span-3 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)] flex flex-col justify-between">
+<div class="flex justify-between items-start mb-4">
+<p class="font-label-md text-label-md text-on-surface-variant">Avg Order Value</p>
+<span class="material-symbols-outlined text-primary bg-primary-container/20 p-2 rounded-lg">shopping_bag</span>
+</div>
+<div>
+<h3 class="font-headline-lg text-headline-lg text-on-surface">₫58K</h3>
+<p class="font-label-sm text-label-sm text-error mt-1 flex items-center gap-1"><span class="material-symbols-outlined text-[16px]">trending_down</span> -1.2% vs last month</p>
+</div>
+</div>
+<!-- Main Charts Row -->
+<!-- Revenue Bar Chart (Span 8) -->
+<div class="col-span-1 md:col-span-8 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-headline-md text-headline-md text-on-surface">Revenue Overview</h3>
+<select class="bg-surface-container-low border-none rounded-md font-label-md text-label-md text-on-surface-variant py-1 px-3 focus:ring-primary focus:border-primary">
+<option>This Week</option>
+<option>This Month</option>
+<option>This Year</option>
+</select>
+</div>
+<div class="h-72 w-full relative">
+<canvas id="revenueChart"></canvas>
+</div>
+</div>
+<!-- Trends Line Chart (Span 4) -->
+<div class="col-span-1 md:col-span-4 bg-surface-container-lowest rounded-xl p-6 shadow-[0_8px_30px_rgba(0,0,0,0.04)]">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-6">Ordering Trends</h3>
+<div class="h-72 w-full relative">
+<canvas id="trendsChart"></canvas>
+</div>
+</div>
+<!-- Additional Image Bento Block for visual balance -->
+<div class="col-span-1 md:col-span-12 rounded-xl overflow-hidden shadow-[0_8px_30px_rgba(0,0,0,0.04)] relative h-48 md:h-64 mt-4">
+<img class="w-full h-full object-cover" data-alt="A modern minimalist top-down photo of fresh, healthy corporate lunches in sleek bento boxes arranged neatly on a clean white desk, with bright natural lighting, soft shadows, and subtle emerald green accents conveying smart freshness and high-quality food tech." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCV7Kb91Zvqsq5UWb2YG8ajUiEVpeaDAjvkNdPE04cQ2JVhK6wyYWPqwhoohTZuwSG6M6He0d9yw7m6iduhQe1SLbtdgLktXuDJ14eYlqnXxKf7grLAA__hWhRMAO9O2dNBqfJiRU0YEuMcnYimRNqfn5ZwSUwVBbj7Y20V3sxDd6RyUqDE3igr4b9AeBvvaJaeuEYviLAADk68DV7Ng2DaZ6kHjeMQ3t3PKF-NMPAeOj-6nfUbyI_P-w"/>
+<div class="absolute inset-0 bg-gradient-to-t from-on-background/80 to-transparent flex flex-col justify-end p-6">
+<h3 class="font-headline-lg text-headline-lg text-white mb-2">Q3 Menu Optimizations</h3>
+<p class="font-body-md text-body-md text-white/90">AI-driven insights suggest higher demand for vegan options.</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (from JSON) for Mobile -->
+<nav class="fixed bottom-0 w-full z-50 md:hidden rounded-t-xl bg-white dark:bg-on-background shadow-[0_-4px_20px_rgba(0,0,0,0.05)] pb-safe">
+<div class="flex justify-around items-center px-4 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-variant p-2 rounded-xl transition-colors" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-sm text-label-sm-mobile">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-variant p-2 rounded-xl transition-colors" href="#">
+<span class="material-symbols-outlined">smart_toy</span>
+<span class="font-label-sm text-label-sm-mobile">AI Menu</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-2xl px-4 py-1 scale-90 duration-150" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<span class="font-label-sm text-label-sm-mobile">Reports</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-variant p-2 rounded-xl transition-colors" href="#">
+<span class="material-symbols-outlined">person</span>
+<span class="font-label-sm text-label-sm-mobile">Profile</span>
+</a>
+</div>
+</nav>
+<script>
+        document.addEventListener("DOMContentLoaded", function() {
+            // Revenue Bar Chart
+            const revCtx = document.getElementById('revenueChart').getContext('2d');
+            new Chart(revCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Revenue (M ₫)',
+                        data: [12, 19, 15, 22, 28, 14, 10],
+                        backgroundColor: '#006948', // primary
+                        borderRadius: 4,
+                        barThickness: 24
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f0f3ff', drawBorder: false }, // surface-container-low
+                            ticks: { font: { family: 'Be Vietnam Pro', size: 12 }, color: '#6d7a72' } // outline
+                        },
+                        x: {
+                            grid: { display: false, drawBorder: false },
+                            ticks: { font: { family: 'Be Vietnam Pro', size: 12 }, color: '#6d7a72' }
+                        }
+                    }
+                }
+            });
+
+            // Trends Line Chart
+            const trendCtx = document.getElementById('trendsChart').getContext('2d');
+            new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    datasets: [{
+                        label: 'Orders',
+                        data: [450, 480, 420, 510],
+                        borderColor: '#fd761a', // secondary-container
+                        borderWidth: 3,
+                        tension: 0.4,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#fd761a',
+                        pointBorderWidth: 2,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            grid: { color: '#f0f3ff', drawBorder: false },
+                            ticks: { font: { family: 'Be Vietnam Pro', size: 12 }, color: '#6d7a72' }
+                        },
+                        x: {
+                            grid: { display: false, drawBorder: false },
+                            ticks: { font: { family: 'Be Vietnam Pro', size: 12 }, color: '#6d7a72' }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body></html>

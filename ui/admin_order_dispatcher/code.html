@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tiệm Ăn Smart Admin - Orders</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary-container": "#5c2400",
+                        "background": "#f9f9ff",
+                        "surface-container": "#e7eeff",
+                        "primary-container": "#00855d",
+                        "primary-fixed": "#85f8c4",
+                        "surface-container-lowest": "#ffffff",
+                        "tertiary": "#9b3e3b",
+                        "tertiary-container": "#ba5551",
+                        "error": "#ba1a1a",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-fixed": "#ffdad7",
+                        "surface-variant": "#d8e3fb",
+                        "on-secondary-fixed-variant": "#783200",
+                        "inverse-primary": "#68dba9",
+                        "on-error": "#ffffff",
+                        "tertiary-fixed-dim": "#ffb3ae",
+                        "on-secondary-fixed": "#341100",
+                        "surface-container-highest": "#d8e3fb",
+                        "on-background": "#111c2d",
+                        "on-secondary": "#ffffff",
+                        "secondary-fixed": "#ffdbca",
+                        "on-tertiary-fixed-variant": "#7f2928",
+                        "secondary-container": "#fd761a",
+                        "on-primary-fixed-variant": "#005137",
+                        "error-container": "#ffdad6",
+                        "surface-dim": "#cfdaf2",
+                        "secondary-fixed-dim": "#ffb690",
+                        "surface-container-low": "#f0f3ff",
+                        "on-tertiary-fixed": "#410004",
+                        "on-primary-fixed": "#002114",
+                        "inverse-on-surface": "#ecf1ff",
+                        "outline-variant": "#bccac0",
+                        "primary-fixed-dim": "#68dba9",
+                        "on-surface-variant": "#3d4a42",
+                        "surface-container-high": "#dee8ff",
+                        "on-error-container": "#93000a",
+                        "primary": "#006948",
+                        "on-surface": "#111c2d",
+                        "on-primary-container": "#f5fff7",
+                        "on-primary": "#ffffff",
+                        "surface-bright": "#f9f9ff",
+                        "secondary": "#9d4300",
+                        "outline": "#6d7a72",
+                        "surface": "#f9f9ff",
+                        "on-tertiary-container": "#fffbff",
+                        "surface-tint": "#006c4a",
+                        "inverse-surface": "#263143"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "margin-mobile": "16px",
+                        "margin-desktop": "40px",
+                        "container-max": "1280px",
+                        "base": "4px",
+                        "gutter": "24px"
+                    },
+                    "fontFamily": {
+                        "body-lg": ["Be Vietnam Pro"],
+                        "headline-lg-mobile": ["Be Vietnam Pro"],
+                        "label-sm": ["Be Vietnam Pro"],
+                        "display-lg": ["Be Vietnam Pro"],
+                        "headline-lg": ["Be Vietnam Pro"],
+                        "headline-md": ["Be Vietnam Pro"],
+                        "body-md": ["Be Vietnam Pro"],
+                        "label-md": ["Be Vietnam Pro"]
+                    },
+                    "fontSize": {
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+    </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex flex-col md:flex-row">
+<!-- TopNavBar (Mobile Only) -->
+<header class="md:hidden w-full flex justify-between items-center px-margin-mobile py-4 bg-white/80 dark:bg-on-background/80 backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.04)] sticky top-0 z-50">
+<div class="font-display-lg text-headline-md text-primary dark:text-primary-fixed tracking-tight">Tiệm Ăn Smart</div>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-primary dark:text-primary-fixed hover:bg-surface-container-low dark:hover:bg-surface-container-highest transition-colors rounded-full p-2 cursor-pointer">notifications</span>
+</div>
+</header>
+<!-- SideNavBar (Desktop Only) -->
+<nav class="hidden md:flex flex-col h-screen w-64 fixed left-0 top-0 bg-surface-container-lowest border-r border-outline-variant p-gutter gap-4 shadow-none z-40">
+<div class="flex flex-col gap-2 mb-8">
+<div class="font-headline-md text-primary font-bold">Tiệm Ăn Smart</div>
+<div class="font-label-md text-label-md text-on-surface-variant">Admin Panel</div>
+</div>
+<div class="flex flex-col gap-2 flex-grow">
+<a class="flex items-center gap-3 p-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex items-center gap-3 p-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">restaurant_menu</span>
+<span class="font-label-md text-label-md">AI Menu</span>
+</a>
+<a class="flex items-center gap-3 p-3 rounded-lg bg-primary-container text-on-primary-container font-semibold scale-98 transition-all" href="#">
+<span class="material-symbols-outlined">receipt_long</span>
+<span class="font-label-md text-label-md">Orders</span>
+</a>
+<a class="flex items-center gap-3 p-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+<span class="font-label-md text-label-md">Debt</span>
+</a>
+<a class="flex items-center gap-3 p-3 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+</div>
+<button class="mt-auto flex items-center justify-center gap-2 p-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined">chat</span>
+<span class="font-label-md text-label-md">Support Chat</span>
+</button>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-64 p-margin-mobile md:p-margin-desktop w-full max-w-container-max mx-auto pb-32 md:pb-margin-desktop">
+<div class="mb-8 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+<div>
+<h1 class="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2">Order Dispatcher</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage active orders, kitchen prep, and deliveries in real-time.</p>
+</div>
+<div class="flex gap-4 items-center">
+<div class="relative">
+<select class="appearance-none bg-white border border-outline-variant text-on-surface font-body-md text-body-md rounded-lg py-2 pl-4 pr-10 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+<option value="all">All Companies</option>
+<option value="techcorp">TechCorp Inc.</option>
+<option value="innovate">Innovate Solutions</option>
+<option value="designhub">DesignHub Studio</option>
+</select>
+<div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-on-surface-variant">
+<span class="material-symbols-outlined">expand_more</span>
+</div>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Realtime Order Table Bento -->
+<div class="lg:col-span-8 bg-white rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+<div class="p-6 border-b border-surface-container-low flex justify-between items-center bg-surface-bright">
+<h2 class="font-headline-md text-headline-md text-on-surface">Active Orders</h2>
+<span class="flex items-center gap-2 text-primary font-label-md text-label-md bg-primary-container/20 px-3 py-1 rounded-full">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+</span>
+                        Live
+                    </span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-surface-container-low text-on-surface-variant font-label-md text-label-md bg-surface-container-lowest">
+<th class="p-4 whitespace-nowrap">Order ID</th>
+<th class="p-4 whitespace-nowrap">Customer</th>
+<th class="p-4 whitespace-nowrap">Company</th>
+<th class="p-4 whitespace-nowrap">Dish</th>
+<th class="p-4 whitespace-nowrap">Status</th>
+<th class="p-4 whitespace-nowrap text-right">Time</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface">
+<tr class="border-b border-surface-container-low hover:bg-surface-bright transition-colors">
+<td class="p-4 font-label-md text-label-md">#ORD-092</td>
+<td class="p-4">Nguyen Van A</td>
+<td class="p-4 text-on-surface-variant">TechCorp Inc.</td>
+<td class="p-4">Grilled Lemongrass Chicken</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">
+                                        Preparing
+                                    </span>
+</td>
+<td class="p-4 text-right text-on-surface-variant">11:45 AM</td>
+</tr>
+<tr class="border-b border-surface-container-low hover:bg-surface-bright transition-colors">
+<td class="p-4 font-label-md text-label-md">#ORD-091</td>
+<td class="p-4">Tran Thi B</td>
+<td class="p-4 text-on-surface-variant">Innovate Solutions</td>
+<td class="p-4">Vegan Tofu Bowl</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">
+                                        Delivering
+                                    </span>
+</td>
+<td class="p-4 text-right text-on-surface-variant">11:30 AM</td>
+</tr>
+<tr class="border-b border-surface-container-low hover:bg-surface-bright transition-colors">
+<td class="p-4 font-label-md text-label-md">#ORD-090</td>
+<td class="p-4">Le Van C</td>
+<td class="p-4 text-on-surface-variant">TechCorp Inc.</td>
+<td class="p-4">Beef Pho</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                        Delivered
+                                    </span>
+</td>
+<td class="p-4 text-right text-on-surface-variant">11:15 AM</td>
+</tr>
+<tr class="border-b border-surface-container-low hover:bg-surface-bright transition-colors">
+<td class="p-4 font-label-md text-label-md">#ORD-089</td>
+<td class="p-4">Pham Minh D</td>
+<td class="p-4 text-on-surface-variant">DesignHub Studio</td>
+<td class="p-4">Pork Belly Rice</td>
+<td class="p-4">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">
+                                        Preparing
+                                    </span>
+</td>
+<td class="p-4 text-right text-on-surface-variant">11:50 AM</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="p-4 border-t border-surface-container-low bg-surface-bright flex justify-center">
+<button class="text-primary font-label-md text-label-md hover:underline">View All Orders</button>
+</div>
+</div>
+<!-- Debt Management Panel Bento -->
+<div class="lg:col-span-4 bg-white rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col">
+<div class="p-6 border-b border-surface-container-low bg-surface-bright">
+<h2 class="font-headline-md text-headline-md text-on-surface">Debt Management</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 text-sm">Action required for pending balances.</p>
+</div>
+<div class="p-0 flex-grow overflow-y-auto max-h-[500px]">
+<!-- Debt Item 1 -->
+<div class="p-4 border-b border-surface-container-low flex justify-between items-center hover:bg-surface-container-lowest transition-colors">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Nguyen Van A</span>
+<span class="font-body-md text-body-md text-error font-semibold">150,000 ₫</span>
+</div>
+<div class="flex gap-2">
+<a aria-label="Call" class="p-2 rounded-full bg-surface-container hover:bg-surface-variant text-on-surface-variant transition-colors flex items-center justify-center" href="tel:+84123456789">
+<span class="material-symbols-outlined text-sm">call</span>
+</a>
+<a aria-label="Zalo" class="p-2 rounded-full bg-[#0068ff]/10 hover:bg-[#0068ff]/20 text-[#0068ff] transition-colors flex items-center justify-center font-bold text-xs w-8 h-8" href="https://zalo.me/84123456789" target="_blank">
+                                Z
+                            </a>
+</div>
+</div>
+<!-- Debt Item 2 -->
+<div class="p-4 border-b border-surface-container-low flex justify-between items-center hover:bg-surface-container-lowest transition-colors">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Tran Thi B</span>
+<span class="font-body-md text-body-md text-error font-semibold">45,000 ₫</span>
+</div>
+<div class="flex gap-2">
+<a aria-label="Call" class="p-2 rounded-full bg-surface-container hover:bg-surface-variant text-on-surface-variant transition-colors flex items-center justify-center" href="tel:+84987654321">
+<span class="material-symbols-outlined text-sm">call</span>
+</a>
+<a aria-label="Zalo" class="p-2 rounded-full bg-[#0068ff]/10 hover:bg-[#0068ff]/20 text-[#0068ff] transition-colors flex items-center justify-center font-bold text-xs w-8 h-8" href="https://zalo.me/84987654321" target="_blank">
+                                Z
+                            </a>
+</div>
+</div>
+<!-- Debt Item 3 -->
+<div class="p-4 border-b border-surface-container-low flex justify-between items-center hover:bg-surface-container-lowest transition-colors">
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Le Van C</span>
+<span class="font-body-md text-body-md text-error font-semibold">210,000 ₫</span>
+</div>
+<div class="flex gap-2">
+<a aria-label="Call" class="p-2 rounded-full bg-surface-container hover:bg-surface-variant text-on-surface-variant transition-colors flex items-center justify-center" href="tel:+84555666777">
+<span class="material-symbols-outlined text-sm">call</span>
+</a>
+<a aria-label="Zalo" class="p-2 rounded-full bg-[#0068ff]/10 hover:bg-[#0068ff]/20 text-[#0068ff] transition-colors flex items-center justify-center font-bold text-xs w-8 h-8" href="https://zalo.me/84555666777" target="_blank">
+                                Z
+                            </a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="fixed bottom-0 w-full z-50 md:hidden rounded-t-xl bg-white dark:bg-on-background shadow-lg shadow-[0_-4px_20px_rgba(0,0,0,0.05)] pb-safe">
+<div class="flex justify-around items-center px-4 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-variant px-4 py-1" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-sm text-label-sm-mobile">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-variant px-4 py-1" href="#">
+<span class="material-symbols-outlined">smart_toy</span>
+<span class="font-label-sm text-label-sm-mobile">AI Menu</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant active:bg-surface-variant px-4 py-1" href="#">
+<span class="material-symbols-outlined">chat_bubble</span>
+<span class="font-label-sm text-label-sm-mobile">Chat</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-2xl px-4 py-1 scale-90 duration-150" href="#">
+<span class="material-symbols-outlined">receipt_long</span>
+<span class="font-label-sm text-label-sm-mobile">Orders</span>
+</a>
+</div>
+</nav>
+</body></html>

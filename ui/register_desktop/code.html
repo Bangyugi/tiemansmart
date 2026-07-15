@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tiệm Ăn Smart - Create Your Account</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary-fixed-dim": "#ffb3ae",
+                        "on-secondary-fixed-variant": "#783200",
+                        "secondary-container": "#fd761a",
+                        "on-primary-fixed": "#002114",
+                        "surface-container-low": "#f0f3ff",
+                        "on-surface": "#111c2d",
+                        "outline": "#6d7a72",
+                        "surface-variant": "#d8e3fb",
+                        "on-secondary-fixed": "#341100",
+                        "inverse-on-surface": "#ecf1ff",
+                        "on-secondary": "#ffffff",
+                        "tertiary-container": "#ba5551",
+                        "surface-container": "#e7eeff",
+                        "surface-container-highest": "#d8e3fb",
+                        "surface-bright": "#f9f9ff",
+                        "on-tertiary": "#ffffff",
+                        "primary-fixed-dim": "#68dba9",
+                        "on-secondary-container": "#5c2400",
+                        "surface": "#f9f9ff",
+                        "secondary-fixed-dim": "#ffb690",
+                        "on-error": "#ffffff",
+                        "tertiary": "#9b3e3b",
+                        "outline-variant": "#bccac0",
+                        "on-tertiary-fixed": "#410004",
+                        "on-background": "#111c2d",
+                        "error-container": "#ffdad6",
+                        "tertiary-fixed": "#ffdad7",
+                        "on-tertiary-container": "#fffbff",
+                        "background": "#f9f9ff",
+                        "on-surface-variant": "#3d4a42",
+                        "on-error-container": "#93000a",
+                        "secondary": "#9d4300",
+                        "surface-tint": "#006c4a",
+                        "on-tertiary-fixed-variant": "#7f2928",
+                        "secondary-fixed": "#ffdbca",
+                        "inverse-primary": "#68dba9",
+                        "surface-container-high": "#dee8ff",
+                        "on-primary": "#ffffff",
+                        "inverse-surface": "#263143",
+                        "on-primary-container": "#f5fff7",
+                        "surface-dim": "#cfdaf2",
+                        "surface-container-lowest": "#ffffff",
+                        "primary": "#006948",
+                        "on-primary-fixed-variant": "#005137",
+                        "error": "#ba1a1a",
+                        "primary-container": "#00855d",
+                        "primary-fixed": "#85f8c4"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "container-max": "1280px",
+                        "gutter": "24px",
+                        "base": "4px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "40px"
+                    },
+                    "fontFamily": {
+                        "label-sm": ["Be Vietnam Pro"],
+                        "headline-lg": ["Be Vietnam Pro"],
+                        "headline-lg-mobile": ["Be Vietnam Pro"],
+                        "body-lg": ["Be Vietnam Pro"],
+                        "label-md": ["Be Vietnam Pro"],
+                        "body-md": ["Be Vietnam Pro"],
+                        "display-lg": ["Be Vietnam Pro"],
+                        "headline-md": ["Be Vietnam Pro"]
+                    },
+                    "fontSize": {
+                        "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-lg": ["18px", { "lineHeight": "28px", "fontWeight": "400" }],
+                        "label-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "display-lg": ["48px", { "lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "fontWeight": "600" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        .bento-shadow { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04); }
+        .glass-nav { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .valid-input { border-color: #006948 !important; }
+        .invalid-input { border-color: #ba1a1a !important; }
+        .error-shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen selection:bg-primary-fixed selection:text-on-primary-fixed-variant">
+<main class="flex min-h-screen">
+<!-- Left Side: Brand Imagery -->
+<section class="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-primary-container">
+<div class="absolute inset-0 z-0">
+<div class="w-full h-full" data-alt="A vibrant, high-resolution close-up of a premium salad bowl featuring fresh emerald greens, roasted sweet potatoes, and organic seeds. The lighting is bright and natural, reflecting a clean and healthy office lunch lifestyle. The composition is artistic and minimalist, with soft shadows and a sense of fresh energy that aligns with a modern tech-forward food service aesthetic." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCJSkjpg5jrzfaxzF3q-sY2VmPBP1tMeoX9YrCCCY2nNPu0vRtH-Jx5c8XnEuPjZenh9urkVU2edHTcIpbSxUFiugcoy-Lc_AjxT2VYGkNPZaNYI4bM6No5n3U_F2kKsUjlVFvz92-qT3oE9MV0zQ84gCzwy7BGDILIVbL3T0y799LiaWv5mpAHTKrIXpnip5FIIDLtTc_tusggsLca1CWu3_DuU4kVabGmX9aEkhH_ZIc7jSdPEqfF3w')"></div>
+</div>
+<div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent z-10"></div>
+<div class="relative z-20 p-margin-desktop mt-auto mb-20 text-white">
+<h1 class="font-display-lg text-display-lg leading-tight mb-4">Fueling the modern workplace.</h1>
+<p class="font-body-lg text-body-lg opacity-90 max-w-md">Join Tiệm Ăn Smart and transform your team's lunch experience with AI-curated healthy meals delivered to your office.</p>
+<div class="mt-8 flex items-center gap-4">
+<div class="flex -space-x-3">
+<div class="w-10 h-10 rounded-full border-2 border-white bg-slate-200 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Portrait of a smiling professional woman in a modern office setting, representing a satisfied corporate client of the food service." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXu7hV01KFul_seN0wJ-FJx8XwnkLf6l_TLdUde7X2FWr5gZmikrZDRB7BN1KcPvZxUoxni6zUX5SXtsNIhNhpmpiwf_mZ2EBEp7AbZlzLcSuFX-_zl-YIS2OpdnfpvZZPJwIWtWyXRzl_xiuHiwjP1q480L5e4gr-ksoUlSk_FH6FnoCh3d6d6yLh37zP3ST62zJPTYymsTj9Td0tCcK8CeTomn8ju-cv7W9JmMRdX8nO35dqozs2vw"/>
+</div>
+<div class="w-10 h-10 rounded-full border-2 border-white bg-slate-200 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Portrait of a young male professional wearing glasses in a brightly lit co-working space, representing a smart office lunch subscriber." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_9xVUH361-UwskFMnQpPVOrJk4zbSN-k5S_qv6v92bMN9BrFBrKFR8rwWG7D4_e9L8Q__kGzUhvDZmFX1Yb40cKaBY1jXUSbnsX--dFIzoxLiy2sIPjRqrqX4in7z_fjoTSO_O1JXpf5DuILNMvgb9I4Ui2SBesJKtwDpm_Z1pXEjQtn3jAwsII8lXb6nlZxhdLGwqEaJ8aOBZ6loAPXfYsV00Z2ML5uPZO8wSeLlkCyATJY0XNsz8w"/>
+</div>
+<div class="w-10 h-10 rounded-full border-2 border-white bg-slate-200 overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Close up portrait of a cheerful diverse team member in a minimalist office environment, reflecting the inclusive and healthy culture of the brand." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzAkn-0P3ILycDiuBE2mJPPxYWK8SGctSmWoD9TBL8-EzkJQhGqE9B6xNSAVLxcqsMFoSbHzfGg2og7_fNLGjjBeHzUvK1LmhnVfJnNhx8unuE5fzqx4_iDgO9wkKtLCDFu39szPzyOvq2yH-J5LkK22anGqwMMEnBxdWt6DqHlvgs7yiuGbzVPTwg2CLs8QVcOXqrVmbjAqORbHqJGHXpI7OSCXhC03q8f5gZ-lK7eMqGIrM_IRTYwg"/>
+</div>
+</div>
+<span class="font-label-md text-label-md text-primary-fixed">Trusted by 500+ top offices</span>
+</div>
+</div>
+</section>
+<!-- Right Side: Registration Form -->
+<section class="w-full lg:w-1/2 flex items-center justify-center p-margin-mobile md:p-margin-desktop bg-surface">
+<div class="w-full max-w-md">
+<!-- Brand Identity -->
+<div class="mb-10 text-center lg:text-left">
+<div class="flex items-center gap-3 justify-center lg:justify-start mb-6">
+<div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-[24px]">restaurant_menu</span>
+</div>
+<span class="font-headline-md text-headline-md text-primary tracking-tight">Tiệm Ăn Smart</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-2">Create Account</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Start your journey to smarter lunch breaks today.</p>
+</div>
+<!-- Registration Card -->
+<div class="bg-surface-container-lowest bento-shadow p-8 rounded-xl border border-surface-container">
+<form class="space-y-5" id="registrationForm" novalidate="">
+<!-- Full Name -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface-variant" for="fullName">Full Name</label>
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none font-body-md text-on-surface" id="fullName" name="fullName" placeholder="John Doe" type="text"/>
+</div>
+<!-- Email -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface-variant" for="email">Work Email</label>
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none font-body-md text-on-surface" id="email" name="email" placeholder="john@company.com" type="email"/>
+<p class="hidden text-error font-label-sm text-label-sm mt-1" id="emailError">Please enter a valid work email address.</p>
+</div>
+<!-- Company (Searchable Select) -->
+<div class="space-y-1.5 relative">
+<label class="block font-label-md text-label-md text-on-surface-variant" for="company">Company Name</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none font-body-md text-on-surface" id="companyInput" placeholder="Search companies..." type="text"/>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span>
+<!-- Dropdown Shadowy State -->
+<div class="hidden absolute top-full left-0 w-full mt-2 bg-white border border-surface-container rounded-lg shadow-xl z-50 overflow-hidden" id="companyDropdown">
+<div class="p-2 space-y-1">
+<button class="company-option w-full text-left px-3 py-2 hover:bg-primary-container/10 rounded-md transition-colors font-label-md text-on-surface" type="button">TechGlobal Solutions
+</button><button class="company-option w-full text-left px-3 py-2 hover:bg-primary-container/10 rounded-md transition-colors font-label-md text-on-surface" type="button">Smart Logistics
+</button><button class="company-option w-full text-left px-3 py-2 hover:bg-primary-container/10 rounded-md transition-colors font-label-md text-on-surface" type="button">Creative Pixel Inc
+</button><button class="company-option w-full text-left px-3 py-2 hover:bg-primary-container/10 rounded-md transition-colors font-label-md text-on-surface" type="button">FinanceFlow Systems
+</button></div>
+</div>
+</div>
+</div>
+<!-- Phone Number -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface-variant" for="phone">Phone Number</label>
+<div class="flex gap-2">
+<div class="bg-surface-container-low rounded-lg px-3 flex items-center gap-1">
+<span class="text-label-md font-label-md text-on-surface-variant">+84</span>
+</div>
+<input class="flex-1 bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none font-body-md text-on-surface" id="phone" name="phone" placeholder="901 234 567" required="" type="tel"/>
+</div>
+<p class="hidden text-error font-label-sm text-label-sm mt-1" id="phoneError">A valid phone number is required for delivery updates.</p>
+</div>
+<!-- Password -->
+<div class="space-y-1.5">
+<label class="block font-label-md text-label-md text-on-surface-variant" for="password">Password</label>
+<div class="relative">
+<input class="w-full bg-surface-container-low border-none rounded-lg py-3 px-4 focus:ring-2 focus:ring-primary focus:bg-white transition-all outline-none font-body-md text-on-surface" id="password" name="password" placeholder="••••••••" type="password"/>
+<button class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant" id="togglePassword" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+<div class="h-1 w-full bg-surface-container rounded-full mt-2 overflow-hidden flex" id="passwordStrength">
+<div class="h-full w-0 transition-all duration-500 ease-in-out" id="strengthBar"></div>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1" id="passwordFeedback">Minimum 8 characters with at least one number.</p>
+</div>
+<!-- Submit Button -->
+<button class="w-full bg-primary text-white py-4 rounded-xl font-label-md text-label-md flex items-center justify-center gap-2 hover:bg-primary-container active:scale-[0.98] transition-all shadow-lg shadow-primary/20 mt-8" type="submit">
+                            Complete Registration
+                            <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+<div class="flex items-center gap-2 py-4">
+<div class="h-px flex-1 bg-surface-container"></div>
+<span class="text-label-sm font-label-sm text-on-surface-variant px-2">Already have an account?</span>
+<div class="h-px flex-1 bg-surface-container"></div>
+</div>
+<a class="w-full text-center block font-label-md text-label-md text-primary hover:underline transition-all" href="#">Sign In to Tiệm Ăn Smart</a>
+</form>
+</div>
+<!-- Footer Terms -->
+<p class="mt-8 text-center font-label-sm text-label-sm text-on-surface-variant max-w-xs mx-auto">
+                    By creating an account, you agree to our 
+                    <a class="text-primary hover:underline" href="#">Terms of Service</a> and 
+                    <a class="text-primary hover:underline" href="#">Privacy Policy</a>.
+                </p>
+</div>
+</section>
+</main>
+<script>
+        // Company Dropdown Logic
+        const companyInput = document.getElementById('companyInput');
+        const companyDropdown = document.getElementById('companyDropdown');
+        const options = document.querySelectorAll('.company-option');
+
+        companyInput.addEventListener('focus', () => {
+            companyDropdown.classList.remove('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!companyInput.contains(e.target) && !companyDropdown.contains(e.target)) {
+                companyDropdown.classList.add('hidden');
+            }
+        });
+
+        options.forEach(option => {
+            option.addEventListener('click', () => {
+                companyInput.value = option.innerText;
+                companyDropdown.classList.add('hidden');
+            });
+        });
+
+        // Real-time Validation & Zod-style Feedback
+        const form = document.getElementById('registrationForm');
+        const emailInput = document.getElementById('email');
+        const emailError = document.getElementById('emailError');
+        const passwordInput = document.getElementById('password');
+        const passwordFeedback = document.getElementById('passwordFeedback');
+        const strengthBar = document.getElementById('strengthBar');
+        const phoneInput = document.getElementById('phone');
+        const phoneError = document.getElementById('phoneError');
+        const togglePassword = document.getElementById('togglePassword');
+
+        // Toggle Password Visibility
+        togglePassword.addEventListener('click', () => {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            togglePassword.querySelector('span').innerText = type === 'password' ? 'visibility' : 'visibility_off';
+        });
+
+        // Email Validation
+        emailInput.addEventListener('input', () => {
+            const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value);
+            if (emailInput.value && !isValid) {
+                emailError.classList.remove('hidden');
+                emailInput.classList.add('invalid-input');
+            } else {
+                emailError.classList.add('hidden');
+                emailInput.classList.remove('invalid-input');
+                if (isValid) emailInput.classList.add('valid-input');
+            }
+        });
+
+        // Password Strength Logic
+        passwordInput.addEventListener('input', () => {
+            const val = passwordInput.value;
+            let strength = 0;
+            if (val.length >= 8) strength += 40;
+            if (/[0-9]/.test(val)) strength += 30;
+            if (/[A-Z]/.test(val)) strength += 30;
+
+            strengthBar.style.width = `${strength}%`;
+            
+            if (strength === 0) {
+                strengthBar.className = 'h-full transition-all duration-500';
+                passwordFeedback.innerText = "Minimum 8 characters with at least one number.";
+                passwordFeedback.className = "font-label-sm text-label-sm text-on-surface-variant mt-1";
+            } else if (strength < 70) {
+                strengthBar.className = 'h-full bg-secondary transition-all duration-500';
+                passwordFeedback.innerText = "Weak password. Try adding numbers or symbols.";
+                passwordFeedback.className = "font-label-sm text-label-sm text-secondary mt-1";
+            } else if (strength < 100) {
+                strengthBar.className = 'h-full bg-primary-container transition-all duration-500';
+                passwordFeedback.innerText = "Good password.";
+                passwordFeedback.className = "font-label-sm text-label-sm text-primary-fixed-dim mt-1";
+            } else {
+                strengthBar.className = 'h-full bg-primary transition-all duration-500';
+                passwordFeedback.innerText = "Strong password!";
+                passwordFeedback.className = "font-label-sm text-label-sm text-primary mt-1";
+            }
+        });
+
+        // Phone validation (simple format check)
+        phoneInput.addEventListener('blur', () => {
+            if (phoneInput.value.length < 9) {
+                phoneError.classList.remove('hidden');
+                phoneInput.classList.add('invalid-input');
+            } else {
+                phoneError.classList.add('hidden');
+                phoneInput.classList.remove('invalid-input');
+            }
+        });
+
+        // Form Submit
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            let hasError = false;
+
+            if (passwordInput.value.length < 8) {
+                passwordInput.parentElement.classList.add('error-shake');
+                setTimeout(() => passwordInput.parentElement.classList.remove('error-shake'), 400);
+                hasError = true;
+            }
+
+            if (!phoneInput.value) {
+                phoneError.classList.remove('hidden');
+                hasError = true;
+            }
+
+            if (!hasError) {
+                const btn = form.querySelector('button[type="submit"]');
+                btn.innerHTML = `<span class="material-symbols-outlined animate-spin text-[20px]">sync</span> Processing...`;
+                btn.disabled = true;
+                setTimeout(() => {
+                    alert("Account created successfully! Welcome to Tiệm Ăn Smart.");
+                    window.location.reload();
+                }, 1500);
+            }
+        });
+    </script>
+</body></html>
