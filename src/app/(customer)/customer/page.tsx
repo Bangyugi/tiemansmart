@@ -32,7 +32,8 @@ import {
   CheckSquare,
   Calendar,
   LogOut,
-  Loader2
+  Loader2,
+  User
 } from "lucide-react";
 
 // Định dạng tiền tệ nhất quán (deterministic) tránh lỗi Hydration Mismatch (SSR và Client)
@@ -410,6 +411,13 @@ export default function CustomerPage() {
         </div>
 
         <div className="mt-auto space-y-1.5 pt-4 border-t border-outline-variant/30 mb-4">
+          <Link 
+            href="/customer/profile"
+            className="w-full flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high hover:translate-x-1 rounded-xl transition-all duration-200"
+          >
+            <User className="w-5 h-5 text-primary" />
+            <span className="text-sm font-semibold">Hồ sơ cá nhân</span>
+          </Link>
           <button 
             onClick={() => setActiveTab("settings")}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
@@ -504,14 +512,18 @@ export default function CustomerPage() {
               )}
             </button>
 
-            {/* Profile */}
-            <div className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant/30 cursor-pointer hover:ring-2 hover:ring-primary transition-all">
+            {/* Profile Avatar button linking to Profile Page */}
+            <Link 
+              href="/customer/profile"
+              title="Xem hồ sơ cá nhân"
+              className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant/30 cursor-pointer hover:ring-2 hover:ring-primary transition-all block relative group"
+            >
               <img 
                 alt="Profile photo" 
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw" 
-                className="w-full h-full object-cover" 
+                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-200" 
               />
-            </div>
+            </Link>
           </div>
         </header>
 
