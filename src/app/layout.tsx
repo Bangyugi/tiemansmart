@@ -22,6 +22,7 @@ export default function RootLayout({
     <html
       lang="vi"
       className={`${beVietnamPro.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background-custom text-on-background font-sans">
         {children}
