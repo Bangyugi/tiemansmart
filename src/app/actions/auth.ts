@@ -95,15 +95,33 @@ export async function signInWithEmail(formData: {
   }
 
   // Fetch user role & status from metadata or Prisma
-  const dbUser = await prisma.user.findUnique({
+  let dbUser = await prisma.user.findUnique({
     where: { id: data.user.id }
   })
 
-  if (dbUser?.status === 'SUSPENDED' || dbUser?.status === 'LOCKED') {
+  // If user metadata is missing role/status, sync with dbUser or set defaults
+  const userRole = dbUser?.role || data.user.user_metadata?.role || 'CUSTOMER'
+  const userStatus = dbUser?.status || data.user.user_metadata?.status || 'ACTIVE'
+
+  if (
+    data.user.user_metadata?.role !== userRole ||
+    data.user.user_metadata?.status !== userStatus ||
+    !data.user.user_metadata?.onboarded
+  ) {
+    await supabase.auth.updateUser({
+      data: {
+        role: userRole,
+        status: userStatus,
+        onboarded: true,
+      }
+    })
+  }
+
+  if (userStatus === 'SUSPENDED' || userStatus === 'LOCKED') {
     return { success: true, redirectUrl: '/blocked' }
   }
 
-  const targetPath = dbUser?.role === 'ADMIN' ? '/admin' : '/customer'
+  const targetPath = userRole === 'ADMIN' ? '/admin' : '/customer'
   return { success: true, redirectUrl: targetPath }
 }
 
@@ -212,3 +230,137 @@ export async function signOutAction() {
   revalidatePath('/', 'layout')
   redirect('/login')
 }
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  avatarUrl?: string;
+  role: 'ADMIN' | 'STAFF' | 'CUSTOMER';
+  status: string;
+  debtLimit: number;
+  currentDebt: number;
+  companyId: string;
+  companyName: string;
+  companyAddress: string;
+  preferences?: {
+    favoriteTags: string[];
+    dislikedTags: string[];
+    note?: string;
+  };
+}
+
+export async function getCurrentUserProfile(): Promise<UserProfile | null> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) return null;
+
+    let dbUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      include: {
+        company: true,
+        preference: true,
+      }
+    });
+
+    // Auto-sync user if Prisma record does not exist yet
+    if (!dbUser) {
+      const defaultCompany = await prisma.company.findFirst();
+      if (!defaultCompany) return null;
+
+      const metaName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Khách hàng';
+      const metaPhone = user.user_metadata?.phone || user.phone || '090' + Math.floor(1000000 + Math.random() * 9000000);
+
+      dbUser = await prisma.user.create({
+        data: {
+          id: user.id,
+          email: user.email!,
+          fullName: metaName,
+          phone: metaPhone,
+          companyId: defaultCompany.id,
+          role: (user.user_metadata?.role as any) || 'CUSTOMER',
+          status: 'ACTIVE',
+        },
+        include: {
+          company: true,
+          preference: true,
+        }
+      });
+    }
+
+    return {
+      id: dbUser.id,
+      email: dbUser.email,
+      fullName: dbUser.fullName,
+      phone: dbUser.phone,
+      avatarUrl: dbUser.avatarUrl || user.user_metadata?.avatar_url,
+      role: dbUser.role as 'ADMIN' | 'STAFF' | 'CUSTOMER',
+      status: dbUser.status,
+      debtLimit: Number(dbUser.debtLimit),
+      currentDebt: Number(dbUser.currentDebt),
+      companyId: dbUser.companyId,
+      companyName: dbUser.company.name,
+      companyAddress: dbUser.company.address,
+      preferences: dbUser.preference ? {
+        favoriteTags: dbUser.preference.favoriteTags,
+        dislikedTags: dbUser.preference.dislikedTags,
+        note: dbUser.preference.note || undefined,
+      } : undefined
+    };
+  } catch (error) {
+    console.error('Error fetching current user profile:', error);
+    return null;
+  }
+}
+
+export async function updateUserProfile(data: {
+  fullName?: string;
+  phone?: string;
+  favoriteTags?: string[];
+  dislikedTags?: string[];
+  note?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) return { success: false, error: 'Chưa đăng nhập.' };
+
+    if (data.fullName || data.phone) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          ...(data.fullName ? { fullName: data.fullName } : {}),
+          ...(data.phone ? { phone: data.phone } : {}),
+        }
+      });
+    }
+
+    if (data.favoriteTags || data.dislikedTags || data.note !== undefined) {
+      await prisma.userPreference.upsert({
+        where: { userId: user.id },
+        update: {
+          ...(data.favoriteTags ? { favoriteTags: data.favoriteTags } : {}),
+          ...(data.dislikedTags ? { dislikedTags: data.dislikedTags } : {}),
+          ...(data.note !== undefined ? { note: data.note } : {}),
+        },
+        create: {
+          userId: user.id,
+          favoriteTags: data.favoriteTags || [],
+          dislikedTags: data.dislikedTags || [],
+          note: data.note,
+        }
+      });
+    }
+
+    revalidatePath('/', 'layout');
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error updating user profile:', error);
+    return { success: false, error: error.message || 'Không thể cập nhật hồ sơ.' };
+  }
+}
+
