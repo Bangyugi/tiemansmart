@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Lock, Mail, User, Phone, Search, Building2, Loader2 } from "lucide-react";
 
 // Mock Partner Companies List

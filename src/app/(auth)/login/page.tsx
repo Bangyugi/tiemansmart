@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Lock, User, Leaf, Zap, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
@@ -52,7 +53,12 @@ export default function LoginPage() {
   return (
     <main className="min-h-screen flex flex-col md:flex-row bg-background-custom font-sans antialiased overflow-x-hidden selection:bg-primary-fixed selection:text-on-primary-fixed-variant">
       {/* Left Side: Visual & Brand Content */}
-      <section className="hidden md:flex relative w-1/2 h-screen overflow-hidden">
+      <motion.section 
+        initial={{ opacity: 0, x: -30 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.4 }}
+        className="hidden md:flex relative w-1/2 h-screen overflow-hidden"
+      >
         <div 
           className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-[2000ms] hover:scale-105" 
           style={{
