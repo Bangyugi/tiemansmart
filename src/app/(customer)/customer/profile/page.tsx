@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 
 import { getCurrentUserProfile, updateUserProfile, UserProfile } from "@/app/actions/auth";
+import { ProfileHeroSkeleton, FormFieldsSkeleton } from "@/components/skeletons/CustomerSkeletons";
+import { toast } from "@/lib/toast";
 
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -39,6 +41,7 @@ function ProfileContent() {
 
   // User Profile state
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   // Tab 1 state: Personal & Delivery
   const [fullName, setFullName] = useState("");
@@ -76,22 +79,27 @@ function ProfileContent() {
 
   useEffect(() => {
     async function load() {
-      const profile = await getCurrentUserProfile();
-      if (profile) {
-        setUserProfile(profile);
-        setFullName(profile.fullName);
-        setPhone(profile.phone);
-        setEmail(profile.email);
-        setCompany(profile.companyName);
-        setBuilding(profile.companyAddress || "Tòa nhà Bitexco Financial Tower");
-        setCurrentDebt(profile.currentDebt);
-        setDebtLimit(profile.debtLimit);
-        if (profile.preferences?.note) {
-          setKitchenNote(profile.preferences.note);
+      setIsLoadingProfile(true);
+      try {
+        const profile = await getCurrentUserProfile();
+        if (profile) {
+          setUserProfile(profile);
+          setFullName(profile.fullName);
+          setPhone(profile.phone);
+          setEmail(profile.email);
+          setCompany(profile.companyName);
+          setBuilding(profile.companyAddress || "Tòa nhà Bitexco Financial Tower");
+          setCurrentDebt(profile.currentDebt);
+          setDebtLimit(profile.debtLimit);
+          if (profile.preferences?.note) {
+            setKitchenNote(profile.preferences.note);
+          }
+          if (profile.preferences?.dislikedTags) {
+            setAllergies(profile.preferences.dislikedTags);
+          }
         }
-        if (profile.preferences?.dislikedTags) {
-          setAllergies(profile.preferences.dislikedTags);
-        }
+      } finally {
+        setIsLoadingProfile(false);
       }
     }
     load();
@@ -113,9 +121,9 @@ function ProfileContent() {
     e.preventDefault();
     const res = await updateUserProfile({ fullName, phone });
     if (res.success) {
-      showToast("Đã cập nhật thông tin cá nhân & giao hàng thành công!");
+      toast.success("Cập nhật thành công!", "Đã cập nhật thông tin cá nhân & giao hàng.");
     } else {
-      alert(res.error || "Không thể lưu thông tin.");
+      toast.error("Lưu thông tin thất bại", res.error || "Không thể lưu thông tin cá nhân.");
     }
   };
 
@@ -128,9 +136,9 @@ function ProfileContent() {
       note: kitchenNote
     });
     if (res.success) {
-      showToast("Đã lưu cài đặt khẩu vị & ghi chú nhà bếp!");
+      toast.success("Lưu khẩu vị thành công!", "Đã lưu cài đặt khẩu vị & ghi chú nhà bếp.");
     } else {
-      alert(res.error || "Không thể lưu khẩu vị.");
+      toast.error("Lưu khẩu vị thất bại", res.error || "Không thể lưu cài đặt khẩu vị.");
     }
   };
 
@@ -148,17 +156,17 @@ function ProfileContent() {
   const handleChangePassword = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
-      alert("Vui lòng điền đầy đủ thông tin mật khẩu!");
+      toast.warning("Thiếu thông tin!", "Vui lòng điền đầy đủ thông tin mật khẩu!");
       return;
     }
     if (newPassword !== confirmPassword) {
-      alert("Mật khẩu mới và xác nhận mật khẩu không trùng khớp!");
+      toast.error("Không trùng khớp!", "Mật khẩu mới và xác nhận mật khẩu không giống nhau.");
       return;
     }
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
-    showToast("Đã cập nhật mật khẩu mới thành công!");
+    toast.success("Đổi mật khẩu thành công!", "Mật khẩu mới đã được cập nhật thành công.");
   };
 
   return (
@@ -192,50 +200,54 @@ function ProfileContent() {
       </div>
 
       {/* HERO BANNER CARD */}
-      <div className="bg-gradient-to-r from-primary/15 via-surface-container-low to-surface-container border border-outline-variant/30 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
-        <div className="flex flex-col md:flex-row items-center md:items-start gap-6 relative z-10">
-          
-          {/* Avatar with Camera Badge */}
-          <div className="relative group flex-shrink-0">
-            <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white shadow-md bg-surface">
-              <img
-                src={userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"}
-                alt={fullName || "User Avatar"}
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => alert("Tính năng tải ảnh đại diện sẽ sẵn sàng trong phiên bản tiếp theo!")}
-              className="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full shadow-md hover:scale-110 transition-transform cursor-pointer"
-              title="Đổi ảnh đại diện"
-            >
-              <Camera className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Profile Details */}
-          <div className="flex-1 text-center md:text-left space-y-2">
-            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-bold text-on-surface tracking-tight">{fullName}</h1>
-              <span className="inline-flex items-center gap-1 text-xs font-bold bg-primary/10 text-primary px-3 py-1 rounded-full border border-primary/20">
-                <ShieldCheck className="w-3.5 h-3.5" /> Nhân viên chính thức
-              </span>
-            </div>
+      {isLoadingProfile ? (
+        <ProfileHeroSkeleton />
+      ) : (
+        <div className="bg-gradient-to-r from-primary/15 via-surface-container-low to-surface-container border border-outline-variant/30 rounded-3xl p-6 md:p-8 shadow-sm relative overflow-hidden">
+          <div className="flex flex-col md:flex-row items-center md:items-start gap-6 relative z-10">
             
-            <p className="text-sm font-medium text-on-surface-variant flex flex-wrap items-center justify-center md:justify-start gap-3">
-              <span className="flex items-center gap-1"><Building className="w-4 h-4 text-primary" /> {company}</span>
-              <span className="hidden md:inline">•</span>
-              <span className="flex items-center gap-1"><Mail className="w-4 h-4 text-primary" /> {email}</span>
-            </p>
+            {/* Avatar with Camera Badge */}
+            <div className="relative group flex-shrink-0">
+              <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white shadow-md bg-surface">
+                <img
+                  src={userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"}
+                  alt={fullName || "User Avatar"}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => toast.info("Thông báo tính năng", "Tính năng tải ảnh đại diện sẽ sẵn sàng trong phiên bản tiếp theo!")}
+                className="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full shadow-md hover:scale-110 transition-transform cursor-pointer"
+                title="Đổi ảnh đại diện"
+              >
+                <Camera className="w-4 h-4" />
+              </button>
+            </div>
 
-            <p className="text-xs text-on-surface-variant/80 flex items-center justify-center md:justify-start gap-1">
-              <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" />
-              <span>{building} — {floor}</span>
-            </p>
+            {/* Profile Details */}
+            <div className="flex-1 text-center md:text-left space-y-2">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                <h1 className="text-2xl md:text-3xl font-bold text-on-surface tracking-tight">{fullName || "..."}</h1>
+                <span className="inline-flex items-center gap-1 text-xs font-bold bg-primary/10 text-primary px-3 py-1 rounded-full border border-primary/20">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Nhân viên chính thức
+                </span>
+              </div>
+              
+              <p className="text-sm font-medium text-on-surface-variant flex flex-wrap items-center justify-center md:justify-start gap-3">
+                <span className="flex items-center gap-1"><Building className="w-4 h-4 text-primary" /> {company || "..."}</span>
+                <span className="hidden md:inline">•</span>
+                <span className="flex items-center gap-1"><Mail className="w-4 h-4 text-primary" /> {email || "..."}</span>
+              </p>
+
+              <p className="text-xs text-on-surface-variant/80 flex items-center justify-center md:justify-start gap-1">
+                <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                <span>{building} — {floor}</span>
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* PILL NAVIGATION TABS */}
       <div className="flex bg-surface-container-low p-1.5 rounded-2xl border border-outline-variant/20 overflow-x-auto gap-1">
@@ -272,9 +284,11 @@ function ProfileContent() {
       </div>
 
       {/* TAB CONTENT AREAS */}
-      <div className="bg-surface-container-low border border-outline-variant/20 rounded-3xl p-6 md:p-8">
-        
-        {/* TAB 1: PERSONAL & DELIVERY */}
+      {isLoadingProfile ? (
+        <FormFieldsSkeleton />
+      ) : (
+        <div className="bg-surface-container-low border border-outline-variant/20 rounded-3xl p-6 md:p-8">
+          {/* TAB 1: PERSONAL & DELIVERY */}
         {activeTab === "personal" && (
           <form onSubmit={handleSavePersonal} className="space-y-6">
             <div>
@@ -493,7 +507,7 @@ function ProfileContent() {
 
               <button
                 type="button"
-                onClick={() => alert("Mở mã VietQR chuyển khoản thanh toán nợ công ty!")}
+                onClick={() => toast.info("Thanh toán VietQR", "Vui lòng sử dụng ứng dụng ngân hàng để quét mã VietQR thanh toán nợ.")}
                 className="flex items-center gap-2 bg-primary text-on-primary font-bold px-5 py-3 rounded-xl shadow-md hover:bg-primary/90 transition-colors cursor-pointer"
               >
                 <CreditCard className="w-4 h-4" /> Thanh toán nợ ngay
@@ -638,8 +652,8 @@ function ProfileContent() {
             </div>
           </div>
         )}
-
       </div>
+      )}
     </div>
   );
 }
