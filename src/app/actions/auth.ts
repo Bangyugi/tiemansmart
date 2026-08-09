@@ -99,7 +99,7 @@ export async function signInWithEmail(formData: {
     where: { id: data.user.id }
   })
 
-  if (dbUser?.status === 'SUSPENDED') {
+  if (dbUser?.status === 'SUSPENDED' || dbUser?.status === 'LOCKED') {
     return { success: true, redirectUrl: '/blocked' }
   }
 
