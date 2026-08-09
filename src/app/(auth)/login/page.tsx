@@ -96,7 +96,7 @@ export default function LoginPage() {
             </div>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* Right Side: Login Form */}
       <section className="w-full md:w-1/2 min-h-screen bg-surface-container-lowest flex items-center justify-center p-6 md:p-16">
