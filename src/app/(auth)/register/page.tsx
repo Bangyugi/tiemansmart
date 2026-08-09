@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Lock, Mail, User, Phone, Search, Building2, Loader2 } from "lucide-react";
 import { getPartnerCompanies, signUpWithEmail } from "@/app/actions/auth";
+import { toast } from "@/lib/toast";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -129,7 +130,7 @@ export default function RegisterPage() {
       setShake(true);
       setTimeout(() => setShake(false), 400);
     } else {
-      alert("Đăng ký tài khoản thành công! Vui lòng đăng nhập.");
+      toast.success("Đăng ký tài khoản thành công!", "Vui lòng đăng nhập để tiếp tục.");
       router.push("/login");
     }
   };
