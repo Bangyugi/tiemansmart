@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Lock, User, Leaf, Zap, Loader2 } from "lucide-react";
+import { signInWithEmail, signInWithGoogle } from "@/app/actions/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,6 +21,8 @@ export default function LoginPage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const [serverError, setServerError] = useState("");
 
   const validate = () => {
     const newErrors: { identity?: string; password?: string } = {};
@@ -42,12 +45,16 @@ export default function LoginPage() {
     if (!validate()) return;
 
     setLoading(true);
-    // Simulate API authentication call
-    setTimeout(() => {
-      setLoading(false);
-      // For demonstration, redirect to customer dashboard
-      router.push("/customer");
-    }, 1500);
+    setServerError("");
+
+    const res = await signInWithEmail({ identity, password });
+    setLoading(false);
+
+    if (res.error) {
+      setServerError(res.error);
+    } else if (res.redirectUrl) {
+      router.push(res.redirectUrl);
+    }
   };
 
   return (
@@ -117,6 +124,12 @@ export default function LoginPage() {
             <h2 className="text-2xl font-bold text-on-surface mb-1 tracking-tight">Chào mừng trở lại!</h2>
             <p className="text-xs text-on-surface-variant">Vui lòng đăng nhập để tiếp tục đặt bữa trưa của bạn.</p>
           </div>
+
+          {serverError && (
+            <div className="mb-3.5 p-3 bg-error-custom/10 border border-error-custom/20 text-error-custom text-xs rounded-xl text-center font-medium">
+              {serverError}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {/* Input Email/SĐT */}
@@ -233,7 +246,14 @@ export default function LoginPage() {
 
           {/* Google Login */}
           <div>
-            <button className="w-full py-2.5 border border-outline-variant/40 rounded-xl flex items-center justify-center gap-2.5 hover:bg-surface-container-low active:scale-[0.98] transition-all text-xs font-medium text-on-surface">
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await signInWithGoogle();
+                if (res?.error) setServerError(res.error);
+              }}
+              className="w-full py-2.5 border border-outline-variant/40 rounded-xl flex items-center justify-center gap-2.5 hover:bg-surface-container-low active:scale-[0.98] transition-all text-xs font-medium text-on-surface cursor-pointer"
+            >
               <svg className="w-4 h-4" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path>
                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path>

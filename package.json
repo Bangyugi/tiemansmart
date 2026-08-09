@@ -8,9 +8,13 @@
     "start": "next start",
     "lint": "eslint"
   },
+  "prisma": {
+    "seed": "npx tsx prisma/seed.ts"
+  },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
     "@prisma/client": "^7.8.0",
+    "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.110.6",
     "lucide-react": "^1.25.0",
     "motion": "^13.0.0",

@@ -5,31 +5,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Eye, EyeOff, ArrowRight, Lock, Mail, User, Phone, Search, Building2, Loader2 } from "lucide-react";
-
-// Mock Partner Companies List
-const COMPANIES = [
-  "FPT Software",
-  "VNG Corporation",
-  "Viettel Group",
-  "TechGlobal Solutions",
-  "Smart Logistics",
-  "Creative Pixel Inc",
-  "FinanceFlow Systems"
-];
+import { getPartnerCompanies, signUpWithEmail } from "@/app/actions/auth";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
   const [companySearch, setCompanySearch] = useState("");
-  const [selectedCompany, setSelectedCompany] = useState("");
+  const [selectedCompanyId, setSelectedCompanyId] = useState("");
+  const [selectedCompanyName, setSelectedCompanyName] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
   const [loading, setLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [shake, setShake] = useState(false);
+  const [serverError, setServerError] = useState("");
 
   // Errors state
   const [errors, setErrors] = useState<{
@@ -44,6 +37,9 @@ export default function RegisterPage() {
 
   useEffect(() => {
     setMounted(true);
+    getPartnerCompanies().then((res) => {
+      setCompanies(res);
+    });
     
     // Close dropdown on outside click
     const handleClickOutside = (e: MouseEvent) => {
@@ -56,8 +52,8 @@ export default function RegisterPage() {
   }, []);
 
   // Filtered companies based on input search
-  const filteredCompanies = COMPANIES.filter((c) =>
-    c.toLowerCase().includes(companySearch.toLowerCase())
+  const filteredCompanies = companies.filter((c) =>
+    c.name.toLowerCase().includes(companySearch.toLowerCase())
   );
 
   // Password strength calculation
@@ -92,7 +88,7 @@ export default function RegisterPage() {
       newErrors.phone = "Số điện thoại Việt Nam không hợp lệ (ví dụ: 0901234567)";
     }
 
-    if (!selectedCompany) {
+    if (!selectedCompanyId) {
       newErrors.company = "Vui lòng chọn doanh nghiệp đối tác";
     }
 
@@ -106,7 +102,7 @@ export default function RegisterPage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validate()) {
       // Trigger error shake animation
@@ -116,12 +112,26 @@ export default function RegisterPage() {
     }
 
     setLoading(true);
-    // Simulate Supabase + Postgres sync Server Action
-    setTimeout(() => {
-      setLoading(false);
-      alert("Đăng ký tài khoản thành công! Một email xác nhận đã được gửi đến hòm thư của bạn.");
+    setServerError("");
+
+    const res = await signUpWithEmail({
+      fullName,
+      email,
+      phone,
+      companyId: selectedCompanyId,
+      password,
+    });
+
+    setLoading(false);
+
+    if (res.error) {
+      setServerError(res.error);
+      setShake(true);
+      setTimeout(() => setShake(false), 400);
+    } else {
+      alert("Đăng ký tài khoản thành công! Vui lòng đăng nhập.");
       router.push("/login");
-    }, 1800);
+    }
   };
 
   return (
@@ -182,6 +192,12 @@ export default function RegisterPage() {
 
           {/* Registration Card */}
           <div className="bg-surface-container-lowest bento-shadow p-4 md:p-5 rounded-2xl border border-surface-container">
+            {serverError && (
+              <div className="mb-3 p-2.5 bg-error-custom/10 border border-error-custom/20 text-error-custom text-xs rounded-xl text-center font-medium">
+                {serverError}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
               {/* Full Name */}
               <div className="space-y-1">
@@ -253,7 +269,7 @@ export default function RegisterPage() {
                       errors.company ? "border-error-custom" : ""
                     }`}
                     id="companyInput"
-                    placeholder={selectedCompany || "Tìm kiếm doanh nghiệp..."}
+                    placeholder={selectedCompanyName || "Tìm kiếm doanh nghiệp..."}
                     type="text"
                     value={companySearch}
                     onChange={(e) => {
@@ -275,19 +291,20 @@ export default function RegisterPage() {
                       {filteredCompanies.length > 0 ? (
                         filteredCompanies.map((c) => (
                           <button
-                            key={c}
+                            key={c.id}
                             className={`w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-primary-container/10 transition-colors text-xs text-on-surface font-medium flex items-center justify-between ${
-                              selectedCompany === c ? "bg-primary-container/5 text-primary" : ""
+                              selectedCompanyId === c.id ? "bg-primary-container/5 text-primary" : ""
                             }`}
                             type="button"
                             onClick={() => {
-                              setSelectedCompany(c);
+                              setSelectedCompanyId(c.id);
+                              setSelectedCompanyName(c.name);
                               setCompanySearch("");
                               setShowDropdown(false);
                             }}
                           >
-                            {c}
-                            {selectedCompany === c && (
+                            {c.name}
+                            {selectedCompanyId === c.id && (
                               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                             )}
                           </button>
