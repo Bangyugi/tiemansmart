@@ -125,9 +125,9 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen flex bg-background-custom font-sans antialiased overflow-x-hidden selection:bg-primary-fixed selection:text-on-primary-fixed-variant">
+    <main className="h-screen w-full max-h-screen flex bg-background-custom font-sans antialiased overflow-hidden selection:bg-primary-fixed selection:text-on-primary-fixed-variant">
       {/* Left Side: Brand Imagery */}
-      <section className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-primary-container">
+      <section className="hidden lg:flex lg:w-1/2 h-full relative overflow-hidden bg-primary-container">
         <div 
           className="absolute inset-0 z-0 bg-cover bg-center transition-transform duration-[2000ms] hover:scale-105" 
           style={{
@@ -137,63 +137,63 @@ export default function RegisterPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-primary/95 via-transparent to-transparent z-10"></div>
         </div>
         
-        <div className="relative z-20 p-16 mt-auto mb-20 text-white flex flex-col justify-end h-full">
-          <h1 className="text-5xl font-bold leading-tight mb-4 drop-shadow-sm">
+        <div className="relative z-20 p-8 lg:p-12 mt-auto text-white flex flex-col justify-end h-full">
+          <h1 className="text-4xl lg:text-5xl font-bold leading-tight mb-3 drop-shadow-sm">
             Nâng tầm bữa trưa nơi công sở.
           </h1>
-          <p className="text-lg opacity-90 max-w-md mb-8">
+          <p className="text-base opacity-90 max-w-md mb-6">
             Tham gia Tiệm Ăn Smart để trải nghiệm những bữa ăn lành mạnh được chuẩn bị chu đáo và giao tận văn phòng của bạn.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <div className="flex -space-x-3">
-              <div className="w-10 h-10 rounded-full border-2 border-white bg-slate-200 overflow-hidden shadow-sm">
+              <div className="w-9 h-9 rounded-full border-2 border-white bg-slate-200 overflow-hidden shadow-sm">
                 <img className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXu7hV01KFul_seN0wJ-FJx8XwnkLf6l_TLdUde7X2FWr5gZmikrZDRB7BN1KcPvZxUoxni6zUX5SXtsNIhNhpmpiwf_mZ2EBEp7AbZlzLcSuFX-_zl-YIS2OpdnfpvZZPJwIWtWyXRzl_xiuHiwjP1q480L5e4gr-ksoUlSk_FH6FnoCh3d6d6yLh37zP3ST62zJPTYymsTj9Td0tCcK8CeTomn8ju-cv7W9JmMRdX8nO35dqozs2vw" alt="User 1" />
               </div>
-              <div className="w-10 h-10 rounded-full border-2 border-white bg-slate-200 overflow-hidden shadow-sm">
+              <div className="w-9 h-9 rounded-full border-2 border-white bg-slate-200 overflow-hidden shadow-sm">
                 <img className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_9xVUH361-UwskFMnQpPVOrJk4zbSN-k5S_qv6v92bMN9BrFBrKFR8rwWG7D4_e9L8Q__kGzUhvDZmFX1Yb40cKaBY1jXUSbnsX--dFIzoxLiy2sIPjRqrqX4in7z_fjoTSO_O1JXpf5DuILNMvgb9I4Ui2SBesJKtwDpm_Z1pXEjQtn3jAwsII8lXb6nlZxhdLGwqEaJ8aOBZ6loAPXfYsV00Z2ML5uPZO8wSeLlkCyATJY0XNsz8w" alt="User 2" />
               </div>
-              <div className="w-10 h-10 rounded-full border-2 border-white bg-slate-200 overflow-hidden shadow-sm">
+              <div className="w-9 h-9 rounded-full border-2 border-white bg-slate-200 overflow-hidden shadow-sm">
                 <img className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAzAkn-0P3ILycDiuBE2mJPPxYWK8SGctSmWoD9TBL8-EzkJQhGqE9B6xNSAVLxcqsMFoSbHzfGg2og7_fNLGjjBeHzUvK1LmhnVfJnNhx8unuE5fzqx4_iDgO9wkKtLCDFu39szPzyOvq2yH-J5LkK22anGqwMMEnBxdWt6DqHlvgs7yiuGbzVPTwg2CLs8QVcOXqrVmbjAqORbHqJGHXpI7OSCXhC03q8f5gZ-lK7eMqGIrM_IRTYwg" alt="User 3" />
               </div>
             </div>
-            <span className="text-sm font-semibold text-primary-fixed">Được tin dùng bởi hơn 500+ nhân sự văn phòng</span>
+            <span className="text-xs font-semibold text-primary-fixed">Được tin dùng bởi hơn 500+ nhân sự văn phòng</span>
           </div>
         </div>
       </section>
 
       {/* Right Side: Registration Form */}
-      <section className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12 bg-surface">
+      <section className="w-full lg:w-1/2 h-full flex items-center justify-center p-3 md:p-6 bg-surface overflow-hidden">
         <div 
           className={`w-full max-w-md transition-all duration-700 transform ${
             mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
           } ${shake ? "animate-shake" : ""}`}
         >
           {/* Brand Identity */}
-          <div className="mb-6 text-center lg:text-left">
-            <div className="flex items-center gap-3 justify-center lg:justify-start mb-4">
-              <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-white shadow-md shadow-primary/20">
-                <Building2 className="w-5 h-5 text-white" />
+          <div className="mb-3 text-center lg:text-left">
+            <div className="flex items-center gap-2 justify-center lg:justify-start mb-1.5">
+              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white shadow-md shadow-primary/20">
+                <Building2 className="w-4 h-4 text-white" />
               </div>
-              <span className="text-xl font-bold text-primary tracking-tight">Tiệm Ăn Smart</span>
+              <span className="text-lg font-bold text-primary tracking-tight">Tiệm Ăn Smart</span>
             </div>
-            <h2 className="text-3xl font-bold text-on-surface mb-1.5">Tạo tài khoản mới</h2>
-            <p className="text-sm text-on-surface-variant">Bắt đầu hành trình đặt cơm trưa thông minh ngay hôm nay.</p>
+            <h2 className="text-xl font-bold text-on-surface mb-0.5">Tạo tài khoản mới</h2>
+            <p className="text-xs text-on-surface-variant">Bắt đầu hành trình đặt cơm trưa thông minh ngay hôm nay.</p>
           </div>
 
           {/* Registration Card */}
-          <div className="bg-surface-container-lowest bento-shadow p-6 md:p-8 rounded-2xl border border-surface-container">
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="bg-surface-container-lowest bento-shadow p-4 md:p-5 rounded-2xl border border-surface-container">
+            <form onSubmit={handleSubmit} className="space-y-2.5" noValidate>
               {/* Full Name */}
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-on-surface-variant px-0.5" htmlFor="fullName">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-on-surface-variant px-0.5" htmlFor="fullName">
                   Họ và Tên
                 </label>
                 <div className="relative group">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">
-                    <User className="w-4.5 h-4.5" />
+                    <User className="w-4 h-4" />
                   </span>
                   <input
-                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2.5 pl-10 pr-4 outline-none transition-all text-sm text-on-surface placeholder:text-outline-variant/60 ${
+                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2 pl-9 pr-3 outline-none transition-all text-xs text-on-surface placeholder:text-outline-variant/60 ${
                       errors.fullName ? "border-error-custom" : ""
                     }`}
                     id="fullName"
@@ -207,21 +207,21 @@ export default function RegisterPage() {
                   />
                 </div>
                 {errors.fullName && (
-                  <p className="text-xs text-error-custom px-0.5 font-medium">{errors.fullName}</p>
+                  <p className="text-[11px] text-error-custom px-0.5 font-medium">{errors.fullName}</p>
                 )}
               </div>
 
               {/* Email */}
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-on-surface-variant px-0.5" htmlFor="email">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-on-surface-variant px-0.5" htmlFor="email">
                   Email Công việc
                 </label>
                 <div className="relative group">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">
-                    <Mail className="w-4.5 h-4.5" />
+                    <Mail className="w-4 h-4" />
                   </span>
                   <input
-                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2.5 pl-10 pr-4 outline-none transition-all text-sm text-on-surface placeholder:text-outline-variant/60 ${
+                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2 pl-9 pr-3 outline-none transition-all text-xs text-on-surface placeholder:text-outline-variant/60 ${
                       errors.email ? "border-error-custom" : ""
                     }`}
                     id="email"
@@ -235,21 +235,21 @@ export default function RegisterPage() {
                   />
                 </div>
                 {errors.email && (
-                  <p className="text-xs text-error-custom px-0.5 font-medium">{errors.email}</p>
+                  <p className="text-[11px] text-error-custom px-0.5 font-medium">{errors.email}</p>
                 )}
               </div>
 
               {/* Company Searchable Select */}
-              <div className="space-y-1.5 relative" ref={dropdownRef}>
-                <label className="block text-sm font-medium text-on-surface-variant px-0.5" htmlFor="company">
+              <div className="space-y-1 relative" ref={dropdownRef}>
+                <label className="block text-xs font-medium text-on-surface-variant px-0.5" htmlFor="company">
                   Doanh nghiệp Đối tác
                 </label>
                 <div className="relative group">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">
-                    <Building2 className="w-4.5 h-4.5" />
+                    <Building2 className="w-4 h-4" />
                   </span>
                   <input
-                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2.5 pl-10 pr-10 outline-none transition-all text-sm text-on-surface placeholder:text-outline-variant/60 ${
+                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2 pl-9 pr-9 outline-none transition-all text-xs text-on-surface placeholder:text-outline-variant/60 ${
                       errors.company ? "border-error-custom" : ""
                     }`}
                     id="companyInput"
@@ -264,19 +264,19 @@ export default function RegisterPage() {
                     onFocus={() => setShowDropdown(true)}
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant">
-                    <Search className="w-4.5 h-4.5" />
+                    <Search className="w-4 h-4" />
                   </span>
                 </div>
 
                 {/* Dropdown Options */}
                 {showDropdown && (
-                  <div className="absolute top-full left-0 w-full mt-1.5 bg-white border border-surface-container rounded-xl shadow-xl z-50 overflow-hidden">
-                    <div className="p-1 max-h-48 overflow-y-auto">
+                  <div className="absolute top-full left-0 w-full mt-1 bg-white border border-surface-container rounded-xl shadow-xl z-50 overflow-hidden">
+                    <div className="p-1 max-h-36 overflow-y-auto">
                       {filteredCompanies.length > 0 ? (
                         filteredCompanies.map((c) => (
                           <button
                             key={c}
-                            className={`w-full text-left px-3 py-2 rounded-lg hover:bg-primary-container/10 transition-colors text-sm text-on-surface font-medium flex items-center justify-between ${
+                            className={`w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-primary-container/10 transition-colors text-xs text-on-surface font-medium flex items-center justify-between ${
                               selectedCompany === c ? "bg-primary-container/5 text-primary" : ""
                             }`}
                             type="button"
@@ -293,31 +293,31 @@ export default function RegisterPage() {
                           </button>
                         ))
                       ) : (
-                        <p className="text-xs text-outline p-3 text-center">Không tìm thấy doanh nghiệp đối tác</p>
+                        <p className="text-xs text-outline p-2 text-center">Không tìm thấy doanh nghiệp đối tác</p>
                       )}
                     </div>
                   </div>
                 )}
                 {errors.company && (
-                  <p className="text-xs text-error-custom px-0.5 font-medium">{errors.company}</p>
+                  <p className="text-[11px] text-error-custom px-0.5 font-medium">{errors.company}</p>
                 )}
               </div>
 
               {/* Phone Number */}
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-on-surface-variant px-0.5" htmlFor="phone">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-on-surface-variant px-0.5" htmlFor="phone">
                   Số điện thoại
                 </label>
-                <div className="flex gap-2">
-                  <div className="bg-surface-container-low rounded-xl px-3 flex items-center gap-1 border border-transparent">
-                    <span className="text-sm font-semibold text-on-surface-variant">+84</span>
+                <div className="flex gap-1.5">
+                  <div className="bg-surface-container-low rounded-xl px-2.5 flex items-center gap-1 border border-transparent">
+                    <span className="text-xs font-semibold text-on-surface-variant">+84</span>
                   </div>
                   <div className="relative group flex-1">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">
-                      <Phone className="w-4.5 h-4.5" />
+                      <Phone className="w-4 h-4" />
                     </span>
                     <input
-                      className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2.5 pl-10 pr-4 outline-none transition-all text-sm text-on-surface placeholder:text-outline-variant/60 ${
+                      className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2 pl-9 pr-3 outline-none transition-all text-xs text-on-surface placeholder:text-outline-variant/60 ${
                         errors.phone ? "border-error-custom" : ""
                       }`}
                       id="phone"
@@ -332,21 +332,21 @@ export default function RegisterPage() {
                   </div>
                 </div>
                 {errors.phone && (
-                  <p className="text-xs text-error-custom px-0.5 font-medium">{errors.phone}</p>
+                  <p className="text-[11px] text-error-custom px-0.5 font-medium">{errors.phone}</p>
                 )}
               </div>
 
               {/* Password */}
-              <div className="space-y-1.5">
-                <label className="block text-sm font-medium text-on-surface-variant px-0.5" htmlFor="password">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-on-surface-variant px-0.5" htmlFor="password">
                   Mật khẩu
                 </label>
                 <div className="relative group">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-outline-variant group-focus-within:text-primary transition-colors">
-                    <Lock className="w-4.5 h-4.5" />
+                    <Lock className="w-4 h-4" />
                   </span>
                   <input
-                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2.5 pl-10 pr-10 outline-none transition-all text-sm text-on-surface placeholder:text-outline-variant/60 ${
+                    className={`w-full bg-surface-container-low border border-transparent focus:border-primary focus:ring-1 focus:ring-primary rounded-xl py-2 pl-9 pr-9 outline-none transition-all text-xs text-on-surface placeholder:text-outline-variant/60 ${
                       errors.password ? "border-error-custom" : ""
                     }`}
                     id="password"
@@ -363,18 +363,18 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    {showPassword ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
                 
                 {/* Strength indicator */}
-                <div className="h-1 w-full bg-surface-container rounded-full mt-2 overflow-hidden flex">
+                <div className="h-1 w-full bg-surface-container rounded-full mt-1 overflow-hidden flex">
                   <div 
                     className={`h-full transition-all duration-500 ease-in-out ${strength.color}`} 
                     style={{ width: `${strength.percent}%` }}
                   />
                 </div>
-                <p className={`text-xs mt-1 font-medium ${
+                <p className={`text-[10px] mt-0.5 font-medium ${
                   strength.percent === 0 ? "text-on-surface-variant" : 
                   strength.percent === 40 ? "text-secondary" : 
                   strength.percent === 70 ? "text-primary-fixed-dim" : "text-primary"
@@ -382,37 +382,37 @@ export default function RegisterPage() {
                   {strength.text}
                 </p>
                 {errors.password && (
-                  <p className="text-xs text-error-custom px-0.5 font-medium">{errors.password}</p>
+                  <p className="text-[11px] text-error-custom px-0.5 font-medium">{errors.password}</p>
                 )}
               </div>
 
               {/* Submit Button */}
               <button
-                className="w-full bg-primary text-white py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 hover:bg-primary-container active:scale-[0.98] transition-all shadow-lg shadow-primary/20 mt-6 disabled:opacity-75 disabled:cursor-not-allowed"
+                className="w-full bg-primary text-white py-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 hover:bg-primary-container active:scale-[0.98] transition-all shadow-md shadow-primary/20 mt-3 disabled:opacity-75 disabled:cursor-not-allowed"
                 type="submit"
                 disabled={loading}
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Đang thiết lập...
                   </>
                 ) : (
                   <>
                     Hoàn tất đăng ký
-                    <ArrowRight className="w-4.5 h-4.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>
 
-              <div className="flex items-center gap-2 py-2">
+              <div className="flex items-center gap-2 py-1">
                 <div className="h-px flex-1 bg-surface-container"></div>
-                <span className="text-xs text-on-surface-variant px-1">Đã có tài khoản?</span>
+                <span className="text-[10px] text-on-surface-variant px-1">Đã có tài khoản?</span>
                 <div className="h-px flex-1 bg-surface-container"></div>
               </div>
 
               <Link 
-                className="w-full text-center block font-semibold text-sm text-primary hover:underline transition-colors" 
+                className="w-full text-center block font-semibold text-xs text-primary hover:underline transition-colors" 
                 href="/login"
               >
                 Đăng nhập vào Tiệm Ăn Smart
@@ -421,7 +421,7 @@ export default function RegisterPage() {
           </div>
 
           {/* Footer Terms */}
-          <p className="mt-6 text-center text-xs text-on-surface-variant max-w-xs mx-auto leading-relaxed">
+          <p className="mt-3 text-center text-[10px] text-on-surface-variant max-w-xs mx-auto leading-tight">
             Bằng việc tạo tài khoản, bạn đồng ý với các{" "}
             <Link className="text-primary hover:underline" href="#">Điều khoản Dịch vụ</Link> và{" "}
             <Link className="text-primary hover:underline" href="#">Chính sách Bảo mật</Link> của chúng tôi.
