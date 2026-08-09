@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
+  const next = searchParams.get('next')
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=no_code`)
@@ -19,6 +20,11 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}/login?error=oauth_failed`)
     }
 
+    // If callback requested a explicit next path (e.g. /reset-password)
+    if (next) {
+      return NextResponse.redirect(`${origin}${next}`)
+    }
+
     // Check if user has complete Prisma profile
     let dbUser = null
     try {
@@ -27,13 +33,26 @@ export async function GET(request: Request) {
       })
     } catch (dbErr) {
       console.error('Prisma query error during OAuth callback:', dbErr)
-      // Fallback: If DB query fails, redirect to onboarding so user can complete info
       return NextResponse.redirect(`${origin}/onboarding`)
     }
 
     // If missing Prisma user or missing phone/companyId -> redirect to /onboarding
     if (!dbUser || !dbUser.phone || !dbUser.companyId) {
       return NextResponse.redirect(`${origin}/onboarding`)
+    }
+
+    // Sync Supabase user metadata to enable zero-latency middleware checks
+    await supabase.auth.updateUser({
+      data: {
+        full_name: dbUser.fullName,
+        role: dbUser.role,
+        status: dbUser.status,
+        onboarded: true,
+      }
+    })
+
+    if (dbUser.status === 'SUSPENDED') {
+      return NextResponse.redirect(`${origin}/blocked`)
     }
 
     const redirectPath = dbUser.role === 'ADMIN' ? '/admin' : '/customer'
