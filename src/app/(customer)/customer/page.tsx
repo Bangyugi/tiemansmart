@@ -177,13 +177,12 @@ export default function CustomerPage() {
         setProfilePhone(profile.phone);
         setProfileCompany(profile.companyName);
 
-        const firstName = profile.fullName.split(" ").slice(-1)[0] || profile.fullName;
         setMessages((prev) =>
           prev.map((msg, i) =>
             i === 0
               ? {
                   ...msg,
-                  text: `Xin chào ${firstName}! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!`
+                  text: `Xin chào ${profile.fullName}! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!`
                 }
               : msg
           )
@@ -584,7 +583,7 @@ export default function CustomerPage() {
                     <span className="text-xs text-on-surface-variant font-medium">Doanh nghiệp: {userProfile ? userProfile.companyName : profileCompany}</span>
                   </div>
                   <h2 className="text-2xl font-bold text-on-surface tracking-tight">
-                    {getGreetingTime()}, {userProfile ? (userProfile.fullName.split(" ").slice(-1)[0] || userProfile.fullName) : "Khách hàng"} 👋
+                    {getGreetingTime()}, {userProfile ? userProfile.fullName : "Khách hàng"} 👋
                   </h2>
                   <p className="text-sm text-on-surface-variant leading-relaxed">
                     Hôm nay bạn muốn thiết lập năng lượng với cơm trưa lành mạnh gì? Đừng quên đặt trước 10:00 sáng nhé.
