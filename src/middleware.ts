@@ -11,9 +11,17 @@ export async function middleware(request: NextRequest) {
     path === '/register' ||
     path === '/forgot-password' ||
     path === '/reset-password' ||
+    path === '/unauthorized' ||
     path.startsWith('/auth/callback')
 
-  // 1. Unauthenticated users attempting to access protected routes -> redirect to /login
+  // 1. Unauthenticated users attempting to access /admin -> redirect to /unauthorized
+  if (!user && path.startsWith('/admin')) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/unauthorized'
+    return NextResponse.redirect(url)
+  }
+
+  // Unauthenticated users attempting to access other protected routes -> redirect to /login
   if (!user && !isPublicPath) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
@@ -41,7 +49,7 @@ export async function middleware(request: NextRequest) {
     }
 
     // 4. Users missing onboarding data -> redirect to /onboarding
-    if (!onboarded && path !== '/onboarding' && path !== '/blocked') {
+    if (!onboarded && path !== '/onboarding' && path !== '/blocked' && path !== '/unauthorized') {
       const url = request.nextUrl.clone()
       url.pathname = '/onboarding'
       return NextResponse.redirect(url)
@@ -61,10 +69,10 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url)
     }
 
-    // 7. Role-Based Access Control (RBAC)
+    // 7. Role-Based Access Control (RBAC): CUSTOMER attempting to access /admin -> redirect to /unauthorized
     if (path.startsWith('/admin') && role !== 'ADMIN') {
       const url = request.nextUrl.clone()
-      url.pathname = '/customer'
+      url.pathname = '/unauthorized'
       return NextResponse.redirect(url)
     }
 
