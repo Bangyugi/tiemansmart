@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
+import { toast } from "@/lib/toast";
 import { 
   ShoppingBag, 
   Plus, 
@@ -36,6 +37,7 @@ import {
 } from "lucide-react";
 import { signOutAction, getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
 import { UserProfilePopover } from "@/components/ui/UserProfilePopover";
+import { WelcomeCardSkeleton, HeaderUserSkeleton } from "@/components/skeletons/CustomerSkeletons";
 
 // Định dạng tiền tệ nhất quán (deterministic) tránh lỗi Hydration Mismatch (SSR và Client)
 const formatPrice = (price: number) => {
@@ -160,6 +162,7 @@ export default function CustomerPage() {
 
   // User Profile state & time greeting
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   const getGreetingTime = () => {
     const hour = new Date().getHours();
@@ -170,23 +173,28 @@ export default function CustomerPage() {
 
   useEffect(() => {
     async function loadProfile() {
-      const profile = await getCurrentUserProfile();
-      if (profile) {
-        setUserProfile(profile);
-        setProfileName(profile.fullName);
-        setProfilePhone(profile.phone);
-        setProfileCompany(profile.companyName);
+      setIsLoadingProfile(true);
+      try {
+        const profile = await getCurrentUserProfile();
+        if (profile) {
+          setUserProfile(profile);
+          setProfileName(profile.fullName);
+          setProfilePhone(profile.phone);
+          setProfileCompany(profile.companyName);
 
-        setMessages((prev) =>
-          prev.map((msg, i) =>
-            i === 0
-              ? {
-                  ...msg,
-                  text: `Xin chào ${profile.fullName}! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!`
-                }
-              : msg
-          )
-         );
+          setMessages((prev) =>
+            prev.map((msg, i) =>
+              i === 0
+                ? {
+                    ...msg,
+                    text: `Xin chào ${profile.fullName}! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!`
+                  }
+                : msg
+            )
+           );
+        }
+      } finally {
+        setIsLoadingProfile(false);
       }
     }
     loadProfile();
@@ -253,15 +261,22 @@ export default function CustomerPage() {
     return () => clearInterval(interval);
   }, [simulateLocked]);
 
-  // Scroll to bottom of chat
+  // Scroll to top on initial page load / reload
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isThinking]);
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Scroll to bottom of chat only when AI Chat popup is open
+  useEffect(() => {
+    if (showAiChat) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isThinking, showAiChat]);
 
   // Handle adding to cart
   const addToCart = (dish: typeof DISHES[0]) => {
     if (isLocked) {
-      alert("Đã khóa sổ lúc 10:00 sáng! Bạn không thể thêm món ăn mới cho hôm nay.");
+      toast.warning("Đã khóa sổ đặt cơm!", "Hệ thống đã đóng lúc 10:00 sáng. Không thể thêm món mới hôm nay.");
       return;
     }
 
@@ -306,15 +321,15 @@ export default function CustomerPage() {
   // Checkout simulation
   const handleCheckout = () => {
     if (isLocked) {
-      alert("Hệ thống đã khóa sổ đặt cơm hôm nay lúc 10:00 sáng!");
+      toast.warning("Hạn chót đặt cơm!", "Hệ thống đã khóa sổ đặt cơm hôm nay lúc 10:00 sáng.");
       return;
     }
     if (cart.length === 0) {
-      alert("Giỏ hàng của bạn đang trống!");
+      toast.error("Giỏ hàng trống!", "Vui lòng chọn ít nhất một món ăn trước khi đặt đơn.");
       return;
     }
     if (isDebtLimitExceeded) {
-      alert("Thanh toán thất bại! Tổng nợ mới vượt quá hạn mức cho phép (300,000đ). Vui lòng thanh toán bớt nợ trước khi tiếp tục đặt cơm.");
+      toast.error("Vượt hạn mức nợ!", "Tổng nợ mới vượt quá hạn mức 300,000đ. Vui lòng thanh toán nợ trước khi tiếp tục.");
       return;
     }
 
@@ -324,7 +339,7 @@ export default function CustomerPage() {
       setCurrentDebt(projectedDebt);
       setCart([]);
       setShowCart(false);
-      alert("Đặt đơn cơm thành công! Thực đơn đã gửi tới nhà bếp.");
+      toast.success("Đặt cơm thành công!", "Thực đơn đã được gửi trực tiếp tới nhà bếp.");
       // Trigger success notification
       setNotifications((prev) => [
         { id: Date.now(), text: "Đặt đơn cơm mới thành công và ghi nhận nợ.", time: "Vừa xong", read: false },
@@ -472,7 +487,7 @@ export default function CustomerPage() {
       <main className="flex-1 md:ml-64 flex flex-col min-h-screen pb-24 md:pb-8 transition-all">
         
         {/* HEADER */}
-        <header className="sticky top-0 z-30 bg-surface/85 backdrop-blur-md border-b border-outline-variant/20 shadow-sm transition-all px-4 md:px-8 py-3.5 flex justify-between items-center">
+        <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-outline-variant/20 shadow-sm transition-all px-4 md:px-8 py-3.5 flex justify-between items-center">
           <div className="md:hidden flex items-center gap-2">
             <div className="w-8.5 h-8.5 rounded-lg bg-primary flex items-center justify-center text-white shadow-sm">
               <Leaf className="w-4.5 h-4.5" />
@@ -546,17 +561,21 @@ export default function CustomerPage() {
 
             {/* Profile Avatar & Popover Menu */}
             <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowProfilePopover(!showProfilePopover)}
-                className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant/30 cursor-pointer hover:ring-2 hover:ring-primary transition-all focus:outline-none block"
-              >
-                <img 
-                  alt="Profile photo" 
-                  src={userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"} 
-                  className="w-full h-full object-cover" 
-                />
-              </button>
+              {isLoadingProfile ? (
+                <HeaderUserSkeleton />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowProfilePopover(!showProfilePopover)}
+                  className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant/30 cursor-pointer hover:ring-2 hover:ring-primary transition-all focus:outline-none block"
+                >
+                  <img 
+                    alt="Profile photo" 
+                    src={userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"} 
+                    className="w-full h-full object-cover" 
+                  />
+                </button>
+              )}
 
               <UserProfilePopover
                 isOpen={showProfilePopover}
@@ -576,39 +595,43 @@ export default function CustomerPage() {
           {activeTab === "shop" && (
             <>
               {/* Welcome Card & Simulated Cut-off Mode Control */}
-              <div className="bento-card bg-gradient-to-br from-surface-container-low to-surface-container flex flex-col md:flex-row items-start md:items-center justify-between relative overflow-hidden p-6">
-                <div className="space-y-2.5 z-10 max-w-lg">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 bg-primary/10 text-primary text-[11px] font-bold rounded-md uppercase tracking-wider">Khách hàng V.I.P</span>
-                    <span className="text-xs text-on-surface-variant font-medium">Doanh nghiệp: {userProfile ? userProfile.companyName : profileCompany}</span>
+              {isLoadingProfile ? (
+                <WelcomeCardSkeleton />
+              ) : (
+                <div className="bento-card bg-gradient-to-br from-surface-container-low to-surface-container flex flex-col md:flex-row items-start md:items-center justify-between relative overflow-hidden p-6">
+                  <div className="space-y-2.5 z-10 max-w-lg">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-0.5 bg-primary/10 text-primary text-[11px] font-bold rounded-md uppercase tracking-wider">Khách hàng V.I.P</span>
+                      <span className="text-xs text-on-surface-variant font-medium">Doanh nghiệp: {userProfile?.companyName || "Đang tải..."}</span>
+                    </div>
+                    <h2 className="text-2xl font-bold text-on-surface tracking-tight">
+                      {getGreetingTime()}, {userProfile?.fullName || "Khách hàng"} 👋
+                    </h2>
+                    <p className="text-sm text-on-surface-variant leading-relaxed">
+                      Hôm nay bạn muốn thiết lập năng lượng với cơm trưa lành mạnh gì? Đừng quên đặt trước 10:00 sáng nhé.
+                    </p>
                   </div>
-                  <h2 className="text-2xl font-bold text-on-surface tracking-tight">
-                    {getGreetingTime()}, {userProfile ? userProfile.fullName : "Khách hàng"} 👋
-                  </h2>
-                  <p className="text-sm text-on-surface-variant leading-relaxed">
-                    Hôm nay bạn muốn thiết lập năng lượng với cơm trưa lành mạnh gì? Đừng quên đặt trước 10:00 sáng nhé.
-                  </p>
-                </div>
-                
-                {/* Watermark leaf */}
-                <div className="absolute right-6 -bottom-6 opacity-10 pointer-events-none">
-                  <Leaf className="w-32 h-32 text-primary" />
-                </div>
+                  
+                  {/* Watermark leaf */}
+                  <div className="absolute right-6 -bottom-6 opacity-10 pointer-events-none">
+                    <Leaf className="w-32 h-32 text-primary" />
+                  </div>
 
-                {/* Test Simulation Controls */}
-                <div className="mt-4 md:mt-0 z-10 bg-white/60 backdrop-blur-sm border border-outline-variant/30 rounded-xl p-2.5 flex flex-col gap-1.5">
-                  <span className="text-[10px] font-bold text-outline uppercase tracking-wider block">Mô phỏng thử nghiệm:</span>
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-on-surface-variant">
-                    <input 
-                      type="checkbox" 
-                      checked={simulateLocked}
-                      onChange={(e) => setSimulateLocked(e.target.checked)}
-                      className="rounded text-primary focus:ring-primary/20 cursor-pointer"
-                    />
-                    Simulate Khóa sổ (&gt;10:00)
-                  </label>
+                  {/* Test Simulation Controls */}
+                  <div className="mt-4 md:mt-0 z-10 bg-white/60 backdrop-blur-sm border border-outline-variant/30 rounded-xl p-2.5 flex flex-col gap-1.5">
+                    <span className="text-[10px] font-bold text-outline uppercase tracking-wider block">Mô phỏng thử nghiệm:</span>
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-on-surface-variant">
+                      <input 
+                        type="checkbox" 
+                        checked={simulateLocked}
+                        onChange={(e) => setSimulateLocked(e.target.checked)}
+                        className="rounded text-primary focus:ring-primary/20 cursor-pointer"
+                      />
+                      Simulate Khóa sổ (&gt;10:00)
+                    </label>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* STATUS WIDGETS ROW (Allowance & Cutoff) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
