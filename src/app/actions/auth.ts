@@ -25,13 +25,16 @@ export async function signUpWithEmail(formData: {
 }) {
   const supabase = await createClient()
 
-  // 1. Sign up on Supabase Auth
+  // 1. Sign up on Supabase Auth with User Metadata for zero-latency JWT middleware checks
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email: formData.email,
     password: formData.password,
     options: {
       data: {
         full_name: formData.fullName,
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        onboarded: true,
       }
     }
   })
@@ -91,10 +94,14 @@ export async function signInWithEmail(formData: {
     return { error: 'Mật khẩu hoặc thông tin đăng nhập không chính xác.' }
   }
 
-  // Fetch Prisma role
+  // Fetch user role & status from metadata or Prisma
   const dbUser = await prisma.user.findUnique({
     where: { id: data.user.id }
   })
+
+  if (dbUser?.status === 'SUSPENDED') {
+    return { success: true, redirectUrl: '/blocked' }
+  }
 
   const targetPath = dbUser?.role === 'ADMIN' ? '/admin' : '/customer'
   return { success: true, redirectUrl: targetPath }
@@ -132,6 +139,7 @@ export async function completeOnboarding(formData: {
   try {
     const fullName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Khách hàng'
 
+    // 1. Sync Prisma DB
     await prisma.user.upsert({
       where: { id: user.id },
       update: {
@@ -149,6 +157,16 @@ export async function completeOnboarding(formData: {
       }
     })
 
+    // 2. Update Supabase User Metadata with onboarded flag
+    await supabase.auth.updateUser({
+      data: {
+        full_name: fullName,
+        role: 'CUSTOMER',
+        status: 'ACTIVE',
+        onboarded: true,
+      }
+    })
+
     return { success: true, redirectUrl: '/customer' }
   } catch (error: any) {
     console.error('Onboarding DB Error:', error)
@@ -157,6 +175,35 @@ export async function completeOnboarding(formData: {
     }
     return { error: 'Không thể cập nhật thông tin. Vui lòng thử lại.' }
   }
+}
+
+export async function forgotPasswordAction(email: string) {
+  const supabase = await createClient()
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl}/auth/callback?next=/reset-password`,
+  })
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  return { success: true }
+}
+
+export async function resetPasswordAction(password: string) {
+  const supabase = await createClient()
+
+  const { error } = await supabase.auth.updateUser({
+    password: password
+  })
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  return { success: true }
 }
 
 export async function signOutAction() {
