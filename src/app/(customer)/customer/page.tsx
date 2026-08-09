@@ -32,9 +32,10 @@ import {
   CheckSquare,
   Calendar,
   LogOut,
-  Loader2,
-  User
+  Loader2
 } from "lucide-react";
+import { signOutAction, getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
+import { UserProfilePopover } from "@/components/ui/UserProfilePopover";
 
 // Định dạng tiền tệ nhất quán (deterministic) tránh lỗi Hydration Mismatch (SSR và Client)
 const formatPrice = (price: number) => {
@@ -157,6 +158,41 @@ export default function CustomerPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [payingAccrued, setPayingAccrued] = useState(false);
 
+  // User Profile state & time greeting
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+
+  const getGreetingTime = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Chào buổi sáng";
+    if (hour >= 12 && hour < 18) return "Chào buổi chiều";
+    return "Chào buổi tối";
+  };
+
+  useEffect(() => {
+    async function loadProfile() {
+      const profile = await getCurrentUserProfile();
+      if (profile) {
+        setUserProfile(profile);
+        setProfileName(profile.fullName);
+        setProfilePhone(profile.phone);
+        setProfileCompany(profile.companyName);
+
+        const firstName = profile.fullName.split(" ").slice(-1)[0] || profile.fullName;
+        setMessages((prev) =>
+          prev.map((msg, i) =>
+            i === 0
+              ? {
+                  ...msg,
+                  text: `Xin chào ${firstName}! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!`
+                }
+              : msg
+          )
+         );
+      }
+    }
+    loadProfile();
+  }, []);
+
   // Settings states
   const [profileName, setProfileName] = useState("Alex");
   const [profilePhone, setProfilePhone] = useState("0901234567");
@@ -172,6 +208,7 @@ export default function CustomerPage() {
 
   // Notification states
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfilePopover, setShowProfilePopover] = useState(false);
   const [notifications, setNotifications] = useState([
     { id: 1, text: "Đơn hàng Salad Bơ của bạn đã được chuyển tới bếp.", time: "10 phút trước", read: false },
     { id: 2, text: "Hạn mức nợ của bạn đã đạt 40% (120,000đ).", time: "1 giờ trước", read: false }
@@ -413,26 +450,22 @@ export default function CustomerPage() {
         <div className="mt-auto space-y-1.5 pt-4 border-t border-outline-variant/30 mb-4">
           <Link 
             href="/customer/profile"
-            className="w-full flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container-high hover:translate-x-1 rounded-xl transition-all duration-200"
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:translate-x-1 transition-all duration-200"
           >
-            <User className="w-5 h-5 text-primary" />
-            <span className="text-sm font-semibold">Hồ sơ cá nhân</span>
+            <Settings className="w-5 h-5 text-primary" />
+            <span className="text-sm font-semibold">Cài đặt & Profile</span>
           </Link>
           <button 
-            onClick={() => setActiveTab("settings")}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-              activeTab === "settings" 
-                ? "bg-primary text-on-primary font-bold" 
-                : "text-on-surface-variant hover:bg-surface-container-high hover:translate-x-1"
-            }`}
+            type="button"
+            onClick={async () => {
+              await signOutAction();
+              window.location.href = "/login";
+            }} 
+            className="w-full flex items-center gap-3 px-4 py-3 text-error-custom hover:bg-error-container/10 rounded-xl transition-all hover:translate-x-1 cursor-pointer"
           >
-            <Settings className="w-5 h-5" />
-            <span className="text-sm font-semibold">Cài đặt hệ thống</span>
-          </button>
-          <Link href="/login" className="w-full flex items-center gap-3 px-4 py-3 text-error-custom hover:bg-error-container/10 rounded-xl transition-all hover:translate-x-1">
             <LogOut className="w-5 h-5" />
             <span className="text-sm font-semibold">Đăng xuất</span>
-          </Link>
+          </button>
         </div>
       </nav>
 
@@ -512,18 +545,28 @@ export default function CustomerPage() {
               )}
             </button>
 
-            {/* Profile Avatar button linking to Profile Page */}
-            <Link 
-              href="/customer/profile"
-              title="Xem hồ sơ cá nhân"
-              className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant/30 cursor-pointer hover:ring-2 hover:ring-primary transition-all block relative group"
-            >
-              <img 
-                alt="Profile photo" 
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw" 
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-200" 
+            {/* Profile Avatar & Popover Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowProfilePopover(!showProfilePopover)}
+                className="w-9 h-9 rounded-full overflow-hidden border border-outline-variant/30 cursor-pointer hover:ring-2 hover:ring-primary transition-all focus:outline-none block"
+              >
+                <img 
+                  alt="Profile photo" 
+                  src={userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"} 
+                  className="w-full h-full object-cover" 
+                />
+              </button>
+
+              <UserProfilePopover
+                isOpen={showProfilePopover}
+                onClose={() => setShowProfilePopover(false)}
+                userProfile={userProfile}
+                debt={userProfile ? userProfile.currentDebt : currentDebt}
+                debtLimit={userProfile ? userProfile.debtLimit : debtLimit}
               />
-            </Link>
+            </div>
           </div>
         </header>
 
@@ -538,9 +581,11 @@ export default function CustomerPage() {
                 <div className="space-y-2.5 z-10 max-w-lg">
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 bg-primary/10 text-primary text-[11px] font-bold rounded-md uppercase tracking-wider">Khách hàng V.I.P</span>
-                    <span className="text-xs text-on-surface-variant font-medium">Doanh nghiệp: TechGlobal Solutions</span>
+                    <span className="text-xs text-on-surface-variant font-medium">Doanh nghiệp: {userProfile ? userProfile.companyName : profileCompany}</span>
                   </div>
-                  <h2 className="text-2xl font-bold text-on-surface tracking-tight">Chào buổi sáng, Alex 👋</h2>
+                  <h2 className="text-2xl font-bold text-on-surface tracking-tight">
+                    {getGreetingTime()}, {userProfile ? (userProfile.fullName.split(" ").slice(-1)[0] || userProfile.fullName) : "Khách hàng"} 👋
+                  </h2>
                   <p className="text-sm text-on-surface-variant leading-relaxed">
                     Hôm nay bạn muốn thiết lập năng lượng với cơm trưa lành mạnh gì? Đừng quên đặt trước 10:00 sáng nhé.
                   </p>
