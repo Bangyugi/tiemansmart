@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -18,6 +18,7 @@ import {
   Leaf,
   User 
 } from "lucide-react";
+import { signOutAction, getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -26,6 +27,15 @@ interface AdminLayoutProps {
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [adminProfile, setAdminProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    async function loadAdmin() {
+      const profile = await getCurrentUserProfile();
+      if (profile) setAdminProfile(profile);
+    }
+    loadAdmin();
+  }, []);
 
   const menuItems = [
     { name: "Tổng quan", href: "/admin", icon: LayoutDashboard },
@@ -106,13 +116,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                   <p className="text-[10px] text-outline font-medium">Hệ thống Tiệm Ăn Smart</p>
                 </div>
               </div>
-              <Link 
-                href="/login"
-                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl border border-error-custom/35 text-error-custom font-semibold hover:bg-error-container/10 transition-colors"
+              <button 
+                type="button"
+                onClick={async () => {
+                  await signOutAction();
+                  window.location.href = "/login";
+                }}
+                className="flex items-center justify-center gap-2 w-full py-3.5 rounded-xl border border-error-custom/35 text-error-custom font-semibold hover:bg-error-container/10 transition-colors cursor-pointer"
               >
                 <LogOut className="w-4.5 h-4.5" />
                 Đăng xuất
-              </Link>
+              </button>
             </div>
           </motion.div>
         )}
@@ -156,23 +170,31 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
               <img 
                 alt="Admin Avatar" 
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"
+                src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-on-surface truncate leading-tight">Admin User</p>
-              <p className="text-[10px] text-outline font-medium truncate">Quản trị viên</p>
+              <p className="text-sm font-bold text-on-surface truncate leading-tight">
+                {adminProfile ? adminProfile.fullName : "Admin User"}
+              </p>
+              <p className="text-[10px] text-outline font-medium truncate">
+                {adminProfile ? adminProfile.email : "Quản trị viên"}
+              </p>
             </div>
           </div>
           
-          <Link 
-            href="/login"
-            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-error-custom/30 text-error-custom font-semibold hover:bg-error-container/10 transition-colors text-xs"
+          <button 
+            type="button"
+            onClick={async () => {
+              await signOutAction();
+              window.location.href = "/login";
+            }}
+            className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl border border-error-custom/30 text-error-custom font-semibold hover:bg-error-container/10 transition-colors text-xs cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             Đăng xuất
-          </Link>
+          </button>
         </div>
       </nav>
 
