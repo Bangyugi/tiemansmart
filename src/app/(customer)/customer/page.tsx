@@ -33,9 +33,19 @@ import {
   CheckSquare,
   Calendar,
   LogOut,
-  Loader2
+  Loader2,
+  ChefHat
 } from "lucide-react";
 import { signOutAction, getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
+import { getDailyMenuAction } from "@/app/actions/menu";
+import { 
+  createOrderAction, 
+  cancelOrderAction, 
+  getCustomerOrdersAction, 
+  getCustomerDebtDetailsAction, 
+  CustomerOrderDto, 
+  CustomerDebtDetailsDto 
+} from "@/app/actions/orders";
 import { UserProfilePopover } from "@/components/ui/UserProfilePopover";
 import { WelcomeCardSkeleton, HeaderUserSkeleton } from "@/components/skeletons/CustomerSkeletons";
 
@@ -44,48 +54,18 @@ const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
-const DISHES = [
-  {
-    id: "dish-1",
-    name: "Cơm Cá Hồi Quinoa Áp Chảo",
-    description: "Cá hồi áp chảo thơm lừng, hạt quinoa hữu cơ, bơ chín mềm, đậu nành lông Nhật Bản và sốt gừng đặc trưng.",
-    price: 85000,
-    category: "protein",
-    tags: ["Giàu Đạm", "Keto"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBVyJHsexV6gNn7j5hxoHV_67cpdY_u4PqRvmW6AP-7Pd7LDRTZeCU_uLQE-VwVQwiw7RhkoqGlCoxipz-eR-rfQIn3fzyEa1gOf7wW25hd_ALsAQ2Z7CELkA8rsPs9IJIIO7-iMjaB9qVi_JYCmrfSfheinTd7NiOUPwYQF4NRRPjzeuHsaGXB0Yf5b8yDprqyS1rX2coY_0ADNKV8-GhL6665dIGbfb9r4nzkTh1tg1PeHXNV2LeaPg",
-    calories: 480
-  },
-  {
-    id: "dish-2",
-    name: "Salad Chay Bơ Hummus",
-    description: "Bơ béo ngậy, sốt Hummus thủ công thơm bùi, khoai lang nướng mật ong, bông cải xanh và hạt diêm mạch.",
-    price: 65000,
-    category: "vegan",
-    tags: ["Món Chay", "Ít Calo"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBWUDB8CKs_whH-RnBb5tGmn-Gmil5sLFKvSyin0AJMjWWZTX2ZG5YtdZKT7IftLv8-0n7dimDKaDcVUQtkJOemcxydUrJkJDXUalbe7kHyhlDYvxWtu-YT-Z0p-hVdMEoPJ33PnjezoGL0YN14jmneYn6yrBsyrOgl_9IJmPZcSUE0nbA5Kz-4ztzpHP9CMBTLVs01tELL11XH7uE0YLIaH_xnQTTFTUZDl6i8NcVfOpfXC1kFIrTToA",
-    calories: 320
-  },
-  {
-    id: "dish-3",
-    name: "Bento Gà Áp Chảo Sốt Teriyaki",
-    description: "Ức gà phi lê mềm mọng nước, bông cải xanh luộc, ngô ngọt, cơm gạo lứt dẻo thơm và sốt Teriyaki đậm đà.",
-    price: 60000,
-    category: "low_cal",
-    tags: ["Ít Calo", "Giàu Đạm"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBs5q80sRzRKYHFqNsl8d_zkWVeJgfKbQ8fph1QAVcMkXQTXgs_oE0QKjwoFtHLnZQs11GCjlvSR55XfxzhoCugRJvFoTgj2CsqqZ1_kLBMY2zajrl5wVwYVDcecskhy0e1pf_W7GOicQJysH6nKs4SqSdX6NkZzqC_Bw6_mDZkGbaqbIPL8hDFgHRp8Rm2V_uToy75wz-CoPe0kIWB0HYUnKr-YuDhsnjE2YovMF3nhGfkmt0ObUJHeg",
-    calories: 410
-  },
-  {
-    id: "dish-4",
-    name: "Thịt Bò Xào Tiêu Đen Gạo Lứt",
-    description: "Thịt bò phi lê xào ớt chuông, hành tây thơm lừng sốt tiêu đen cay nồng, ăn kèm cơm gạo lứt dẻo bùi.",
-    price: 75000,
-    category: "low_carb",
-    tags: ["Low-Carb", "Năng Lượng"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDS932Bz4crdfL3Sq65sAOBHUMA6YS4DhH3UT5REbJZJhZ2OAlfSIJmXGY81KCd0giy96ZIFDuGDC5uQU_xF9tHLx6X6Nm41VqD-J0mp2RzHElUZxZ5ZITyX9vrwqM1f6JUON_AJk0HDGmBqrIk_xnxqv9gSICZBtXgq88raBIqTOrcyAV2hIJ6otLcSaJYakCI-SCA8227GEQVO0mDoLEcqSHD3bK-3PoSmli40hnliyCTD4O0lr4I5A",
-    calories: 520
-  }
-];
+export interface CustomerDishItem {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  category: string;
+  categoryName: string;
+  tags: string[];
+  imageUrl: string;
+  calories: number;
+  isAvailable: boolean;
+}
 
 interface CartItem {
   id: string;
@@ -104,17 +84,17 @@ interface Message {
 
 export default function CustomerPage() {
   // Navigation states
-  const [activeTab, setActiveTab] = useState("shop"); // shop | plans | orders | wallet | settings
-
-  // E-commerce state
+  const [activeTab, setActiveTab] = useState("shop"); // shop | plans | orders | wal  // E-commerce state
+  const [dishes, setDishes] = useState<CustomerDishItem[]>([]);
+  const [isLoadingDishes, setIsLoadingDishes] = useState(true);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [showCart, setShowCart] = useState(false);
 
   // Allowance & Debt states
-  const [currentDebt, setCurrentDebt] = useState(120000); // 120k VND debt
-  const debtLimit = 300000; // 300k VND limit
+  const [currentDebt, setCurrentDebt] = useState(0);
+  const [debtLimit, setDebtLimit] = useState(300000);
   
   // Cut-off time configuration (10:00 AM)
   const [timeRemaining, setTimeRemaining] = useState("");
@@ -126,26 +106,21 @@ export default function CustomerPage() {
     {
       id: "1",
       sender: "ai",
-      text: "Xin chào Alex! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!"
+      text: "Xin chào! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!"
     }
   ]);
   const [chatInput, setChatInput] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const [showAiChat, setShowAiChat] = useState(false);
 
-  // User orders history
-  const [userOrders, setUserOrders] = useState([
-    { id: "ORD-731", date: "Hôm nay", dishName: "Bento Gà Áp Chảo Sốt Teriyaki", price: 60000, status: "preparing" },
-    { id: "ORD-689", date: "15 Th07 2026", dishName: "Thịt Bò Xào Tiêu Đen Gạo Lứt", price: 75000, status: "delivered" },
-    { id: "ORD-542", date: "10 Th07 2026", dishName: "Phở Bò Truyền Thống", price: 65000, status: "delivered" },
-  ]);
+  // User orders history (Live data from DB)
+  const [userOrders, setUserOrders] = useState<CustomerOrderDto[]>([]);
+  const [isLoadingOrders, setIsLoadingOrders] = useState(false);
+  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
 
-  // Debt transactions history
-  const [transactions, setTransactions] = useState([
-    { id: "TX-103", date: "Hôm nay", desc: "Đặt cơm trưa #ORD-731", amount: -60000, type: "charge" },
-    { id: "TX-102", date: "15 Th07 2026", desc: "Đặt cơm trưa #ORD-689", amount: -75000, type: "charge" },
-    { id: "TX-101", date: "12 Th07 2026", desc: "Thanh toán công nợ", amount: 120000, type: "payment" },
-  ]);
+  // Debt transactions history (Live data from DB)
+  const [transactions, setTransactions] = useState<CustomerDebtDetailsDto['transactions']>([]);
+  const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
 
   // Pre-ordering weekly dishes
   const [weeklyPlans, setWeeklyPlans] = useState([
@@ -153,12 +128,13 @@ export default function CustomerPage() {
     { day: "Thứ Ba", date: "21 Th07", dishName: "Cơm Ức Gà Nướng Thảo Mộc", price: 70000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBirKKt-wcQ1_JrIIxrHcse6WeZgv7e3BjI89SnLwVLVCPJGzmXZI_TUBLmoGGVER5AAIBNrYTLloPra7x35HT5L0_KCRe_oh0UMGfLBu90pUkVPFfH_8NBmxQecnuKv2lOhcY9yzIMKl9DMp2l-VwT84mZMKGpUR8AWkbaGdFgu6n7A3fhtVg0bFBvH6_IS2VwGMfzvpAyd0yhghh2BMDGMSSYUr_o5m4QIhKhvplsgq8BKlwaiavjEw" },
     { day: "Thứ Tư", date: "22 Th07", dishName: "Cơm Chay Ngũ Sắc Buddha Bowl", price: 80000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBOsh96jMAy2aYRr4cI5CSR-pRYUTLWlVAuEptlqLa-3JdjcuozyJPtg8TSweCU6I7jrtYRM568OAT-La71TZK79G6u-oIoTqwSw4SYTgjGUxQhNb_OehIwNbB3c_NphLEzi5IV-ZYyEpM2VdbFDJVmOXQfU1SWS1n84dbc4XyBXnuH23HgZ7m-IjL9C7PrbJJfoigqecvWqsJjDRcgXzU4CHG-22L27htBhqzWumtOvNGgtMayHzxiBQ" },
     { day: "Thứ Năm", date: "23 Th07", dishName: "Thịt Bò Xào Tiêu Đen Gạo Lứt", price: 75000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDS932Bz4crdfL3Sq65sAOBHUMA6YS4DhH3UT5REbJZJhZ2OAlfSIJmXGY81KCd0giy96ZIFDuGDC5uQU_xF9tHLx6X6Nm41VqD-J0mp2RzHElUZxZ5ZITyX9vrwqM1f6JUON_AJk0HDGmBqrIk_xnxqv9gSICZBtXgq88raBIqTOrcyAV2hIJ6otLcSaJYakCI-SCA8227GEQVO0mDoLEcqSHD3bK-3PoSmli40hnliyCTD4O0lr4I5A" },
-    { day: "Thứ Sáu", date: "24 Th07", dishName: "Bento Gà Áp Chảo Sốt Teriyaki", price: 60000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBs5q80sRzRKYHFqNsl8d_zkWVeJgfKbQ8fph1QAVcMkXQTXgs_oE0QKjwoFtHLnZQs11GCjlvSR55XfxzhoCugRJvFoTgf2CsqqZ1_kLBMY2zajrl5wVwYVDcecskhy0e1pf_W7GOicQJysH6nKs4SqSdX6NkZzqC_Bw6_mDZkGbaqbIPL8hDFgHRp8Rm2V_uToy75wz-CoPe0kIWB0HYUnKr-YuDhsnjE2YovMF3nhGfkmt0ObUJHeg" }
+    { day: "Thứ Sáu", date: "24 Th07", dishName: "Bento Gà Áp Chảo Sốt Teriyaki", price: 60000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBs5q80sRzRKYHFqNsl8d_zkWVeJgfKbQ8fph1QAVcMkXQTXgs_oE0QKjwoFtHLnZQs11GCjlvSR55XfxzhoCugRJvFoTgj2CsqqZ1_kLBMY2zajrl5wVwYVDcecskhy0e1pf_W7GOicQJysH6nKs4SqSdX6NkZzqC_Bw6_mDZkGbaqbIPL8hDFgHRp8Rm2V_uToy75wz-CoPe0kIWB0HYUnKr-YuDhsnjE2YovMF3nhGfkmt0ObUJHeg" }
   ]);
 
   // Payment popup state
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [payingAccrued, setPayingAccrued] = useState(false);
+  const [orderNote, setOrderNote] = useState("");
 
   // User Profile state & time greeting
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -171,6 +147,47 @@ export default function CustomerPage() {
     return "Chào buổi tối";
   };
 
+  const getTodayKey = () => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  // Tải danh sách đơn hàng thực tế
+  const loadOrders = async () => {
+    setIsLoadingOrders(true);
+    try {
+      const res = await getCustomerOrdersAction();
+      if (res.success) {
+        setUserOrders(res.data);
+      }
+    } catch (err) {
+      console.error('Error loading customer orders:', err);
+    } finally {
+      setIsLoadingOrders(false);
+    }
+  };
+
+  // Tải thông tin công nợ & lịch sử giao dịch thực tế
+  const loadDebtDetails = async () => {
+    setIsLoadingTransactions(true);
+    try {
+      const res = await getCustomerDebtDetailsAction();
+      if (res.success) {
+        setCurrentDebt(res.data.currentDebt);
+        setDebtLimit(res.data.debtLimit);
+        setTransactions(res.data.transactions);
+      }
+    } catch (err) {
+      console.error('Error loading debt details:', err);
+    } finally {
+      setIsLoadingTransactions(false);
+    }
+  };
+
+  // 1. Tải Profile người dùng
   useEffect(() => {
     async function loadProfile() {
       setIsLoadingProfile(true);
@@ -181,6 +198,8 @@ export default function CustomerPage() {
           setProfileName(profile.fullName);
           setProfilePhone(profile.phone);
           setProfileCompany(profile.companyName);
+          setCurrentDebt(profile.currentDebt);
+          setDebtLimit(profile.debtLimit);
 
           setMessages((prev) =>
             prev.map((msg, i) =>
@@ -198,6 +217,43 @@ export default function CustomerPage() {
       }
     }
     loadProfile();
+    loadOrders();
+    loadDebtDetails();
+  }, []);
+
+  // 2. Tải Thực đơn hôm nay đã được Admin xuất bản
+  useEffect(() => {
+    async function loadTodayMenu() {
+      setIsLoadingDishes(true);
+      try {
+        const todayKey = getTodayKey();
+        const items = await getDailyMenuAction(todayKey);
+        if (items && items.length > 0) {
+          setDishes(
+            items.map((item) => ({
+              id: item.dish.id,
+              name: item.dish.name,
+              description: item.dish.description || 'Món ăn dinh dưỡng phục vụ chuẩn vị nhà làm.',
+              price: item.dish.price,
+              category: item.dish.category?.slug || 'com-van-phong',
+              categoryName: item.dish.category?.name || 'Cơm văn phòng',
+              tags: item.dish.tags && item.dish.tags.length > 0 ? item.dish.tags : ['Bán chạy'],
+              imageUrl: item.dish.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
+              calories: item.dish.calories || 400,
+              isAvailable: item.dish.isAvailable,
+            }))
+          );
+        } else {
+          setDishes([]);
+        }
+      } catch (err) {
+        console.error('Error loading today menu:', err);
+        setDishes([]);
+      } finally {
+        setIsLoadingDishes(false);
+      }
+    }
+    loadTodayMenu();
   }, []);
 
   // Settings states
@@ -274,7 +330,7 @@ export default function CustomerPage() {
   }, [messages, isThinking, showAiChat]);
 
   // Handle adding to cart
-  const addToCart = (dish: typeof DISHES[0]) => {
+  const addToCart = (dish: CustomerDishItem) => {
     if (isLocked) {
       toast.warning("Đã khóa sổ đặt cơm!", "Hệ thống đã đóng lúc 10:00 sáng. Không thể thêm món mới hôm nay.");
       return;
@@ -318,8 +374,10 @@ export default function CustomerPage() {
   const projectedDebt = currentDebt + cartSubtotal;
   const isDebtLimitExceeded = projectedDebt > debtLimit;
 
-  // Checkout simulation
-  const handleCheckout = () => {
+  const [loadingCheckout, setLoadingCheckout] = useState(false);
+
+  // Xử lý Đặt hàng thực tế & Ghi nợ tự động
+  const handleCheckout = async () => {
     if (isLocked) {
       toast.warning("Hạn chót đặt cơm!", "Hệ thống đã khóa sổ đặt cơm hôm nay lúc 10:00 sáng.");
       return;
@@ -329,26 +387,63 @@ export default function CustomerPage() {
       return;
     }
     if (isDebtLimitExceeded) {
-      toast.error("Vượt hạn mức nợ!", "Tổng nợ mới vượt quá hạn mức 300,000đ. Vui lòng thanh toán nợ trước khi tiếp tục.");
+      toast.error("Vượt hạn mức nợ!", `Tổng nợ mới vượt quá hạn mức ${formatPrice(debtLimit)}đ. Vui lòng thanh toán bớt nợ trước khi tiếp tục.`);
       return;
     }
 
     setLoadingCheckout(true);
-    setTimeout(() => {
+    try {
+      const todayKey = getTodayKey();
+      const res = await createOrderAction({
+        date: todayKey,
+        items: cart.map((item) => ({ dishId: item.id, quantity: item.quantity })),
+        note: orderNote.trim() || undefined,
+      });
+
+      if (res.success) {
+        setCart([]);
+        setOrderNote("");
+        setShowCart(false);
+        setCurrentDebt(res.data.newDebt);
+        toast.success("Đặt cơm thành công!", `Mã đơn #${res.data.orderCode} đã được gửi trực tiếp tới nhà bếp.`);
+        
+        // Cập nhật lại danh sách đơn hàng & biến động ví nợ
+        await Promise.all([loadOrders(), loadDebtDetails()]);
+      } else {
+        toast.error("Không thể đặt cơm!", res.error);
+      }
+    } catch (err) {
+      console.error("Checkout error:", err);
+      toast.error("Lỗi đặt cơm!", "Đã có lỗi xảy ra trong quá trình xử lý đơn hàng.");
+    } finally {
       setLoadingCheckout(false);
-      setCurrentDebt(projectedDebt);
-      setCart([]);
-      setShowCart(false);
-      toast.success("Đặt cơm thành công!", "Thực đơn đã được gửi trực tiếp tới nhà bếp.");
-      // Trigger success notification
-      setNotifications((prev) => [
-        { id: Date.now(), text: "Đặt đơn cơm mới thành công và ghi nhận nợ.", time: "Vừa xong", read: false },
-        ...prev
-      ]);
-    }, 1500);
+    }
   };
 
-  const [loadingCheckout, setLoadingCheckout] = useState(false);
+  // Xử lý Hủy đơn hàng & Hoàn nợ trước 10:00 AM
+  const handleCancelOrder = async (orderId: string, orderCode: string) => {
+    if (isLocked) {
+      toast.error("Không thể hủy đơn!", "Hệ thống đã khóa sổ lúc 10:00 sáng.");
+      return;
+    }
+
+    setCancellingOrderId(orderId);
+    try {
+      const res = await cancelOrderAction({ orderId });
+      if (res.success) {
+        setCurrentDebt(res.data.newDebt);
+        toast.success("Hủy đơn thành công!", `Đơn hàng #${orderCode} đã được hủy và hoàn lại tiền vào ví nợ.`);
+        await Promise.all([loadOrders(), loadDebtDetails()]);
+      } else {
+        toast.error("Không thể hủy đơn!", res.error);
+      }
+    } catch (err) {
+      console.error("Cancel order error:", err);
+      toast.error("Lỗi hủy đơn!", "Không thể hoàn tất việc hủy đơn hàng.");
+    } finally {
+      setCancellingOrderId(null);
+    }
+  };
 
   // Send message to AI
   const handleSendChat = (text: string) => {
@@ -368,17 +463,13 @@ export default function CustomerPage() {
 
       const lowerText = text.toLowerCase();
       if (lowerText.includes("calo") || lowerText.includes("giảm cân") || lowerText.includes("ít béo")) {
-        replyText = "Dựa trên nhu cầu ăn uống lành mạnh và ít calo, tôi gợi ý món **Salad Chay Bơ Hummus (320 kcal)** hoặc **Bento Gà Sốt Teriyaki (410 kcal)**. Các món này đều ít béo và giàu chất xơ từ rau củ sạch!";
-        matchDishId = "dish-2";
+        replyText = "Dựa trên nhu cầu ăn uống lành mạnh và ít calo, tôi gợi ý bạn các món thanh đạm, ít calo và giàu chất xơ từ rau củ sạch!";
       } else if (lowerText.includes("chay") || lowerText.includes("veget")) {
-        replyText = "Hôm nay tiệm có món chay cực kỳ thơm ngon là **Salad Chay Bơ Hummus (65,000đ)**. Nguyên liệu bao gồm bơ chín dẻo thơm, sốt Hummus đậm đà thơm bùi, khoai lang mật và bông cải luộc.";
-        matchDishId = "dish-2";
+        replyText = "Hôm nay tiệm có các món chay cực kỳ thơm ngon thanh tịnh. Nguyên liệu chuẩn thuần chay tươi sạch mỗi ngày.";
       } else if (lowerText.includes("đạm") || lowerText.includes("protein") || lowerText.includes("cá hồi")) {
-        replyText = "Để nạp nhiều protein cho ngày làm việc năng suất, món **Cơm Cá Hồi Quinoa Áp Chảo (85,000đ)** chứa tới 35g protein chất lượng cao là lựa chọn hoàn hảo nhất cho bạn!";
-        matchDishId = "dish-1";
+        replyText = "Để nạp nhiều protein cho ngày làm việc năng suất, các món giàu đạm từ cá hồi, ức gà, thịt bò nạc là lựa chọn hoàn hảo nhất cho bạn!";
       } else if (lowerText.includes("bò") || lowerText.includes("tiêu")) {
-        replyText = "Bạn có thể dùng món **Thịt Bò Xào Tiêu Đen Gạo Lứt (75,000đ)**. Món ăn này giàu năng lượng, ít tinh bột xấu nhờ sử dụng gạo lứt hữu cơ nguyên hạt.";
-        matchDishId = "dish-4";
+        replyText = "Bạn có thể dùng các món thịt bò đậm đà, giàu năng lượng kết hợp cùng cơm dẻo bùi.";
       }
 
       setMessages((prev) => [
@@ -389,10 +480,22 @@ export default function CustomerPage() {
   };
 
   // Filter dishes based on Category & Search
-  const filteredDishes = DISHES.filter((dish) => {
-    const matchesCategory = categoryFilter === "all" || dish.category === categoryFilter;
-    const matchesSearch = dish.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          dish.description.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredDishes = dishes.filter((dish) => {
+    const matchesCategory =
+      categoryFilter === "all" ||
+      dish.category === categoryFilter ||
+      dish.tags.some((t) => {
+        const tagNorm = t.toLowerCase().replace(/\s+/g, "_");
+        if (categoryFilter === "protein") return tagNorm.includes("protein") || tagNorm.includes("đạm");
+        if (categoryFilter === "vegan") return tagNorm.includes("chay");
+        if (categoryFilter === "low_cal") return tagNorm.includes("ít_calo") || tagNorm.includes("calo");
+        if (categoryFilter === "low_carb") return tagNorm.includes("carb");
+        return tagNorm === categoryFilter;
+      });
+
+    const matchesSearch =
+      dish.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+      dish.description.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
@@ -724,12 +827,14 @@ export default function CustomerPage() {
                       { id: "protein", name: "Giàu Đạm" },
                       { id: "vegan", name: "Món Chay" },
                       { id: "low_cal", name: "Ít Calo" },
-                      { id: "low_carb", name: "Low-Carb" }
+                      { id: "com-van-phong", name: "Cơm Văn Phòng" },
+                      { id: "bun-pho-mi", name: "Bún / Phở" },
+                      { id: "do-uong-trang-mieng", name: "Đồ Uống" }
                     ].map((tab) => (
                       <button
                         key={tab.id}
                         onClick={() => setCategoryFilter(tab.id)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 border border-transparent ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 border border-transparent cursor-pointer ${
                           categoryFilter === tab.id
                             ? "bg-primary text-on-primary shadow-sm"
                             : "bg-surface-container hover:bg-surface-container-high text-on-surface-variant border-outline-variant/20"
@@ -743,9 +848,31 @@ export default function CustomerPage() {
 
                 {/* Food Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {filteredDishes.length > 0 ? (
+                  {isLoadingDishes ? (
+                    Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="bento-card p-0 flex flex-col overflow-hidden border border-surface-container bg-white animate-pulse">
+                        <div className="h-44 w-full bg-surface-container-high" />
+                        <div className="p-4.5 space-y-3">
+                          <div className="h-5 bg-surface-container-high rounded w-3/4" />
+                          <div className="h-3.5 bg-surface-container-high rounded w-full" />
+                          <div className="h-3.5 bg-surface-container-high rounded w-2/3" />
+                          <div className="h-10 bg-surface-container-high rounded-xl mt-4" />
+                        </div>
+                      </div>
+                    ))
+                  ) : dishes.length === 0 ? (
+                    <div className="col-span-full bento-card py-16 text-center flex flex-col items-center justify-center gap-3 bg-white border border-outline-variant/20">
+                      <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                        <ChefHat className="w-7 h-7" />
+                      </div>
+                      <h4 className="text-base font-bold text-on-surface">Đầu bếp đang chuẩn bị thực đơn cho hôm nay!</h4>
+                      <p className="text-xs text-on-surface-variant max-w-md leading-relaxed">
+                        Thực đơn trưa hôm nay đang được cập nhật và sẽ xuất bản trong ít phút. Bạn vui lòng quay lại sau nhé!
+                      </p>
+                    </div>
+                  ) : filteredDishes.length > 0 ? (
                     filteredDishes.map((dish) => (
-                      <div key={dish.id} className="bento-card p-0 flex flex-col group overflow-hidden border border-surface-container">
+                      <div key={dish.id} className="bento-card p-0 flex flex-col group overflow-hidden border border-surface-container bg-white hover:shadow-md transition-all">
                         {/* Dish Image */}
                         <div className="h-44 w-full relative overflow-hidden bg-surface-container-low shrink-0">
                           <img 
@@ -753,13 +880,13 @@ export default function CustomerPage() {
                             src={dish.imageUrl} 
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
                           />
-                          <div className="absolute top-3.5 left-3.5 flex gap-1.5">
-                            {dish.tags.map((tag, idx) => (
+                          <div className="absolute top-3.5 left-3.5 flex flex-wrap gap-1.5 max-w-[80%]">
+                            {dish.tags.slice(0, 3).map((tag, idx) => (
                               <span 
                                 key={idx} 
-                                className={`px-2 py-0.5 text-[10px] font-bold rounded shadow-sm backdrop-blur-md ${
-                                  tag === "Giàu Đạm" ? "bg-primary/90 text-white" :
-                                  tag === "Món Chay" ? "bg-emerald-600/90 text-white" : 
+                                className={`px-2 py-0.5 text-[10px] font-bold rounded-lg shadow-sm backdrop-blur-md ${
+                                  tag.includes("đạm") || tag.includes("Protein") ? "bg-primary/90 text-white" :
+                                  tag.includes("chay") || tag.includes("Chay") ? "bg-emerald-600/90 text-white" : 
                                   "bg-white/90 text-on-surface"
                                 }`}
                               >
@@ -767,7 +894,7 @@ export default function CustomerPage() {
                               </span>
                             ))}
                           </div>
-                          <span className="absolute bottom-3 right-3 px-2 py-0.5 bg-black/60 text-white text-[10px] font-semibold rounded backdrop-blur-sm flex items-center gap-1">
+                          <span className="absolute bottom-3 right-3 px-2 py-0.5 bg-black/60 text-white text-[10px] font-semibold rounded-lg backdrop-blur-sm flex items-center gap-1">
                             <Flame className="w-3 h-3 text-primary-fixed-dim fill-primary-fixed-dim" />
                             {dish.calories} kcal
                           </span>
@@ -787,7 +914,7 @@ export default function CustomerPage() {
                             <button
                               onClick={() => addToCart(dish)}
                               disabled={isLocked}
-                              className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bento-shadow ${
+                              className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bento-shadow cursor-pointer ${
                                 isLocked 
                                   ? "bg-surface-container text-outline cursor-not-allowed border border-outline-variant/20 shadow-none"
                                   : "bg-primary text-on-primary hover:brightness-105 active:scale-[0.98]"
@@ -848,28 +975,7 @@ export default function CustomerPage() {
                         <button
                           onClick={() => {
                             setWeeklyPlans(prev => prev.map((p, i) => i === idx ? { ...p, ordered: true } : p));
-                            
-                            const newOrder = {
-                              id: "ORD-" + Math.floor(Math.random() * 900 + 100),
-                              date: dayPlan.date + " 2026",
-                              dishName: dayPlan.dishName,
-                              price: dayPlan.price,
-                              status: "pending" as const
-                            };
-                            setUserOrders(prev => [newOrder, ...prev]);
-                            
-                            const newTx = {
-                              id: "TX-" + Math.floor(Math.random() * 900 + 100),
-                              date: dayPlan.date + " 2026",
-                              desc: `Đặt trước ${dayPlan.day} (#${newOrder.id})`,
-                              amount: -dayPlan.price,
-                              type: "charge" as const
-                            };
-                            setTransactions(prev => [newTx, ...prev]);
-                            
-                            setCurrentDebt(prev => prev + dayPlan.price);
-                            setSuccessToast(`Đã pre-order thành công "${dayPlan.dishName}" cho ngày ${dayPlan.day}!`);
-                            setTimeout(() => setSuccessToast(""), 3000);
+                            toast.info("Đã lưu kế hoạch!", `Đã lưu món "${dayPlan.dishName}" vào kế hoạch dùng bữa ${dayPlan.day} của bạn.`);
                           }}
                           className="w-full sm:w-auto bg-primary hover:brightness-105 text-white py-2 px-5 rounded-xl text-xs font-bold shadow-md shadow-primary/10 transition-all cursor-pointer"
                         >
@@ -891,7 +997,7 @@ export default function CustomerPage() {
                   <CheckSquare className="w-5.5 h-5.5 text-primary" />
                   Lịch sử đặt cơm trưa
                 </h3>
-                <p className="text-xs text-on-surface-variant mt-1">Theo dõi trạng thái các đơn hàng đang chuẩn bị hoặc lịch sử các bữa ăn.</p>
+                <p className="text-xs text-on-surface-variant mt-1">Theo dõi danh sách các đơn hàng đã đặt và quản lý hủy đơn trước 10:00 sáng.</p>
               </div>
 
               <div className="bg-white border border-outline-variant/20 rounded-2xl overflow-hidden shadow-sm">
@@ -900,70 +1006,94 @@ export default function CustomerPage() {
                     <thead>
                       <tr className="border-b border-outline-variant/20 text-outline font-bold text-[10px] uppercase tracking-wider bg-surface-container-low/40">
                         <th className="p-4">Mã đơn</th>
-                        <th className="p-4">Ngày đặt</th>
-                        <th className="p-4">Món cơm trưa</th>
-                        <th className="p-4 text-right">Chi phí</th>
+                        <th className="p-4">Ngày nhận</th>
+                        <th className="p-4">Chi tiết suất ăn</th>
+                        <th className="p-4 text-right">Tổng tiền</th>
                         <th className="p-4 text-center">Trạng thái</th>
-                        <th className="p-4 text-center">Hành động</th>
+                        <th className="p-4 text-center">Thao tác</th>
                       </tr>
                     </thead>
                     <tbody className="text-xs text-on-surface">
-                      {userOrders.map((ord) => (
-                        <tr key={ord.id} className="border-b border-outline-variant/20 hover:bg-surface-container-low/30 transition-colors">
-                          <td className="p-4 font-bold text-primary">{ord.id}</td>
-                          <td className="p-4 font-semibold text-on-surface-variant">{ord.date}</td>
-                          <td className="p-4 font-bold">{ord.dishName}</td>
-                          <td className="p-4 text-right font-black text-on-surface">{formatPrice(ord.price)}đ</td>
-                          <td className="p-4">
-                            <div className="flex justify-center">
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold border ${
-                                ord.status === "preparing" ? "bg-orange-50 text-orange-700 border-orange-200" :
-                                ord.status === "delivering" ? "bg-blue-50 text-blue-700 border-blue-200" :
-                                ord.status === "delivered" ? "bg-primary/10 text-primary border-primary/20" :
-                                ord.status === "cancelled" ? "bg-slate-100 text-slate-500 border-slate-200" :
-                                "bg-slate-50 text-slate-700 border-slate-200"
-                              }`}>
-                                {ord.status === "preparing" ? "Đang chuẩn bị" :
-                                 ord.status === "delivering" ? "Đang giao" :
-                                 ord.status === "delivered" ? "Đã giao" :
-                                 ord.status === "cancelled" ? "Đã hủy" : "Chờ xác nhận"}
-                              </span>
+                      {isLoadingOrders ? (
+                        <tr>
+                          <td colSpan={6} className="p-8 text-center text-outline">
+                            <div className="flex items-center justify-center gap-2">
+                              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                              <span>Đang tải danh sách đơn hàng...</span>
                             </div>
                           </td>
-                          <td className="p-4 text-center">
-                            {(ord.status === "preparing" || ord.status === "pending") ? (
-                              <button
-                                onClick={() => {
-                                  if (isLocked) {
-                                    setSuccessToast("Lỗi: Không thể hủy cơm sau giờ khóa sổ (10:00 sáng)!");
-                                    setTimeout(() => setSuccessToast(""), 3500);
-                                    return;
-                                  }
-                                  setUserOrders(prev => prev.map(o => o.id === ord.id ? { ...o, status: "cancelled" as const } : o));
-                                  setCurrentDebt(prev => Math.max(0, prev - ord.price));
-                                  
-                                  const cancelTx = {
-                                    id: "TX-" + Math.floor(Math.random() * 900 + 100),
-                                    date: "Hôm nay",
-                                    desc: `Hủy đơn cơm trưa ${ord.id}`,
-                                    amount: ord.price,
-                                    type: "payment" as const
-                                  };
-                                  setTransactions(prev => [cancelTx, ...prev]);
-                                  
-                                  setSuccessToast(`Đã hủy thành công đơn hàng ${ord.id}!`);
-                                  setTimeout(() => setSuccessToast(""), 3000);
-                                }}
-                                className="text-[10px] font-bold text-error-custom hover:bg-error-container/10 border border-error-custom/25 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                        </tr>
+                      ) : userOrders.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="p-12 text-center text-on-surface-variant">
+                            <div className="flex flex-col items-center justify-center gap-2">
+                              <ShoppingBag className="w-10 h-10 text-outline/40" />
+                              <p className="text-sm font-semibold">Bạn chưa có đơn đặt cơm nào.</p>
+                              <button 
+                                onClick={() => setActiveTab("shop")}
+                                className="mt-2 text-xs font-bold text-primary hover:underline cursor-pointer"
                               >
-                                Hủy đơn
+                                Xem thực đơn & đặt cơm ngay &rarr;
                               </button>
-                            ) : (
-                              <span className="text-[10px] text-outline font-semibold">—</span>
-                            )}
+                            </div>
                           </td>
                         </tr>
-                      ))}
+                      ) : (
+                        userOrders.map((ord) => (
+                          <tr key={ord.id} className="border-b border-outline-variant/20 hover:bg-surface-container-low/30 transition-colors">
+                            <td className="p-4 font-mono font-bold text-primary">{ord.orderCode}</td>
+                            <td className="p-4 font-semibold text-on-surface-variant">{ord.date}</td>
+                            <td className="p-4">
+                              <div className="space-y-1">
+                                {ord.items.map((item) => (
+                                  <div key={item.id} className="font-semibold text-on-surface flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+                                    <span>{item.dishName}</span>
+                                    <span className="text-[11px] text-outline font-bold">x{item.quantity}</span>
+                                  </div>
+                                ))}
+                                {ord.note && (
+                                  <p className="text-[10px] text-amber-700 italic bg-amber-50 px-2 py-0.5 rounded w-fit mt-1">
+                                    Ghi chú: {ord.note}
+                                  </p>
+                                )}
+                              </div>
+                            </td>
+                            <td className="p-4 text-right font-black text-on-surface">{formatPrice(ord.totalAmount)}đ</td>
+                            <td className="p-4">
+                              <div className="flex justify-center">
+                                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${
+                                  ord.status === "CANCELLED" 
+                                    ? "bg-slate-100 text-slate-500 border-slate-200" 
+                                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                }`}>
+                                  {ord.status === "CANCELLED" ? "Đã hủy" : "Chờ xuất bếp"}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="p-4 text-center">
+                              {ord.status !== "CANCELLED" ? (
+                                <button
+                                  onClick={() => handleCancelOrder(ord.id, ord.orderCode)}
+                                  disabled={isLocked || cancellingOrderId === ord.id}
+                                  className="text-[10px] font-bold text-error-custom hover:bg-error-container/10 border border-error-custom/25 px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1 mx-auto"
+                                >
+                                  {cancellingOrderId === ord.id ? (
+                                    <>
+                                      <Loader2 className="w-3 h-3 animate-spin" />
+                                      Đang hủy...
+                                    </>
+                                  ) : (
+                                    "Hủy đơn"
+                                  )}
+                                </button>
+                              ) : (
+                                <span className="text-[10px] text-outline font-semibold">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -979,10 +1109,24 @@ export default function CustomerPage() {
               <div className="bento-card bg-gradient-to-br from-primary to-primary-container p-6 rounded-2xl text-white shadow-lg border border-primary-container flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 relative overflow-hidden">
                 <div className="absolute right-0 top-0 w-32 h-32 bg-white/5 rounded-bl-full -mr-8 -mt-8 pointer-events-none" />
                 
-                <div className="space-y-1.5 z-10">
-                  <span className="text-[10px] uppercase font-black tracking-wider text-primary-fixed">Ví nợ lũy kế tuần</span>
+                <div className="space-y-1.5 z-10 w-full sm:w-auto">
+                  <span className="text-[10px] uppercase font-black tracking-wider text-primary-fixed">Ví nợ lũy kế cá nhân</span>
                   <h3 className="text-3xl font-black">{formatPrice(currentDebt)}đ</h3>
-                  <p className="text-[11px] text-primary-fixed/80">Hạn mức tối đa được cấp: {formatPrice(debtLimit)}đ</p>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-primary-fixed/85 pt-1">
+                    <span>Hạn mức cấp: <strong>{formatPrice(debtLimit)}đ</strong></span>
+                    <span>•</span>
+                    <span>Còn lại: <strong>{formatPrice(Math.max(0, debtLimit - currentDebt))}đ</strong></span>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="w-full sm:w-64 bg-white/20 rounded-full h-2 mt-3 overflow-hidden">
+                    <div 
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        currentDebt > debtLimit * 0.8 ? "bg-amber-300" : "bg-white"
+                      }`}
+                      style={{ width: `${Math.min(100, Math.round((currentDebt / Math.max(1, debtLimit)) * 100))}%` }}
+                    />
+                  </div>
                 </div>
 
                 <div className="z-10 shrink-0 w-full sm:w-auto">
@@ -997,22 +1141,51 @@ export default function CustomerPage() {
 
               {/* Transactions log */}
               <div className="space-y-4">
-                <h3 className="text-sm font-bold text-on-surface uppercase tracking-wider">Lịch sử giao dịch ví nợ</h3>
+                <div className="flex justify-between items-center">
+                  <h3 className="text-sm font-bold text-on-surface uppercase tracking-wider">Lịch sử biến động số dư nợ</h3>
+                  <button 
+                    onClick={loadDebtDetails}
+                    className="text-xs text-primary font-bold hover:underline cursor-pointer"
+                  >
+                    Làm mới
+                  </button>
+                </div>
                 
                 <div className="bg-white border border-outline-variant/20 rounded-2xl p-4 divide-y divide-outline-variant/15 shadow-sm">
-                  {transactions.map((tx) => (
-                    <div key={tx.id} className="flex justify-between items-center py-3.5 first:pt-0 last:pb-0">
-                      <div>
-                        <h4 className="text-xs font-bold text-on-surface">{tx.desc}</h4>
-                        <span className="text-[10px] text-outline font-semibold mt-0.5 block">{tx.date} • Mã: {tx.id}</span>
-                      </div>
-                      <span className={`text-sm font-black ${
-                        tx.type === "charge" ? "text-error-custom" : "text-primary"
-                      }`}>
-                        {tx.type === "charge" ? "-" : "+"}{formatPrice(Math.abs(tx.amount))}đ
-                      </span>
+                  {isLoadingTransactions ? (
+                    <div className="p-8 text-center text-outline flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                      <span className="text-xs">Đang tải lịch sử giao dịch...</span>
                     </div>
-                  ))}
+                  ) : transactions.length === 0 ? (
+                    <div className="p-8 text-center text-outline text-xs">
+                      Chưa có giao dịch công nợ nào phát sinh.
+                    </div>
+                  ) : (
+                    transactions.map((tx) => {
+                      const isNegative = tx.amount < 0;
+                      const formattedDate = new Date(tx.date).toLocaleDateString('vi-VN') + ' ' + 
+                        new Date(tx.date).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+                      return (
+                        <div key={tx.id} className="flex justify-between items-center py-3.5 first:pt-0 last:pb-0">
+                          <div>
+                            <h4 className="text-xs font-bold text-on-surface">
+                              {tx.note || (tx.type === 'ORDER' ? `Đặt cơm trưa #${tx.orderCode || ''}` : tx.type === 'REFUND' ? `Hoàn nợ hủy đơn #${tx.orderCode || ''}` : 'Giao dịch công nợ')}
+                            </h4>
+                            <span className="text-[10px] text-outline font-semibold mt-0.5 block">
+                              {formattedDate} • Loại: {tx.type}
+                            </span>
+                          </div>
+                          <span className={`text-sm font-black ${
+                            isNegative ? "text-error-custom" : "text-emerald-600"
+                          }`}>
+                            {isNegative ? "-" : "+"}{formatPrice(Math.abs(tx.amount))}đ
+                          </span>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
 
@@ -1204,7 +1377,7 @@ export default function CustomerPage() {
                   {msg.dishId && (
                     <button
                       onClick={() => {
-                        const foundDish = DISHES.find(d => d.id === msg.dishId);
+                        const foundDish = dishes.find(d => d.id === msg.dishId);
                         if (foundDish) addToCart(foundDish);
                       }}
                       disabled={isLocked}
@@ -1215,7 +1388,7 @@ export default function CustomerPage() {
                       }`}
                     >
                       <Plus className="w-3 h-3" />
-                      Thêm món đề xuất này ({formatPrice(DISHES.find(d => d.id === msg.dishId)?.price || 0)}đ)
+                      Thêm món đề xuất này ({formatPrice(dishes.find(d => d.id === msg.dishId)?.price || 0)}đ)
                     </button>
                   )}
                 </div>
@@ -1373,6 +1546,20 @@ export default function CustomerPage() {
                 </div>
               )}
 
+              {/* Order Note input */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block">
+                  Ghi chú cho nhà bếp (tùy chọn):
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ví dụ: Ít cay, xin thêm canh, không hành..."
+                  value={orderNote}
+                  onChange={(e) => setOrderNote(e.target.value)}
+                  className="w-full bg-white border border-outline-variant/30 rounded-xl px-3 py-2 text-xs text-on-surface focus:outline-none focus:border-primary transition-all font-medium"
+                />
+              </div>
+
               {/* Checkout Button */}
               <button
                 onClick={handleCheckout}
@@ -1480,22 +1667,8 @@ export default function CustomerPage() {
                     setTimeout(() => {
                       setPayingAccrued(false);
                       setShowPaymentModal(false);
-                      
-                      const paymentAmount = currentDebt;
-                      setCurrentDebt(0);
-                      
-                      const payTx = {
-                        id: "TX-" + Math.floor(Math.random() * 900 + 100),
-                        date: "Hôm nay",
-                        desc: "Thanh toán công nợ chuyển khoản",
-                        amount: paymentAmount,
-                        type: "payment" as const
-                      };
-                      setTransactions(prev => [payTx, ...prev]);
-                      
-                      setSuccessToast(`Đã xác nhận thanh toán thành công ${formatPrice(paymentAmount)}đ! Số nợ lũy kế đã được đưa về 0.`);
-                      setTimeout(() => setSuccessToast(""), 3500);
-                    }, 1500);
+                      toast.info("Đã ghi nhận chuyển khoản!", "Kế toán sẽ kiểm tra giao dịch và xác nhận gạch nợ trên hệ thống trong ít phút.");
+                    }, 1200);
                   }}
                   disabled={payingAccrued || currentDebt === 0}
                   className="flex-1 py-2.5 bg-primary text-white rounded-xl font-bold text-xs shadow-lg shadow-primary/10 hover:brightness-105 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
