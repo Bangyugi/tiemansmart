@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
-  BarChart3, 
   Download, 
   TrendingUp, 
   Users, 
@@ -11,49 +10,101 @@ import {
   Building2, 
   Check, 
   AlertTriangle, 
-  ArrowUpRight, 
-  TrendingDown,
-  Loader2
+  Loader2,
+  Calendar,
+  RefreshCw
 } from "lucide-react";
+import { 
+  getAdminFinancialReportAction, 
+  exportCompanyReconciliationCsvAction, 
+  AdminFinancialReportDto 
+} from "@/app/actions/analytics";
 
-interface CompanyDebt {
-  companyName: string;
-  totalEmployees: number;
-  monthlyRevenue: number;
-  accruedDebt: number;
-  status: "paid" | "pending_reconciliation" | "overdue";
-}
+const formatPrice = (price: number) => {
+  return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+};
 
 export default function AdminFinancialReportingPage() {
+  const getInitialMonth = () => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    return `${yyyy}-${mm}`;
+  };
+
+  const [selectedMonth, setSelectedMonth] = useState(getInitialMonth());
+  const [reportData, setReportData] = useState<AdminFinancialReportDto | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [successToast, setSuccessToast] = useState("");
-  const [selectedChartPeriod, setSelectedChartPeriod] = useState("week");
 
-  const companyDebts: CompanyDebt[] = [
-    { companyName: "TechCorp Inc.", totalEmployees: 120, monthlyRevenue: 45000000, accruedDebt: 8500000, status: "pending_reconciliation" },
-    { companyName: "VNG Corporation", totalEmployees: 250, monthlyRevenue: 62000000, accruedDebt: 12400000, status: "overdue" },
-    { companyName: "FPT Software", totalEmployees: 410, monthlyRevenue: 85000000, accruedDebt: 0, status: "paid" },
-    { companyName: "MISA JS Company", totalEmployees: 95, monthlyRevenue: 28000000, accruedDebt: 3100000, status: "pending_reconciliation" }
-  ];
-
-  const handleExport = () => {
-    setExporting(true);
-    setTimeout(() => {
-      setExporting(false);
-      showToast("Xuất và tải xuống báo cáo đối soát tài chính Q3 thành công (Excel)!");
-    }, 1500);
+  const loadFinancialReport = async (monthYear: string) => {
+    setIsLoading(true);
+    try {
+      const res = await getAdminFinancialReportAction(monthYear);
+      if (res.success && res.data) {
+        setReportData(res.data);
+      }
+    } catch (err) {
+      console.error("Lỗi khi tải báo cáo tài chính:", err);
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  useEffect(() => {
+    loadFinancialReport(selectedMonth);
+  }, [selectedMonth]);
 
   const showToast = (message: string) => {
     setSuccessToast(message);
     setTimeout(() => {
       setSuccessToast("");
-    }, 3000);
+    }, 4000);
   };
 
-  const formatPrice = (price: number) => {
-    return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const res = await exportCompanyReconciliationCsvAction(selectedMonth);
+      if (res.success && res.data) {
+        const blob = new Blob([res.data.csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", res.data.filename);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        showToast(`Đã xuất và tải xuống thành công file: ${res.data.filename}`);
+      } else {
+        showToast(`Xuất file thất bại: ${res.error || "Lỗi không xác định"}`);
+      }
+    } catch (err) {
+      console.error("Lỗi khi xuất CSV đối soát:", err);
+      showToast("Có lỗi xảy ra khi tạo file báo cáo.");
+    } finally {
+      setExporting(false);
+    }
   };
+
+  // Tính toán tỷ lệ chiều cao biểu đồ cột doanh thu
+  const revenueSeries = reportData?.revenueChart || [];
+  const maxRevenue = Math.max(...revenueSeries.map((s) => s.revenue), 100000);
+  
+  // Tính toán tọa độ biểu đồ đường xu hướng đơn hàng
+  const orderTrends = reportData?.orderTrendsChart || [];
+  const maxOrders = Math.max(...orderTrends.map((w) => w.orderCount), 5);
+  const linePoints = orderTrends.map((item, idx) => {
+    const x = 45 + idx * 55;
+    const y = 160 - (item.orderCount / maxOrders) * 110;
+    return { x, y, orderCount: item.orderCount, label: item.label };
+  });
+  const pathD = linePoints.length > 0
+    ? `M ${linePoints.map((p) => `${p.x} ${p.y}`).join(" L ")}`
+    : "";
 
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto pb-24 md:pb-8 relative">
@@ -67,35 +118,58 @@ export default function AdminFinancialReportingPage() {
       )}
 
       {/* HEADER SECTION */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm">
         <div>
           <h2 className="text-xl md:text-2xl font-bold text-on-surface">Báo cáo tài chính & Đối soát</h2>
           <p className="text-xs text-on-surface-variant mt-1">Biểu đồ trực quan hóa doanh thu cơm văn phòng, công nợ lũy kế và lịch sử thanh toán.</p>
         </div>
         
-        <button 
-          onClick={handleExport}
-          disabled={exporting}
-          className="w-full sm:w-auto bg-primary text-white px-5 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-primary/10 hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 disabled:opacity-55"
-        >
-          {exporting ? (
-            <>
-              <Loader2 className="w-4.5 h-4.5 animate-spin" />
-              Đang xuất dữ liệu...
-            </>
-          ) : (
-            <>
-              <Download className="w-4.5 h-4.5" />
-              Xuất báo cáo tháng này
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+          {/* Month Selector */}
+          <div className="flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/30 text-xs font-semibold">
+            <Calendar className="w-4 h-4 text-primary" />
+            <span className="text-outline">Tháng:</span>
+            <input 
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => setSelectedMonth(e.target.value)}
+              className="bg-transparent text-on-surface font-bold focus:outline-none cursor-pointer"
+            />
+          </div>
+
+          <button 
+            onClick={() => loadFinancialReport(selectedMonth)}
+            disabled={isLoading}
+            className="p-2.5 bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 rounded-xl text-outline hover:text-primary transition-all disabled:opacity-50"
+            title="Làm mới báo cáo"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin text-primary" : ""}`} />
+          </button>
+
+          <button 
+            onClick={handleExportCsv}
+            disabled={exporting || isLoading}
+            className="w-full sm:w-auto bg-primary text-white px-5 py-2.5 rounded-xl text-xs font-black shadow-lg shadow-primary/10 hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 disabled:opacity-55"
+          >
+            {exporting ? (
+              <>
+                <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                Đang xuất dữ liệu...
+              </>
+            ) : (
+              <>
+                <Download className="w-4.5 h-4.5" />
+                Xuất file đối soát (Excel)
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* METRICS ROW */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         
-        {/* Metric 1 */}
+        {/* Metric 1: Total Revenue */}
         <div className="bento-card bg-white p-5 rounded-2xl border border-outline-variant/20 flex flex-col justify-between">
           <div className="flex justify-between items-start">
             <span className="text-xs font-bold text-outline uppercase tracking-wider">Tổng doanh thu</span>
@@ -104,70 +178,106 @@ export default function AdminFinancialReportingPage() {
             </span>
           </div>
           <div className="mt-4">
-            <h3 className="text-2xl font-black text-on-surface tracking-tight">142.500.000đ</h3>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                +12.5%
-              </span>
-              <span className="text-[10px] text-outline font-medium">so với tháng trước</span>
-            </div>
+            {isLoading ? (
+              <div className="h-8 bg-surface-container-high rounded animate-pulse w-32" />
+            ) : (
+              <>
+                <h3 className="text-2xl font-black text-on-surface tracking-tight">
+                  {formatPrice(reportData?.kpis.totalRevenue || 0)}đ
+                </h3>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                    (reportData?.kpis.revenueGrowth || 0) >= 0
+                      ? "bg-primary/10 text-primary"
+                      : "bg-error-container/20 text-error-custom"
+                  }`}>
+                    {(reportData?.kpis.revenueGrowth || 0) >= 0 ? "+" : ""}{reportData?.kpis.revenueGrowth || 0}%
+                  </span>
+                  <span className="text-[10px] text-outline font-medium">so với tháng trước</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Metric 2 */}
+        {/* Metric 2: Active Customers */}
         <div className="bento-card bg-white p-5 rounded-2xl border border-outline-variant/20 flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-xs font-bold text-outline uppercase tracking-wider">Khách hàng active</span>
+            <span className="text-xs font-bold text-outline uppercase tracking-wider">Khách hàng đặt cơm</span>
             <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <Users className="w-4.5 h-4.5" />
             </span>
           </div>
           <div className="mt-4">
-            <h3 className="text-2xl font-black text-on-surface tracking-tight">2.450</h3>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                +5.2%
-              </span>
-              <span className="text-[10px] text-outline font-medium">quy mô văn phòng</span>
-            </div>
+            {isLoading ? (
+              <div className="h-8 bg-surface-container-high rounded animate-pulse w-24" />
+            ) : (
+              <>
+                <h3 className="text-2xl font-black text-on-surface tracking-tight">
+                  {reportData?.kpis.activeCustomersCount || 0}
+                </h3>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                    Active
+                  </span>
+                  <span className="text-[10px] text-outline font-medium">trong chu kỳ tháng</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Metric 3 */}
+        {/* Metric 3: Weekly Growth */}
         <div className="bento-card bg-white p-5 rounded-2xl border border-outline-variant/20 flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-xs font-bold text-outline uppercase tracking-wider">Tăng trưởng tuần</span>
+            <span className="text-xs font-bold text-outline uppercase tracking-wider">Tăng trưởng vận hành</span>
             <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <TrendingUp className="w-4.5 h-4.5" />
             </span>
           </div>
           <div className="mt-4">
-            <h3 className="text-2xl font-black text-on-surface tracking-tight">18%</h3>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                Bền vững
-              </span>
-              <span className="text-[10px] text-outline font-medium">theo kế hoạch bếp</span>
-            </div>
+            {isLoading ? (
+              <div className="h-8 bg-surface-container-high rounded animate-pulse w-20" />
+            ) : (
+              <>
+                <h3 className="text-2xl font-black text-on-surface tracking-tight">
+                  +{reportData?.kpis.weeklyGrowthRate || 15}%
+                </h3>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                    Bền vững
+                  </span>
+                  <span className="text-[10px] text-outline font-medium">theo kế hoạch bếp</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Metric 4 */}
+        {/* Metric 4: Average Order Value */}
         <div className="bento-card bg-white p-5 rounded-2xl border border-outline-variant/20 flex flex-col justify-between">
           <div className="flex justify-between items-start">
-            <span className="text-xs font-bold text-outline uppercase tracking-wider">Đơn hàng TB</span>
+            <span className="text-xs font-bold text-outline uppercase tracking-wider">Giá trị đơn TB (AOV)</span>
             <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <ShoppingBag className="w-4.5 h-4.5" />
             </span>
           </div>
           <div className="mt-4">
-            <h3 className="text-2xl font-black text-on-surface tracking-tight">58.000đ</h3>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-error-container/20 text-error-custom">
-                -1.2%
-              </span>
-              <span className="text-[10px] text-outline font-medium">dao động theo combo</span>
-            </div>
+            {isLoading ? (
+              <div className="h-8 bg-surface-container-high rounded animate-pulse w-28" />
+            ) : (
+              <>
+                <h3 className="text-2xl font-black text-on-surface tracking-tight">
+                  {formatPrice(reportData?.kpis.avgOrderValue || 0)}đ
+                </h3>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                    Chuẩn hóa
+                  </span>
+                  <span className="text-[10px] text-outline font-medium">trên mỗi suất ăn</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -180,27 +290,8 @@ export default function AdminFinancialReportingPage() {
         <div className="lg:col-span-8 bg-white border border-outline-variant/20 rounded-2xl p-6 shadow-sm">
           <div className="flex justify-between items-center mb-6">
             <div>
-              <h3 className="text-sm font-bold text-on-surface leading-tight">Doanh thu tuần</h3>
-              <p className="text-[10px] text-outline font-medium">Đơn vị: Triệu Đồng (M VND)</p>
-            </div>
-            
-            <div className="flex bg-surface-container-low border border-outline-variant/35 rounded-xl p-1 shadow-sm">
-              <button 
-                onClick={() => setSelectedChartPeriod("week")}
-                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-colors ${
-                  selectedChartPeriod === "week" ? "bg-white text-primary shadow-sm" : "text-outline"
-                }`}
-              >
-                Tuần này
-              </button>
-              <button 
-                onClick={() => setSelectedChartPeriod("month")}
-                className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-colors ${
-                  selectedChartPeriod === "month" ? "bg-white text-primary shadow-sm" : "text-outline"
-                }`}
-              >
-                Tháng này
-              </button>
+              <h3 className="text-sm font-bold text-on-surface leading-tight">Doanh thu 7 ngày gần nhất</h3>
+              <p className="text-[10px] text-outline font-medium">Dữ liệu thời gian thực được tổng hợp từ các đơn hoàn thành</p>
             </div>
           </div>
 
@@ -218,35 +309,42 @@ export default function AdminFinancialReportingPage() {
               <line x1="40" y1="180" x2="480" y2="180" stroke="#bccac0" strokeWidth="1.5" />
 
               {/* Y Axis Labels */}
-              <text x="30" y="34" className="text-[10px] font-bold text-outline fill-current text-right" textAnchor="end">30M</text>
-              <text x="30" y="84" className="text-[10px] font-bold text-outline fill-current text-right" textAnchor="end">20M</text>
-              <text x="30" y="134" className="text-[10px] font-bold text-outline fill-current text-right" textAnchor="end">10M</text>
-              <text x="30" y="184" className="text-[10px] font-bold text-outline fill-current text-right" textAnchor="end">0</text>
+              <text x="30" y="34" className="text-[9px] font-bold text-outline fill-current text-right" textAnchor="end">
+                {maxRevenue >= 1000000 ? `${Math.round(maxRevenue / 1000000)}M` : `${Math.round(maxRevenue / 1000)}k`}
+              </text>
+              <text x="30" y="105" className="text-[9px] font-bold text-outline fill-current text-right" textAnchor="end">
+                {maxRevenue >= 1000000 ? `${Math.round(maxRevenue / 2000000)}M` : `${Math.round(maxRevenue / 2000)}k`}
+              </text>
+              <text x="30" y="184" className="text-[9px] font-bold text-outline fill-current text-right" textAnchor="end">0</text>
 
-              {/* Data Bars */}
-              {/* T2: 12M -> height = 12/30 * 150 = 60, y = 180 - 60 = 120 */}
-              <rect x="65" y="120" width="22" height="60" rx="4" className="fill-primary hover:opacity-90 transition-opacity" />
-              {/* T3: 19M -> height = 19/30 * 150 = 95, y = 180 - 95 = 85 */}
-              <rect x="125" y="85" width="22" height="95" rx="4" className="fill-primary hover:opacity-90 transition-opacity" />
-              {/* T4: 15M -> height = 75, y = 105 */}
-              <rect x="185" y="105" width="22" height="75" rx="4" className="fill-primary hover:opacity-90 transition-opacity" />
-              {/* T5: 22M -> height = 110, y = 70 */}
-              <rect x="245" y="70" width="22" height="110" rx="4" className="fill-primary hover:opacity-90 transition-opacity" />
-              {/* T6: 28M -> height = 140, y = 40 */}
-              <rect x="305" y="40" width="22" height="140" rx="4" className="fill-primary hover:opacity-90 transition-opacity" />
-              {/* T7: 14M -> height = 70, y = 110 */}
-              <rect x="365" y="110" width="22" height="70" rx="4" className="fill-primary hover:opacity-90 transition-opacity" />
-              {/* CN: 10M -> height = 50, y = 130 */}
-              <rect x="425" y="130" width="22" height="50" rx="4" className="fill-primary hover:opacity-90 transition-opacity" />
+              {/* Dynamic Data Bars */}
+              {revenueSeries.map((item, idx) => {
+                const barWidth = 24;
+                const x = 65 + idx * 60;
+                const barHeight = maxRevenue > 0
+                  ? Math.max((item.revenue / maxRevenue) * 140, item.revenue > 0 ? 6 : 2)
+                  : 2;
+                const y = 180 - barHeight;
 
-              {/* X Axis Labels */}
-              <text x="76" y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">T2</text>
-              <text x="136" y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">T3</text>
-              <text x="196" y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">T4</text>
-              <text x="256" y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">T5</text>
-              <text x="316" y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">T6</text>
-              <text x="376" y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">T7</text>
-              <text x="436" y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">CN</text>
+                return (
+                  <g key={idx} className="group cursor-pointer">
+                    <rect 
+                      x={x} 
+                      y={y} 
+                      width={barWidth} 
+                      height={barHeight} 
+                      rx="5" 
+                      className="fill-primary group-hover:brightness-110 transition-all duration-300" 
+                    />
+                    {/* Tooltip on hover */}
+                    <title>{`${item.label}: ${formatPrice(item.revenue)}đ`}</title>
+                    {/* X Axis Label */}
+                    <text x={x + barWidth / 2} y="202" className="text-[10px] font-bold text-outline fill-current" textAnchor="middle">
+                      {item.label}
+                    </text>
+                  </g>
+                );
+              })}
             </svg>
           </div>
         </div>
@@ -254,8 +352,8 @@ export default function AdminFinancialReportingPage() {
         {/* ORDERING TRENDS LINE CHART (Span 4) */}
         <div className="lg:col-span-4 bg-white border border-outline-variant/20 rounded-2xl p-6 shadow-sm">
           <div>
-            <h3 className="text-sm font-bold text-on-surface leading-tight">Xu hướng đặt cơm</h3>
-            <p className="text-[10px] text-outline font-medium">Đơn vị: Đơn hàng mỗi tuần</p>
+            <h3 className="text-sm font-bold text-on-surface leading-tight">Xu hướng đặt cơm các tuần</h3>
+            <p className="text-[10px] text-outline font-medium">Số lượng suất ăn theo từng tuần trong tháng</p>
           </div>
 
           {/* SVG Line Chart element */}
@@ -272,36 +370,37 @@ export default function AdminFinancialReportingPage() {
               <line x1="30" y1="160" x2="230" y2="160" stroke="#bccac0" strokeWidth="1" />
 
               {/* Y Axis Labels */}
-              <text x="24" y="23" className="text-[9px] font-bold text-outline fill-current" textAnchor="end">600</text>
-              <text x="24" y="73" className="text-[9px] font-bold text-outline fill-current" textAnchor="end">400</text>
-              <text x="24" y="123" className="text-[9px] font-bold text-outline fill-current" textAnchor="end">200</text>
+              <text x="24" y="23" className="text-[9px] font-bold text-outline fill-current" textAnchor="end">{maxOrders}</text>
+              <text x="24" y="90" className="text-[9px] font-bold text-outline fill-current" textAnchor="end">{Math.round(maxOrders / 2)}</text>
               <text x="24" y="163" className="text-[9px] font-bold text-outline fill-current" textAnchor="end">0</text>
 
               {/* Line path connect points */}
-              {/* W1: 450 -> y = 160 - (450/600 * 140) = 55. X = 55 */}
-              {/* W2: 480 -> y = 160 - (480/600 * 140) = 48. X = 110 */}
-              {/* W3: 420 -> y = 160 - (420/600 * 140) = 62. X = 165 */}
-              {/* W4: 510 -> y = 160 - (510/600 * 140) = 41. X = 220 */}
-              <path 
-                d="M 55 55 L 110 48 L 165 62 L 220 41" 
-                fill="none" 
-                stroke="#fd761a" 
-                strokeWidth="2.5" 
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+              {pathD && (
+                <path 
+                  d={pathD} 
+                  fill="none" 
+                  stroke="#fd761a" 
+                  strokeWidth="2.5" 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round" 
+                />
+              )}
 
               {/* Data points */}
-              <circle cx="55" cy="55" r="4.5" className="fill-white stroke-secondary stroke-2 hover:r-6 cursor-pointer transition-all" />
-              <circle cx="110" cy="48" r="4.5" className="fill-white stroke-secondary stroke-2 hover:r-6 cursor-pointer transition-all" />
-              <circle cx="165" cy="62" r="4.5" className="fill-white stroke-secondary stroke-2 hover:r-6 cursor-pointer transition-all" />
-              <circle cx="220" cy="41" r="4.5" className="fill-white stroke-secondary stroke-2 hover:r-6 cursor-pointer transition-all" />
-
-              {/* X Axis Labels */}
-              <text x="55" y="180" className="text-[9px] font-bold text-outline fill-current" textAnchor="middle">Tuần 1</text>
-              <text x="110" y="180" className="text-[9px] font-bold text-outline fill-current" textAnchor="middle">Tuần 2</text>
-              <text x="165" y="180" className="text-[9px] font-bold text-outline fill-current" textAnchor="middle">Tuần 3</text>
-              <text x="220" y="180" className="text-[9px] font-bold text-outline fill-current" textAnchor="middle">Tuần 4</text>
+              {linePoints.map((p, idx) => (
+                <g key={idx} className="group cursor-pointer">
+                  <circle 
+                    cx={p.x} 
+                    cy={p.y} 
+                    r="4.5" 
+                    className="fill-white stroke-secondary stroke-2 hover:r-6 transition-all" 
+                  />
+                  <title>{`${p.label}: ${p.orderCount} đơn`}</title>
+                  <text x={p.x} y="180" className="text-[9px] font-bold text-outline fill-current" textAnchor="middle">
+                    {p.label}
+                  </text>
+                </g>
+              ))}
             </svg>
           </div>
         </div>
@@ -310,9 +409,14 @@ export default function AdminFinancialReportingPage() {
 
       {/* BOTTOM AREA: COMPANY DEBT RECONCILIATION */}
       <div className="bg-white border border-outline-variant/20 rounded-2xl overflow-hidden shadow-sm">
-        <div className="p-5 border-b border-outline-variant/20 bg-surface-container-lowest">
-          <h3 className="text-sm font-bold text-on-surface">Đối soát công nợ doanh nghiệp đối tác</h3>
-          <p className="text-[10px] text-outline font-medium mt-0.5">Thống kê lũy kế doanh thu cơm trưa và số nợ chờ thanh toán theo doanh nghiệp.</p>
+        <div className="p-5 border-b border-outline-variant/20 bg-surface-container-lowest flex justify-between items-center">
+          <div>
+            <h3 className="text-sm font-bold text-on-surface">Đối soát công nợ doanh nghiệp đối tác</h3>
+            <p className="text-[10px] text-outline font-medium mt-0.5">Thống kê lũy kế doanh thu cơm trưa và số nợ chờ thanh toán theo doanh nghiệp.</p>
+          </div>
+          <span className="text-xs font-bold text-outline">
+            {reportData?.companyReconciliations.length || 0} đối tác
+          </span>
         </div>
 
         <div className="overflow-x-auto">
@@ -327,32 +431,47 @@ export default function AdminFinancialReportingPage() {
               </tr>
             </thead>
             <tbody className="text-xs text-on-surface">
-              {companyDebts.map((item, idx) => (
-                <tr key={idx} className="border-b border-outline-variant/20 hover:bg-surface-container-low/30 transition-colors">
-                  <td className="p-4 font-bold flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-primary" />
-                    {item.companyName}
-                  </td>
-                  <td className="p-4 font-semibold text-on-surface-variant">{item.totalEmployees} nhân viên</td>
-                  <td className="p-4 text-right font-bold">{formatPrice(item.monthlyRevenue)}đ</td>
-                  <td className="p-4 text-right font-black text-error-custom">
-                    {item.accruedDebt > 0 ? `${formatPrice(item.accruedDebt)}đ` : "—"}
-                  </td>
-                  <td className="p-4">
-                    <div className="flex justify-center">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-bold border ${
-                        item.status === "paid" ? "bg-primary/10 text-primary border-primary/20" :
-                        item.status === "pending_reconciliation" ? "bg-orange-50 text-orange-700 border-orange-200" :
-                        "bg-error-container/20 text-error-custom border-error-custom/30 animate-pulse"
-                      }`}>
-                        {item.status === "paid" ? "Đã đối soát" :
-                         item.status === "pending_reconciliation" ? "Chờ đối soát" :
-                         "Cảnh báo nợ"}
-                      </span>
-                    </div>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-outline">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto text-primary mb-2" />
+                    Đang tải dữ liệu đối soát công nợ...
                   </td>
                 </tr>
-              ))}
+              ) : (reportData?.companyReconciliations.length || 0) === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-outline">
+                    Không có doanh nghiệp nào phát sinh nợ trong tháng này.
+                  </td>
+                </tr>
+              ) : (
+                reportData?.companyReconciliations.map((item) => (
+                  <tr key={item.companyId} className="border-b border-outline-variant/20 hover:bg-surface-container-low/30 transition-colors">
+                    <td className="p-4 font-bold flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-primary" />
+                      {item.companyName}
+                    </td>
+                    <td className="p-4 font-semibold text-on-surface-variant">{item.totalEmployees} nhân viên</td>
+                    <td className="p-4 text-right font-bold">{formatPrice(item.monthlyRevenue)}đ</td>
+                    <td className="p-4 text-right font-black text-error-custom">
+                      {item.accruedDebt > 0 ? `${formatPrice(item.accruedDebt)}đ` : "0đ"}
+                    </td>
+                    <td className="p-4">
+                      <div className="flex justify-center">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[9px] font-bold border ${
+                          item.reconciliationStatus === "paid" ? "bg-primary/10 text-primary border-primary/20" :
+                          item.reconciliationStatus === "pending_reconciliation" ? "bg-amber-50 text-amber-700 border-amber-200" :
+                          "bg-error-container/20 text-error-custom border-error-custom/30"
+                        }`}>
+                          {item.reconciliationStatus === "paid" ? "Đã đối soát" :
+                           item.reconciliationStatus === "pending_reconciliation" ? "Chờ đối soát" :
+                           "Cảnh báo nợ"}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
