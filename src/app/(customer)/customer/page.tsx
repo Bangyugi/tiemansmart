@@ -290,26 +290,9 @@ export default function CustomerPage() {
         return;
       }
 
-      const now = new Date();
-      const cutoffTime = new Date();
-      cutoffTime.setHours(10, 0, 0, 0);
-
-      if (now > cutoffTime) {
-        setIsLocked(true);
-        setTimeRemaining("Đã khóa sổ (10:00 sáng)");
-      } else {
-        setIsLocked(false);
-        const diffMs = cutoffTime.getTime() - now.getTime();
-        const diffHrs = Math.floor(diffMs / (1000 * 60 * 60));
-        const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-        const diffSecs = Math.floor((diffMs % (1000 * 60)) / 1000);
-        
-        const hrsStr = diffHrs.toString().padStart(2, "0");
-        const minsStr = diffMins.toString().padStart(2, "0");
-        const secsStr = diffSecs.toString().padStart(2, "0");
-
-        setTimeRemaining(`${hrsStr}h ${minsStr}m ${secsStr}s`);
-      }
+      // Tạm thời mở khóa sổ để cho phép test các tính năng của web
+      setIsLocked(false);
+      setTimeRemaining("Đang mở nhận đơn (Test)");
     };
 
     updateCountdown();

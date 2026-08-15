@@ -88,29 +88,7 @@ export interface AdminDailyOrderSummaryDto {
 }
 
 function isAfterCutoffTime(targetDateStr: string): boolean {
-  const now = new Date();
-  // Giờ Việt Nam GMT+7
-  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
-  const vnNow = new Date(utc + 7 * 3600000);
-
-  const yyyy = vnNow.getFullYear();
-  const mm = String(vnNow.getMonth() + 1).padStart(2, '0');
-  const dd = String(vnNow.getDate()).padStart(2, '0');
-  const todayStr = `${yyyy}-${mm}-${dd}`;
-
-  if (targetDateStr < todayStr) {
-    return true; // Ngày trong quá khứ
-  }
-
-  if (targetDateStr === todayStr) {
-    const currentHour = vnNow.getHours();
-    const currentMinute = vnNow.getMinutes();
-    // Khóa sổ lúc 10:00 AM
-    if (currentHour > 10 || (currentHour === 10 && currentMinute > 0)) {
-      return true;
-    }
-  }
-
+  // Tạm thời bỏ khóa sổ để cho phép test toàn bộ tính năng đặt/hủy cơm của web
   return false;
 }
 
