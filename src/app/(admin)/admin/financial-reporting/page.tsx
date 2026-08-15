@@ -67,7 +67,7 @@ export default function AdminFinancialReportingPage() {
     setExporting(true);
     try {
       const res = await exportCompanyReconciliationCsvAction(selectedMonth);
-      if (res.success && res.data) {
+      if (res.success) {
         const blob = new Blob([res.data.csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
