@@ -98,7 +98,7 @@ export default function CustomerPage() {
 
   // Cart animation states
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
-  const [flyingBadges, setFlyingBadges] = useState<{ id: string; key: number }[]>([]);
+  const [flyingParticles, setFlyingParticles] = useState<{ key: number; x: number; y: number }[]>([]);
   
   // Cut-off time configuration (10:00 AM)
   const [timeRemaining, setTimeRemaining] = useState("");
@@ -316,8 +316,8 @@ export default function CustomerPage() {
     }
   }, [messages, isThinking, showAiChat]);
 
-  // Handle adding to cart with rich interactive animations
-  const addToCart = (dish: CustomerDishItem) => {
+  // Handle adding to cart with rich cursor-anchored animations
+  const addToCart = (dish: CustomerDishItem, event?: React.MouseEvent) => {
     if (isLocked) {
       toast.warning("Đã khóa sổ đặt cơm!", "Hệ thống đã đóng lúc 10:00 sáng. Không thể thêm món mới hôm nay.");
       return;
@@ -337,12 +337,17 @@ export default function CustomerPage() {
     setJustAddedId(dish.id);
     setTimeout(() => setJustAddedId((prev) => (prev === dish.id ? null : prev)), 900);
 
-    // 2. Flying +1 badge particle animation
-    const newBadgeKey = Date.now();
-    setFlyingBadges((prev) => [...prev, { id: dish.id, key: newBadgeKey }]);
-    setTimeout(() => {
-      setFlyingBadges((prev) => prev.filter((b) => b.key !== newBadgeKey));
-    }, 750);
+    // 2. Cursor-anchored particle animation (bay lên chính xác từ vị trí con trỏ chuột)
+    if (event) {
+      const newParticleKey = Date.now() + Math.random();
+      setFlyingParticles((prev) => [
+        ...prev,
+        { key: newParticleKey, x: event.clientX, y: event.clientY }
+      ]);
+      setTimeout(() => {
+        setFlyingParticles((prev) => prev.filter((p) => p.key !== newParticleKey));
+      }, 850);
+    }
 
     // 3. Cart icon bouncing & shaking animation
     setBounceCart(true);
@@ -917,29 +922,10 @@ export default function CustomerPage() {
                             <p className="text-xs text-on-surface-variant leading-relaxed line-clamp-2">{dish.description}</p>
                           </div>
 
-                          <div className="mt-4.5 relative">
-                            {/* Floating +1 Particle Badge */}
-                            <AnimatePresence>
-                              {flyingBadges
-                                .filter((badge) => badge.id === dish.id)
-                                .map((badge) => (
-                                  <motion.div
-                                    key={badge.key}
-                                    initial={{ opacity: 1, y: 0, scale: 0.6 }}
-                                    animate={{ opacity: 0, y: -42, scale: 1.25 }}
-                                    exit={{ opacity: 0 }}
-                                    transition={{ duration: 0.7, ease: "easeOut" }}
-                                    className="absolute -top-3 right-6 z-30 bg-primary text-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-2xl pointer-events-none flex items-center gap-1 border-2 border-white"
-                                  >
-                                    <span>+1</span>
-                                    <ShoppingBag className="w-3 h-3 fill-white/20" />
-                                  </motion.div>
-                                ))}
-                            </AnimatePresence>
-
+                          <div className="mt-4.5">
                             <motion.button
                               whileTap={{ scale: 0.94 }}
-                              onClick={() => addToCart(dish)}
+                              onClick={(e) => addToCart(dish, e)}
                               disabled={isLocked}
                               className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all bento-shadow cursor-pointer relative overflow-hidden ${
                                 isLocked 
@@ -1744,6 +1730,26 @@ export default function CustomerPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* CURSOR-ANCHORED FLYING PARTICLES OVERLAY */}
+      <div className="fixed inset-0 pointer-events-none z-[99999] overflow-hidden">
+        <AnimatePresence>
+          {flyingParticles.map((particle) => (
+            <motion.div
+              key={particle.key}
+              style={{ left: particle.x, top: particle.y }}
+              initial={{ opacity: 1, x: "-50%", y: "-50%", scale: 0.6 }}
+              animate={{ opacity: 0, x: "-50%", y: "-90px", scale: 1.35 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute bg-primary text-white font-black text-xs px-3 py-1 rounded-full shadow-[0_10px_30px_rgba(20,110,60,0.5)] flex items-center gap-1.5 border-2 border-white backdrop-blur-sm"
+            >
+              <span className="tracking-wide">+1</span>
+              <ShoppingBag className="w-3.5 h-3.5 fill-white/20" />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
 
     </div>
   );
