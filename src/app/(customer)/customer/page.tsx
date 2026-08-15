@@ -95,6 +95,10 @@ export default function CustomerPage() {
   // Allowance & Debt states
   const [currentDebt, setCurrentDebt] = useState(0);
   const [debtLimit, setDebtLimit] = useState(300000);
+
+  // Cart animation states
+  const [justAddedId, setJustAddedId] = useState<string | null>(null);
+  const [flyingBadges, setFlyingBadges] = useState<{ id: string; key: number }[]>([]);
   
   // Cut-off time configuration (10:00 AM)
   const [timeRemaining, setTimeRemaining] = useState("");
@@ -312,7 +316,7 @@ export default function CustomerPage() {
     }
   }, [messages, isThinking, showAiChat]);
 
-  // Handle adding to cart
+  // Handle adding to cart with rich interactive animations
   const addToCart = (dish: CustomerDishItem) => {
     if (isLocked) {
       toast.warning("Đã khóa sổ đặt cơm!", "Hệ thống đã đóng lúc 10:00 sáng. Không thể thêm món mới hôm nay.");
@@ -329,9 +333,20 @@ export default function CustomerPage() {
       return [...prevCart, { id: dish.id, name: dish.name, price: dish.price, quantity: 1, imageUrl: dish.imageUrl }];
     });
 
-    // Cart icon bouncing animation
+    // 1. Button active state animation
+    setJustAddedId(dish.id);
+    setTimeout(() => setJustAddedId((prev) => (prev === dish.id ? null : prev)), 900);
+
+    // 2. Flying +1 badge particle animation
+    const newBadgeKey = Date.now();
+    setFlyingBadges((prev) => [...prev, { id: dish.id, key: newBadgeKey }]);
+    setTimeout(() => {
+      setFlyingBadges((prev) => prev.filter((b) => b.key !== newBadgeKey));
+    }, 750);
+
+    // 3. Cart icon bouncing & shaking animation
     setBounceCart(true);
-    setTimeout(() => setBounceCart(false), 300);
+    setTimeout(() => setBounceCart(false), 500);
   };
 
   const updateQuantity = (id: string, delta: number) => {
@@ -630,20 +645,29 @@ export default function CustomerPage() {
               )}
             </div>
 
-            {/* Shopping Cart button (Mobile triggers drawer, desktop also bounce) */}
-            <button 
+            {/* Shopping Cart button with spring bounce animation */}
+            <motion.button 
+              whileTap={{ scale: 0.9 }}
+              animate={bounceCart ? { scale: [1, 1.35, 0.9, 1.15, 1], rotate: [0, -14, 14, -6, 0] } : {}}
+              transition={{ duration: 0.45, ease: "easeInOut" }}
               onClick={() => setShowCart(true)}
-              className={`p-2 text-on-surface-variant hover:bg-surface-container-low rounded-full transition-all relative ${
-                bounceCart ? "scale-125 text-primary" : ""
-              }`}
+              className="p-2 text-on-surface-variant hover:bg-surface-container-low rounded-full transition-colors relative cursor-pointer"
             >
               <ShoppingBag className="w-5.5 h-5.5 text-primary" />
-              {cart.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-secondary text-white text-[10px] font-bold w-4.5 h-4.5 rounded-full flex items-center justify-center shadow-sm">
-                  {cart.reduce((sum, item) => sum + item.quantity, 0)}
-                </span>
-              )}
-            </button>
+              <AnimatePresence>
+                {cart.length > 0 && (
+                  <motion.span 
+                    key={cart.reduce((sum, item) => sum + item.quantity, 0)}
+                    initial={{ scale: 0.4, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.4, opacity: 0 }}
+                    className="absolute -top-0.5 -right-0.5 bg-secondary text-white text-[10px] font-black w-5 h-5 rounded-full flex items-center justify-center shadow-md border-2 border-white tabular-nums"
+                  >
+                    {cart.reduce((sum, item) => sum + item.quantity, 0)}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
 
             {/* Profile Avatar & Popover Menu */}
             <div className="relative">
@@ -893,19 +917,54 @@ export default function CustomerPage() {
                             <p className="text-xs text-on-surface-variant leading-relaxed line-clamp-2">{dish.description}</p>
                           </div>
 
-                          <div className="mt-4.5">
-                            <button
+                          <div className="mt-4.5 relative">
+                            {/* Floating +1 Particle Badge */}
+                            <AnimatePresence>
+                              {flyingBadges
+                                .filter((badge) => badge.id === dish.id)
+                                .map((badge) => (
+                                  <motion.div
+                                    key={badge.key}
+                                    initial={{ opacity: 1, y: 0, scale: 0.6 }}
+                                    animate={{ opacity: 0, y: -42, scale: 1.25 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.7, ease: "easeOut" }}
+                                    className="absolute -top-3 right-6 z-30 bg-primary text-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-2xl pointer-events-none flex items-center gap-1 border-2 border-white"
+                                  >
+                                    <span>+1</span>
+                                    <ShoppingBag className="w-3 h-3 fill-white/20" />
+                                  </motion.div>
+                                ))}
+                            </AnimatePresence>
+
+                            <motion.button
+                              whileTap={{ scale: 0.94 }}
                               onClick={() => addToCart(dish)}
                               disabled={isLocked}
-                              className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bento-shadow cursor-pointer ${
+                              className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all bento-shadow cursor-pointer relative overflow-hidden ${
                                 isLocked 
                                   ? "bg-surface-container text-outline cursor-not-allowed border border-outline-variant/20 shadow-none"
-                                  : "bg-primary text-on-primary hover:brightness-105 active:scale-[0.98]"
+                                  : justAddedId === dish.id
+                                  ? "bg-emerald-600 text-white shadow-emerald-600/30 scale-[1.02]"
+                                  : "bg-primary text-on-primary hover:brightness-105"
                               }`}
                             >
-                              <ShoppingBag className="w-4 h-4" />
-                              Thêm vào giỏ cơm
-                            </button>
+                              {justAddedId === dish.id ? (
+                                <motion.span 
+                                  initial={{ scale: 0.6, opacity: 0 }} 
+                                  animate={{ scale: 1, opacity: 1 }} 
+                                  className="flex items-center gap-1.5"
+                                >
+                                  <Check className="w-4 h-4 stroke-[3]" />
+                                  <span>Đã thêm vào giỏ!</span>
+                                </motion.span>
+                              ) : (
+                                <span className="flex items-center gap-1.5">
+                                  <ShoppingBag className="w-4 h-4" />
+                                  <span>Thêm vào giỏ cơm</span>
+                                </span>
+                              )}
+                            </motion.button>
                           </div>
                         </div>
                       </div>
@@ -1296,7 +1355,19 @@ export default function CustomerPage() {
                   : "text-on-surface-variant"
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <div className="relative">
+                <Icon className="w-5 h-5" />
+                {tab.id === "shop" && cart.length > 0 && (
+                  <motion.span 
+                    key={cart.reduce((sum, item) => sum + item.quantity, 0)}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="absolute -top-1.5 -right-2.5 bg-secondary text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-sm border border-white"
+                  >
+                    {cart.reduce((sum, item) => sum + item.quantity, 0)}
+                  </motion.span>
+                )}
+              </div>
               <span className="text-[10px] mt-1 font-semibold">{tab.label}</span>
             </button>
           );
