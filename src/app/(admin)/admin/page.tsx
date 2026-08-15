@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
   TrendingUp, 
@@ -11,85 +11,148 @@ import {
   Calendar, 
   Plus, 
   Clock, 
-  Sparkles,
-  ChevronRight,
-  TrendingDown,
-  ArrowRight
+  Sparkles, 
+  ChevronRight, 
+  ArrowRight,
+  RefreshCw,
+  Phone,
+  Loader2,
+  ChefHat
 } from "lucide-react";
+import { getAdminDashboardMetricsAction, AdminDashboardMetricsDto, DashboardPeriod } from "@/app/actions/analytics";
+
+const formatPrice = (price: number) => {
+  return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+};
 
 export default function AdminDashboardPage() {
-  const [filterPeriod, setFilterPeriod] = useState("today");
+  const [filterPeriod, setFilterPeriod] = useState<DashboardPeriod>("today");
+  const [metrics, setMetrics] = useState<AdminDashboardMetricsDto | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadMetrics = async (period: DashboardPeriod, isManualRefresh = false) => {
+    if (isManualRefresh) setIsRefreshing(true);
+    else setIsLoading(true);
+
+    try {
+      const res = await getAdminDashboardMetricsAction(period);
+      if (res.success && res.data) {
+        setMetrics(res.data);
+      }
+    } catch (error) {
+      console.error("Lỗi khi tải dữ liệu Admin Dashboard:", error);
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadMetrics(filterPeriod);
+  }, [filterPeriod]);
 
   const stats = [
     { 
-      title: "Doanh thu hôm nay", 
-      value: "8.540.000đ", 
-      change: "+14.8%", 
-      isPositive: true,
-      desc: "so với hôm qua", 
+      title: filterPeriod === "today" ? "Doanh thu hôm nay" : filterPeriod === "week" ? "Doanh thu 7 ngày" : "Doanh thu tháng này", 
+      value: metrics?.revenue.formattedValue || "0đ", 
+      change: `${metrics?.revenue.isPositive ? "+" : "-"}${metrics?.revenue.changePercentage ?? 0}%`, 
+      isPositive: metrics?.revenue.isPositive ?? true,
+      desc: metrics?.revenue.desc || "so với kỳ trước", 
       icon: TrendingUp,
       color: "text-primary bg-primary/10"
     },
     { 
-      title: "Đơn hàng hôm nay", 
-      value: "142 đơn", 
-      change: "+8.2%", 
-      isPositive: true,
-      desc: "chu kỳ đặt cơm trưa", 
+      title: filterPeriod === "today" ? "Đơn hàng hôm nay" : filterPeriod === "week" ? "Đơn hàng 7 ngày" : "Đơn hàng tháng này", 
+      value: metrics?.orders.formattedValue || "0 đơn", 
+      change: `${metrics?.orders.isPositive ? "+" : "-"}${metrics?.orders.changePercentage ?? 0}%`, 
+      isPositive: metrics?.orders.isPositive ?? true,
+      desc: metrics?.orders.desc || "chu kỳ đặt cơm", 
       icon: ShoppingBag,
       color: "text-primary bg-primary/10"
     },
     { 
       title: "Người dùng đặt cơm", 
-      value: "284 nhân sự", 
-      change: "+4.1%", 
-      isPositive: true,
-      desc: "từ 8 doanh nghiệp đối tác", 
+      value: `${metrics?.customers.activeUsers || 0} nhân sự`, 
+      change: `${metrics?.customers.isPositive ? "+" : "-"}${metrics?.customers.changePercentage ?? 0}%`, 
+      isPositive: metrics?.customers.isPositive ?? true,
+      desc: metrics?.customers.desc || "từ các doanh nghiệp", 
       icon: Users,
       color: "text-primary bg-primary/10"
     },
     { 
-      title: "Nợ xấu cần đối soát", 
-      value: "1.280.000đ", 
-      change: "-5.4%", 
-      isPositive: false, 
-      desc: "khách hàng vượt hạn mức 300k", 
+      title: "Cảnh báo nợ xấu", 
+      value: `${formatPrice(metrics?.debts.totalBadDebt || 0)}đ`, 
+      change: `${metrics?.debts.usersExceedingLimitCount || 0} người`, 
+      isPositive: (metrics?.debts.usersExceedingLimitCount || 0) === 0, 
+      desc: "vượt hạn mức an toàn", 
       icon: AlertTriangle,
-      color: "text-primary bg-primary/10"
+      color: (metrics?.debts.totalBadDebt || 0) > 0 ? "text-error-custom bg-error-container/20" : "text-primary bg-primary/10"
     }
   ];
 
-  const recentOrders = [
-    { id: "ORD-982", name: "Nguyễn Văn A", company: "TechCorp Inc.", dish: "Bento Gà Áp Chảo sốt Teriyaki", price: 60000, time: "10:42 AM", status: "preparing" },
-    { id: "ORD-981", name: "Trần Thị B", company: "VNG Corporation", dish: "Salad Ức Gà Sốt Bơ Tỏi", price: 55000, time: "10:38 AM", status: "delivering" },
-    { id: "ORD-980", name: "Phạm Minh C", company: "FPT Software", dish: "Thịt Bò Xào Tiêu Đen Gạo Lứt", price: 75000, time: "10:35 AM", status: "delivered" },
-    { id: "ORD-979", name: "Lê Thị D", company: "TechCorp Inc.", dish: "Cơm Tấm Sườn Bì Chả", price: 50000, time: "10:30 AM", status: "pending" }
-  ];
+  const formatOrderTime = (date: Date) => {
+    try {
+      const d = new Date(date);
+      const hours = String(d.getHours()).padStart(2, "0");
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      return `${hours}:${minutes}`;
+    } catch {
+      return "--:--";
+    }
+  };
 
-  const badDebts = [
-    { name: "Phan Văn Khánh", company: "Viettel Group", debt: 345000, phone: "0987654321" },
-    { name: "Hoàng Thùy Linh", company: "VNG Corporation", debt: 320000, phone: "0912345678" }
-  ];
-
-  const formatPrice = (price: number) => {
-    return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const renderStatusBadge = (status: string) => {
+    switch (status) {
+      case "PREPARING":
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-orange-50 text-orange-700 border border-orange-200">
+            Đang chuẩn bị
+          </span>
+        );
+      case "DELIVERING":
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+            Đang vận chuyển
+          </span>
+        );
+      case "DELIVERED":
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-primary/10 text-primary border border-primary/20">
+            Đã giao
+          </span>
+        );
+      case "CANCELLED":
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
+            Đã hủy
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            Chờ xác nhận
+          </span>
+        );
+    }
   };
 
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto pb-24 md:pb-8">
       
       {/* HEADER SECTION */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm">
         <div>
-          <h2 className="text-xl md:text-2xl font-bold text-on-surface">Bảng điều khiển Admin</h2>
-          <p className="text-xs text-on-surface-variant mt-1">Real-time statistics for lunch services and debt recovery.</p>
+          <h2 className="text-xl md:text-2xl font-bold text-on-surface">Bảng điều khiển Quản trị</h2>
+          <p className="text-xs text-on-surface-variant mt-1">Dữ liệu thời gian thực cho chu kỳ cơm trưa và kiểm soát công nợ văn phòng.</p>
         </div>
         
-        <div className="flex items-center gap-3">
-          <div className="flex bg-surface-container-low border border-outline-variant/35 rounded-xl p-1.5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Period Filter Buttons */}
+          <div className="flex bg-surface-container-low border border-outline-variant/35 rounded-xl p-1 shadow-sm">
             <button 
               onClick={() => setFilterPeriod("today")}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                 filterPeriod === "today" ? "bg-white text-primary shadow-sm" : "text-outline hover:text-on-surface"
               }`}
             >
@@ -97,18 +160,40 @@ export default function AdminDashboardPage() {
             </button>
             <button 
               onClick={() => setFilterPeriod("week")}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors ${
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
                 filterPeriod === "week" ? "bg-white text-primary shadow-sm" : "text-outline hover:text-on-surface"
               }`}
             >
-              Tuần này
+              7 ngày
+            </button>
+            <button 
+              onClick={() => setFilterPeriod("month")}
+              className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                filterPeriod === "month" ? "bg-white text-primary shadow-sm" : "text-outline hover:text-on-surface"
+              }`}
+            >
+              Tháng này
             </button>
           </div>
           
-          <button className="flex items-center gap-1.5 bg-primary text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-primary/10 hover:brightness-105 transition-all">
-            <Calendar className="w-4 h-4" />
-            Lịch đặt cơm
+          {/* Refresh Button */}
+          <button 
+            onClick={() => loadMetrics(filterPeriod, true)}
+            disabled={isRefreshing || isLoading}
+            className="p-2.5 bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 rounded-xl text-outline hover:text-primary transition-all disabled:opacity-50"
+            title="Làm mới dữ liệu"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
           </button>
+
+          {/* Quick Schedule Navigation */}
+          <Link 
+            href="/admin/order-dispatcher"
+            className="flex items-center gap-1.5 bg-primary text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg shadow-primary/10 hover:brightness-105 transition-all"
+          >
+            <Calendar className="w-4 h-4" />
+            Điều phối hôm nay
+          </Link>
         </div>
       </div>
 
@@ -126,17 +211,26 @@ export default function AdminDashboardPage() {
               </div>
               
               <div className="mt-4">
-                <h3 className="text-2xl font-black text-on-surface tracking-tight">{stat.value}</h3>
-                <div className="flex items-center gap-1.5 mt-1.5">
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
-                    stat.isPositive 
-                      ? "bg-primary/10 text-primary" 
-                      : "bg-error-container/20 text-error-custom"
-                  }`}>
-                    {stat.change}
-                  </span>
-                  <span className="text-[10px] text-outline font-medium">{stat.desc}</span>
-                </div>
+                {isLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-7 w-28 bg-surface-container-high rounded animate-pulse" />
+                    <div className="h-3 w-36 bg-surface-container-low rounded animate-pulse" />
+                  </div>
+                ) : (
+                  <>
+                    <h3 className="text-2xl font-black text-on-surface tracking-tight">{stat.value}</h3>
+                    <div className="flex items-center gap-1.5 mt-1.5">
+                      <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                        stat.isPositive 
+                          ? "bg-primary/10 text-primary" 
+                          : "bg-error-container/20 text-error-custom"
+                      }`}>
+                        {stat.change}
+                      </span>
+                      <span className="text-[10px] text-outline font-medium">{stat.desc}</span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           );
@@ -146,18 +240,18 @@ export default function AdminDashboardPage() {
       {/* QUICK LINKS BENTO AREA */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         
-        {/* QUICK MENU MANAGEMENT (LEFT SHIFT) */}
+        {/* QUICK MENU MANAGEMENT */}
         <div className="lg:col-span-8 bg-white border border-outline-variant/20 rounded-2xl p-6 shadow-sm flex flex-col justify-between relative overflow-hidden">
           <div className="absolute top-0 right-0 w-36 h-36 bg-primary/5 rounded-bl-full -mr-12 -mt-12 pointer-events-none" />
           
           <div>
             <div className="flex items-center gap-2 mb-2 text-primary">
               <Sparkles className="w-5 h-5 fill-primary/10" />
-              <span className="text-xs font-bold uppercase tracking-wider">AI Optimizer Suite</span>
+              <span className="text-xs font-bold uppercase tracking-wider">Hệ Thống Vận Hành Thông Minh</span>
             </div>
-            <h3 className="text-lg font-bold text-on-surface">Đề xuất và thiết kế thực đơn bằng AI</h3>
+            <h3 className="text-lg font-bold text-on-surface">Quản lý thực đơn, điều phối & đối soát công nợ</h3>
             <p className="text-xs text-on-surface-variant leading-relaxed mt-1 max-w-xl">
-              Hệ thống đã phân tích hành vi và calo mong muốn của nhân viên hôm nay. Hãy sử dụng Menu Builder để tối ưu hóa và xuất bản thực đơn tự động chỉ với 1-click.
+              Hệ thống tự động đồng bộ thực đơn theo ngày, tổng hợp số lượng suất ăn cần chuẩn bị cho nhà bếp và phân bổ giao hàng theo từng doanh nghiệp đối tác.
             </p>
           </div>
 
@@ -170,7 +264,7 @@ export default function AdminDashboardPage() {
                 <Plus className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold text-on-surface group-hover:text-primary transition-colors flex items-center gap-1">
-                Lập thực đơn AI
+                Lên thực đơn ngày
                 <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </span>
             </Link>
@@ -180,10 +274,10 @@ export default function AdminDashboardPage() {
               className="group p-4 bg-surface-container-low/60 hover:bg-primary/5 border border-outline-variant/20 hover:border-primary/20 rounded-xl transition-all flex flex-col justify-between min-h-[100px]"
             >
               <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Clock className="w-4 h-4" />
+                <ChefHat className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold text-on-surface group-hover:text-primary transition-colors flex items-center gap-1">
-                Điều phối đơn hàng
+                Điều phối xuất bếp
                 <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </span>
             </Link>
@@ -196,45 +290,65 @@ export default function AdminDashboardPage() {
                 <TrendingUp className="w-4 h-4" />
               </div>
               <span className="text-xs font-bold text-on-surface group-hover:text-primary transition-colors flex items-center gap-1">
-                Báo cáo & Thu nợ
+                Báo cáo tài chính
                 <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
               </span>
             </Link>
           </div>
         </div>
 
-        {/* ALERTS / INSUFFICIENT ACTION ITEMS */}
+        {/* BAD DEBTS / WARNING LIST */}
         <div className="lg:col-span-4 bg-white border border-outline-variant/20 rounded-2xl p-6 shadow-sm flex flex-col">
           <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
-            <span className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5 text-error-custom">
+            <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 text-error-custom">
               <AlertTriangle className="w-4.5 h-4.5" />
-              Cảnh báo nợ khẩn cấp
+              Cảnh báo công nợ
             </span>
             <span className="text-[10px] font-bold px-1.5 py-0.5 bg-error-container/20 text-error-custom rounded-md">
-              {badDebts.length} nhân sự
+              {metrics?.badDebtUsers.length || 0} nhân sự
             </span>
           </div>
 
-          <div className="flex-1 mt-4 space-y-4">
-            {badDebts.map((item, idx) => (
-              <div key={idx} className="flex justify-between items-center bg-error-container/5 hover:bg-error-container/10 p-3 rounded-xl border border-error-custom/10 transition-colors">
-                <div>
-                  <h4 className="text-xs font-bold text-on-surface">{item.name}</h4>
-                  <p className="text-[10px] text-outline mt-0.5">{item.company}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs font-black text-error-custom">{formatPrice(item.debt)}đ</p>
-                  <p className="text-[9px] text-outline font-semibold mt-0.5">{item.phone}</p>
-                </div>
+          <div className="flex-1 mt-4 space-y-3">
+            {isLoading ? (
+              <div className="space-y-3">
+                <div className="h-12 bg-surface-container-low rounded-xl animate-pulse" />
+                <div className="h-12 bg-surface-container-low rounded-xl animate-pulse" />
               </div>
-            ))}
+            ) : (metrics?.badDebtUsers.length || 0) === 0 ? (
+              <div className="py-8 text-center text-outline text-xs">
+                Không có khách hàng nào vượt hạn mức nợ!
+              </div>
+            ) : (
+              metrics?.badDebtUsers.map((item) => (
+                <div key={item.id} className="flex justify-between items-center bg-error-container/5 hover:bg-error-container/10 p-3 rounded-xl border border-error-custom/10 transition-colors">
+                  <div>
+                    <h4 className="text-xs font-bold text-on-surface">{item.fullName}</h4>
+                    <p className="text-[10px] text-outline mt-0.5">{item.companyName}</p>
+                  </div>
+                  <div className="text-right flex items-center gap-2">
+                    <div>
+                      <p className="text-xs font-black text-error-custom">{formatPrice(item.currentDebt)}đ</p>
+                      <p className="text-[9px] text-outline font-semibold mt-0.5">{item.phone}</p>
+                    </div>
+                    <a 
+                      href={`tel:${item.phone}`}
+                      className="w-7 h-7 rounded-lg bg-error-container/20 text-error-custom hover:bg-error-container/40 flex items-center justify-center transition-colors"
+                      title={`Gọi ${item.fullName}`}
+                    >
+                      <Phone className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
 
           <Link 
-            href="/admin/order-dispatcher"
+            href="/admin/financial-reporting"
             className="mt-5 w-full bg-error-container/20 hover:bg-error-container/30 text-error-custom text-center py-2.5 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1"
           >
-            Mở bảng nhắc nợ ngay
+            Mở bảng đối soát công nợ
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -244,8 +358,8 @@ export default function AdminDashboardPage() {
       <div className="bg-white border border-outline-variant/20 rounded-2xl overflow-hidden shadow-sm">
         <div className="p-5 border-b border-outline-variant/20 flex justify-between items-center bg-surface-container-lowest">
           <div>
-            <h3 className="text-sm font-bold text-on-surface leading-tight">Đơn hàng mới nhất trong ngày</h3>
-            <p className="text-[10px] text-outline font-medium">Cập nhật lúc 11:00 AM hôm nay</p>
+            <h3 className="text-sm font-bold text-on-surface leading-tight">Đơn hàng mới nhất trong hệ thống</h3>
+            <p className="text-[10px] text-outline font-medium">Danh sách 10 đơn hàng gần nhất được đặt</p>
           </div>
           
           <Link 
@@ -265,34 +379,42 @@ export default function AdminDashboardPage() {
                 <th className="p-4">Khách hàng</th>
                 <th className="p-4">Doanh nghiệp</th>
                 <th className="p-4">Món ăn</th>
+                <th className="p-4 text-right">Tổng tiền</th>
                 <th className="p-4 text-center">Trạng thái</th>
                 <th className="p-4 text-right">Giờ đặt</th>
               </tr>
             </thead>
             <tbody className="text-xs text-on-surface">
-              {recentOrders.map((ord) => (
-                <tr key={ord.id} className="border-b border-outline-variant/20 hover:bg-surface-container-low/30 transition-colors">
-                  <td className="p-4 font-bold text-primary">{ord.id}</td>
-                  <td className="p-4 font-semibold">{ord.name}</td>
-                  <td className="p-4 text-on-surface-variant font-medium">{ord.company}</td>
-                  <td className="p-4 font-medium">{ord.dish}</td>
-                  <td className="p-4">
-                    <div className="flex justify-center">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold border ${
-                        ord.status === "preparing" ? "bg-orange-50 text-orange-700 border-orange-200" :
-                        ord.status === "delivering" ? "bg-blue-50 text-blue-700 border-blue-200" :
-                        ord.status === "delivered" ? "bg-primary/10 text-primary border-primary/20" :
-                        "bg-slate-100 text-slate-700 border-slate-200"
-                      }`}>
-                        {ord.status === "preparing" ? "Đang chuẩn bị" :
-                         ord.status === "delivering" ? "Đang vận chuyển" :
-                         ord.status === "delivered" ? "Đã giao" : "Chờ xác nhận"}
-                      </span>
-                    </div>
+              {isLoading ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-outline">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto text-primary mb-2" />
+                    Đang tải danh sách đơn hàng...
                   </td>
-                  <td className="p-4 text-right text-on-surface-variant font-medium">{ord.time}</td>
                 </tr>
-              ))}
+              ) : (metrics?.recentOrders.length || 0) === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-8 text-center text-outline">
+                    Chưa có đơn hàng nào trong hệ thống.
+                  </td>
+                </tr>
+              ) : (
+                metrics?.recentOrders.map((ord) => (
+                  <tr key={ord.id} className="border-b border-outline-variant/20 hover:bg-surface-container-low/30 transition-colors">
+                    <td className="p-4 font-bold text-primary">{ord.orderCode}</td>
+                    <td className="p-4 font-semibold">{ord.customerName}</td>
+                    <td className="p-4 text-on-surface-variant font-medium">{ord.companyName}</td>
+                    <td className="p-4 font-medium">{ord.dishSummary}</td>
+                    <td className="p-4 text-right font-bold">{formatPrice(ord.totalAmount)}đ</td>
+                    <td className="p-4 text-center">
+                      {renderStatusBadge(ord.status)}
+                    </td>
+                    <td className="p-4 text-right text-on-surface-variant font-medium">
+                      {formatOrderTime(ord.createdAt)}
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
