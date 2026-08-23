@@ -575,7 +575,7 @@ function ProfileContent() {
             </div>
 
             {/* Credit Limit Bento Card */}
-            {loadingProfile ? (
+            {isLoadingProfile ? (
               <div className="bg-gradient-to-r from-primary/10 via-surface-container-low to-surface-container p-6 rounded-2xl border border-outline-variant/30 animate-pulse space-y-2">
                 <div className="h-3.5 w-32 bg-surface-container-high rounded-md" />
                 <div className="h-8 w-44 bg-surface-container-high rounded-lg" />
@@ -601,7 +601,7 @@ function ProfileContent() {
             )}
 
             {/* Nutrition Stats Cards */}
-            {loadingProfile ? (
+            {isLoadingProfile ? (
               <NutritionStatsSkeleton />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
