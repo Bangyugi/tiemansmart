@@ -90,6 +90,7 @@ export default function CustomerPage() {
     isLoadingDishes,
     isTodayLocked,
     cutoffStatus,
+    isLoadingCutoff,
     userOrders,
     isLoadingOrders,
     cancellingOrderId,
@@ -198,8 +199,12 @@ export default function CustomerPage() {
 
   // Calc remaining time to 10:00 AM / Server Cutoff Status
   useEffect(() => {
+    if (isLoadingCutoff || !cutoffStatus) {
+      return;
+    }
+
     const updateCountdown = () => {
-      if (isTodayLocked || cutoffStatus?.isLocked) {
+      if (isTodayLocked || cutoffStatus.isLocked) {
         setIsLocked(true);
         setTimeRemaining("Đã khóa sổ");
         return;
@@ -228,7 +233,7 @@ export default function CustomerPage() {
     updateCountdown();
     const interval = setInterval(updateCountdown, 1000);
     return () => clearInterval(interval);
-  }, [isTodayLocked, cutoffStatus]);
+  }, [isLoadingCutoff, isTodayLocked, cutoffStatus]);
 
   // Scroll to top on initial page load / reload
   useEffect(() => {
@@ -598,7 +603,7 @@ export default function CustomerPage() {
                 )}
 
                 {/* Cut-off Countdown timer */}
-                {timeRemaining === "" ? (
+                {(isLoadingCutoff || !cutoffStatus || timeRemaining === "") ? (
                   <CutoffStatusSkeleton />
                 ) : (
                   <div className={`bento-card flex flex-col justify-center p-5 relative overflow-hidden transition-colors border duration-300 ${isLocked
