@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { 
   ChefHat, 
   Truck, 
-  Calendar, 
   Building2, 
   ShoppingBag, 
   Users, 
@@ -15,50 +14,66 @@ import {
   Loader2, 
   Search,
   DollarSign,
-  PackageCheck
+  PackageCheck,
+  Lock,
+  Unlock,
+  CheckCircle2,
+  AlertTriangle
 } from "lucide-react";
-import { getAdminDailyOrderSummaryAction, AdminDailyOrderSummaryDto } from "@/app/actions/orders";
+import DatePicker from "@/components/ui/DatePicker";
+
+import { useAdminStore } from "@/stores/useAdminStore";
 
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
 export default function AdminOrderDispatcherPage() {
-  const getTodayStr = () => {
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  };
+  const {
+    selectedDate,
+    setSelectedDate,
+    orderSummary: summaryData,
+    isLoadingSummary: isLoading,
+    fetchOrderSummary: loadDailySummary,
+    cutoffStatus,
+    isLoadingCutoff,
+    isTogglingCutoff,
+    fetchCutoffStatus,
+    toggleCutoff,
+  } = useAdminStore();
 
-  const [selectedDate, setSelectedDate] = useState(getTodayStr());
   const [activeTab, setActiveTab] = useState<"kitchen" | "packing">("kitchen");
-  const [summaryData, setSummaryData] = useState<AdminDailyOrderSummaryDto | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [filterCompany, setFilterCompany] = useState("all");
   const [searchDish, setSearchDish] = useState("");
+  const [toastMsg, setToastMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [confirmCutoffModal, setConfirmCutoffModal] = useState(false);
+  const [targetLockState, setTargetLockState] = useState<boolean>(true);
 
-  const loadDailySummary = async (date: string) => {
-    setIsLoading(true);
-    try {
-      const res = await getAdminDailyOrderSummaryAction(date);
-      if (res.success) {
-        setSummaryData(res.data);
-      } else {
-        setSummaryData(null);
-      }
-    } catch (err) {
-      console.error("Error loading daily order summary:", err);
-      setSummaryData(null);
-    } finally {
-      setIsLoading(false);
-    }
+  const showToast = (text: string, type: "success" | "error" = "success") => {
+    setToastMsg({ text, type });
+    setTimeout(() => setToastMsg(null), 4000);
   };
 
   useEffect(() => {
     loadDailySummary(selectedDate);
-  }, [selectedDate]);
+    fetchCutoffStatus(selectedDate);
+  }, [selectedDate, loadDailySummary, fetchCutoffStatus]);
+
+  const handleRequestToggle = (lock: boolean) => {
+    setTargetLockState(lock);
+    setConfirmCutoffModal(true);
+  };
+
+  const handleExecuteToggle = async () => {
+    setConfirmCutoffModal(false);
+    const res = await toggleCutoff(selectedDate, targetLockState);
+    if (res.success) {
+      showToast(res.message || (targetLockState ? "Đã khóa sổ nhận đơn thành công!" : "Đã mở lại nhận đơn thành công!"), "success");
+      loadDailySummary(selectedDate);
+    } else {
+      showToast(res.error || "Không thể thay đổi trạng thái khóa sổ.", "error");
+    }
+  };
 
   // Lọc theo món ăn (Tab Kitchen)
   const filteredDishes = (summaryData?.dishesSummary || []).filter((d) =>
@@ -71,8 +86,77 @@ export default function AdminOrderDispatcherPage() {
     filterCompany === "all" ? true : c.companyId === filterCompany
   );
 
+  const isLocked = cutoffStatus?.isLocked ?? false;
+
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto pb-24 md:pb-8 relative">
+      {/* TOAST NOTIFICATION */}
+      {toastMsg && (
+        <div
+          className={`fixed top-6 right-6 z-50 font-bold text-xs px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-2.5 animate-in slide-in-from-top duration-250 ${
+            toastMsg.type === "success"
+              ? "bg-primary text-white border border-primary-fixed-dim/20"
+              : "bg-red-600 text-white border border-red-700"
+          }`}
+        >
+          {toastMsg.type === "success" ? (
+            <CheckCircle2 className="w-5 h-5 shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 shrink-0" />
+          )}
+          <span>{toastMsg.text}</span>
+        </div>
+      )}
+
+      {/* CONFIRMATION MODAL */}
+      {confirmCutoffModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-outline-variant/20 space-y-4 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center gap-3">
+              <div
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold shrink-0 ${
+                  targetLockState ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
+                }`}
+              >
+                {targetLockState ? <Lock className="w-6 h-6" /> : <Unlock className="w-6 h-6" />}
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-on-surface">
+                  {targetLockState ? "Xác nhận Khóa sổ nhận đơn?" : "Xác nhận Mở lại nhận đơn?"}
+                </h3>
+                <p className="text-xs text-on-surface-variant mt-0.5">Ngày phục vụ: <strong>{selectedDate}</strong></p>
+              </div>
+            </div>
+
+            <p className="text-xs text-on-surface-variant bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/20 leading-relaxed">
+              {targetLockState
+                ? "Sau khi khóa sổ, khách hàng sẽ không thể đặt món mới hoặc hủy đơn cho ngày này. Nhà bếp có thể an tâm tổng hợp số lượng để nấu."
+                : "Sau khi mở lại, khách hàng sẽ có thể tiếp tục thêm món vào giỏ và đặt đơn cơm cho ngày này."}
+            </p>
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmCutoffModal(false)}
+                className="px-4 py-2.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                onClick={handleExecuteToggle}
+                className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-md transition-all cursor-pointer ${
+                  targetLockState
+                    ? "bg-amber-600 hover:bg-amber-700 shadow-amber-600/20"
+                    : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
+                }`}
+              >
+                {targetLockState ? "Xác nhận Khóa sổ ngay" : "Xác nhận Mở lại nhận đơn"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       
       {/* HEADER SECTION */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm">
@@ -88,23 +172,77 @@ export default function AdminOrderDispatcherPage() {
           </div>
         </div>
         
-        {/* Controls: Date Picker & Refresh */}
+        {/* Controls: Date Picker, Cutoff Toggle & Refresh */}
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-          <div className="flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-xl border border-outline-variant/30 text-xs font-semibold">
-            <Calendar className="w-4 h-4 text-primary" />
-            <span className="text-outline">Ngày phục vụ:</span>
-            <input 
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-transparent text-on-surface font-bold focus:outline-none cursor-pointer"
-            />
+          {/* Cutoff Status Badge & Quick Action */}
+          <div className="flex items-center gap-2 bg-surface-container-low p-1.5 rounded-xl border border-outline-variant/30">
+            {isLoadingCutoff ? (
+              <div className="px-3 py-1.5 flex items-center gap-2 text-xs text-outline font-semibold">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Kiểm tra trạng thái...</span>
+              </div>
+            ) : isLocked ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-800 border border-amber-500/20 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <Lock className="w-3.5 h-3.5 text-amber-700" />
+                  <span>Đã khóa sổ</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRequestToggle(false)}
+                  disabled={isTogglingCutoff}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30 text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                  title="Mở lại cho phép khách tiếp tục đặt cơm"
+                >
+                  {isTogglingCutoff ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
+                  ) : (
+                    <Unlock className="w-3.5 h-3.5 text-emerald-700" />
+                  )}
+                  <span>Mở lại nhận đơn</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-800 border border-emerald-500/20 text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>Đang nhận đơn</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRequestToggle(true)}
+                  disabled={isTogglingCutoff}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-all shadow-xs shadow-amber-700/20 active:scale-95 cursor-pointer disabled:opacity-50"
+                  title="Khóa sổ ngay để chốt số lượng cho nhà bếp"
+                >
+                  {isTogglingCutoff ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                  ) : (
+                    <Lock className="w-3.5 h-3.5 text-white" />
+                  )}
+                  <span>Khóa sổ ngay</span>
+                </button>
+              </>
+            )}
           </div>
 
+          <DatePicker
+            value={selectedDate}
+            onChange={(dateStr) => setSelectedDate(dateStr)}
+            label="Ngày phục vụ:"
+            showQuickNav={true}
+            showPresets={true}
+          />
+
           <button
-            onClick={() => loadDailySummary(selectedDate)}
+            onClick={() => {
+              loadDailySummary(selectedDate);
+              fetchCutoffStatus(selectedDate);
+            }}
             disabled={isLoading}
-            className="p-2.5 bg-surface-container-high hover:bg-surface-container-highest rounded-xl text-on-surface-variant hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+            className="p-2.5 bg-surface-container-high hover:bg-surface-container-highest rounded-xl text-on-surface-variant hover:text-primary transition-colors cursor-pointer disabled:opacity-50 h-[46px] w-[46px] flex items-center justify-center border border-outline-variant/30"
             title="Làm mới dữ liệu"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
@@ -120,11 +258,15 @@ export default function AdminOrderDispatcherPage() {
           <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
             <ChefHat className="w-6 h-6" />
           </div>
-          <div>
+          <div className="flex-1">
             <span className="text-[10px] font-bold text-outline uppercase tracking-wider">Tổng Suất Cơm Cần Nấu</span>
-            <h3 className="text-2xl font-black text-on-surface mt-0.5">
-              {isLoading ? "..." : `${summaryData?.totalPortions || 0} suất`}
-            </h3>
+            {isLoading ? (
+              <div className="h-7 w-28 bg-surface-container-high rounded-lg animate-pulse mt-1" />
+            ) : (
+              <h3 className="text-2xl font-black text-on-surface mt-0.5">
+                {summaryData?.totalPortions || 0} suất
+              </h3>
+            )}
           </div>
         </div>
 
@@ -133,11 +275,15 @@ export default function AdminOrderDispatcherPage() {
           <div className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 flex items-center justify-center shrink-0">
             <ShoppingBag className="w-6 h-6" />
           </div>
-          <div>
+          <div className="flex-1">
             <span className="text-[10px] font-bold text-outline uppercase tracking-wider">Tổng Số Đơn Hàng</span>
-            <h3 className="text-2xl font-black text-on-surface mt-0.5">
-              {isLoading ? "..." : `${summaryData?.totalOrders || 0} đơn`}
-            </h3>
+            {isLoading ? (
+              <div className="h-7 w-24 bg-surface-container-high rounded-lg animate-pulse mt-1" />
+            ) : (
+              <h3 className="text-2xl font-black text-on-surface mt-0.5">
+                {summaryData?.totalOrders || 0} đơn
+              </h3>
+            )}
           </div>
         </div>
 
@@ -146,11 +292,15 @@ export default function AdminOrderDispatcherPage() {
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
             <DollarSign className="w-6 h-6" />
           </div>
-          <div>
+          <div className="flex-1">
             <span className="text-[10px] font-bold text-outline uppercase tracking-wider">Tổng Doanh Thu Ngày</span>
-            <h3 className="text-2xl font-black text-primary mt-0.5">
-              {isLoading ? "..." : `${formatPrice(summaryData?.totalRevenue || 0)}đ`}
-            </h3>
+            {isLoading ? (
+              <div className="h-7 w-32 bg-surface-container-high rounded-lg animate-pulse mt-1" />
+            ) : (
+              <h3 className="text-2xl font-black text-primary mt-0.5">
+                {formatPrice(summaryData?.totalRevenue || 0)}đ
+              </h3>
+            )}
           </div>
         </div>
 
@@ -229,9 +379,23 @@ export default function AdminOrderDispatcherPage() {
             </div>
 
             {isLoading ? (
-              <div className="p-16 text-center text-outline flex items-center justify-center gap-2">
-                <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                <span>Đang tổng hợp dữ liệu nhà bếp...</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div 
+                    key={i} 
+                    className="p-4 rounded-xl border border-outline-variant/20 bg-surface-container-low/30 animate-pulse flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-14 h-14 rounded-xl bg-surface-container-high shrink-0" />
+                      <div className="space-y-2 flex-1">
+                        <div className="h-3 w-16 bg-surface-container-high rounded" />
+                        <div className="h-4 w-28 bg-surface-container-high rounded" />
+                        <div className="h-3 w-20 bg-surface-container-high rounded" />
+                      </div>
+                    </div>
+                    <div className="w-20 h-12 bg-surface-container-high rounded-xl shrink-0" />
+                  </div>
+                ))}
               </div>
             ) : filteredDishes.length === 0 ? (
               <div className="p-16 text-center text-on-surface-variant flex flex-col items-center justify-center gap-2">
@@ -285,9 +449,19 @@ export default function AdminOrderDispatcherPage() {
       {activeTab === "packing" && (
         <div className="space-y-5">
           {isLoading ? (
-            <div className="p-16 text-center text-outline flex items-center justify-center gap-2 bg-white rounded-2xl border border-outline-variant/20">
-              <Loader2 className="w-5 h-5 animate-spin text-primary" />
-              <span>Đang phân nhóm dữ liệu đóng gói...</span>
+            <div className="space-y-4 animate-pulse">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="bg-white border border-outline-variant/20 rounded-2xl overflow-hidden shadow-sm p-5 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <div className="space-y-2">
+                      <div className="h-5 w-44 bg-surface-container-high rounded" />
+                      <div className="h-3.5 w-64 bg-surface-container-high rounded" />
+                    </div>
+                    <div className="h-8 w-24 bg-surface-container-high rounded-xl" />
+                  </div>
+                  <div className="h-28 bg-surface-container-low rounded-xl" />
+                </div>
+              ))}
             </div>
           ) : filteredCompanies.length === 0 ? (
             <div className="p-16 text-center text-on-surface-variant flex flex-col items-center justify-center gap-2 bg-white rounded-2xl border border-outline-variant/20">

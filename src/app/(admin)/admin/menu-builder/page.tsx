@@ -18,6 +18,8 @@ import {
   RefreshCw,
   FolderPlus,
   ChefHat,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import {
   DishItemDTO,
@@ -31,6 +33,7 @@ import {
 } from '@/app/actions/menu';
 import { DishFormModal } from '@/components/admin/DishFormModal';
 import { DeleteDishModal } from '@/components/admin/DeleteDishModal';
+import { SidebarDishSkeleton } from '@/components/skeletons/CustomerSkeletons';
 import { KitchenForecastModal } from '@/components/admin/KitchenForecastModal';
 import { getKitchenForecastAction } from '@/app/actions/ai';
 import { KitchenForecastResult } from '@/lib/gemini';
@@ -42,6 +45,8 @@ const formatPrice = (price: number) => {
 const formatPriceShort = (price: number) => {
   return Math.round(price / 1000) + 'k';
 };
+
+import { useAdminStore } from '@/stores/useAdminStore';
 
 // Tạo danh sách 7 ngày làm việc liên tiếp tính từ hôm nay
 const getDatesList = () => {
@@ -65,12 +70,28 @@ const getDatesList = () => {
 
 export default function AdminMenuBuilderPage() {
   const dates = useMemo(() => getDatesList(), []);
-  const [selectedDate, setSelectedDate] = useState<string>(dates[0]?.key || '');
 
-  // Dữ liệu từ database
-  const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([]);
-  const [libraryDishes, setLibraryDishes] = useState<DishItemDTO[]>([]);
-  const [menuDishes, setMenuDishes] = useState<DishItemDTO[]>([]);
+  // Admin Zustand Store
+  const {
+    selectedDate,
+    setSelectedDate,
+    categories,
+    libraryDishes,
+    dailyMenuDishes: menuDishes,
+    cutoffStatus,
+    isLoadingCutoff,
+    isTogglingCutoff,
+    fetchCutoffStatus,
+    toggleCutoff,
+    fetchCategories,
+    fetchLibraryDishes,
+    fetchDailyMenu,
+    publishMenu,
+    addDishLocal,
+    updateDishLocal,
+    removeDishLocal,
+    setDailyMenuDishesLocal: setMenuDishes,
+  } = useAdminStore();
 
   // Loading states
   const [loadingInitial, setLoadingInitial] = useState(true);
@@ -102,40 +123,16 @@ export default function AdminMenuBuilderPage() {
     }, 4000);
   };
 
-  // 1. Tải danh mục và thư viện món ăn khi mở trang
-  const fetchLibraryData = async () => {
-    try {
-      const [catList, dishList] = await Promise.all([
-        getCategoriesAction(),
-        getDishesAction(),
-      ]);
-      setCategories(catList);
-      setLibraryDishes(dishList);
-    } catch (error) {
-      console.error('Error fetching library data:', error);
-    }
-  };
-
-  // 2. Tải thực đơn ngày khi đổi selectedDate
-  const fetchDateMenu = async (date: string) => {
-    if (!date) return;
-    setLoadingDailyMenu(true);
-    try {
-      const dailyItems = await getDailyMenuAction(date);
-      setMenuDishes(dailyItems.map((item) => item.dish));
-    } catch (error) {
-      console.error('Error fetching daily menu:', error);
-    } finally {
-      setLoadingDailyMenu(false);
-    }
-  };
-
   useEffect(() => {
     async function init() {
       setLoadingInitial(true);
-      await fetchLibraryData();
+      await Promise.all([
+        fetchCategories(),
+        fetchLibraryDishes(),
+        selectedDate ? fetchCutoffStatus(selectedDate) : Promise.resolve(null),
+      ]);
       if (selectedDate) {
-        await fetchDateMenu(selectedDate);
+        await fetchDailyMenu(selectedDate);
       }
       setLoadingInitial(false);
     }
@@ -144,9 +141,19 @@ export default function AdminMenuBuilderPage() {
 
   useEffect(() => {
     if (selectedDate && !loadingInitial) {
-      fetchDateMenu(selectedDate);
+      fetchDailyMenu(selectedDate);
+      fetchCutoffStatus(selectedDate);
     }
-  }, [selectedDate]);
+  }, [selectedDate, loadingInitial, fetchDailyMenu, fetchCutoffStatus]);
+
+  const handleToggleCutoff = async (lock: boolean) => {
+    const res = await toggleCutoff(selectedDate, lock);
+    if (res.success) {
+      showToast(res.message || (lock ? 'Đã khóa sổ nhận đơn thành công!' : 'Đã mở lại nhận đơn thành công!'));
+    } else {
+      showToast(res.error || 'Có lỗi khi cập nhật trạng thái khóa sổ.');
+    }
+  };
 
   // AI Gợi ý thực đơn
   const handleAiSuggest = () => {
@@ -218,9 +225,9 @@ export default function AdminMenuBuilderPage() {
     setPublishing(true);
     try {
       const dishIds = menuDishes.map((d) => d.id);
-      const res = await publishDailyMenuAction(selectedDate, dishIds);
+      const res = await publishMenu(selectedDate, dishIds);
       if (res.success) {
-        showToast(res.message || 'Đã xuất bản thực đơn thành công lên ứng dụng người dùng!');
+        showToast('Đã xuất bản thực đơn thành công lên ứng dụng người dùng!');
       } else {
         showToast(res.error || 'Có lỗi xảy ra khi xuất bản.');
       }
@@ -233,18 +240,12 @@ export default function AdminMenuBuilderPage() {
 
   // Xử lý sau khi Thêm / Sửa món thành công
   const handleDishFormSuccess = (savedDish: DishItemDTO) => {
-    setLibraryDishes((prev) => {
-      const exists = prev.some((d) => d.id === savedDish.id);
-      if (exists) {
-        return prev.map((d) => (d.id === savedDish.id ? savedDish : d));
-      }
-      return [savedDish, ...prev];
-    });
-
-    // Cập nhật cả trong menuDishes nếu đang hiển thị
-    setMenuDishes((prev) =>
-      prev.map((d) => (d.id === savedDish.id ? savedDish : d))
-    );
+    const exists = libraryDishes.some((d) => d.id === savedDish.id);
+    if (exists) {
+      updateDishLocal(savedDish);
+    } else {
+      addDishLocal(savedDish);
+    }
 
     showToast(
       editingDish
@@ -259,8 +260,7 @@ export default function AdminMenuBuilderPage() {
     try {
       const res = await deleteDishAction(dishId);
       if (res.success) {
-        setLibraryDishes((prev) => prev.filter((d) => d.id !== dishId));
-        setMenuDishes((prev) => prev.filter((d) => d.id !== dishId));
+        removeDishLocal(dishId);
         setDeleteModalOpen(false);
         setDeletingDish(null);
         showToast(res.message || 'Đã xóa món ăn thành công.');
@@ -400,7 +400,7 @@ export default function AdminMenuBuilderPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT / CENTER CANVAS: ACTIVE DAY'S MENU (Span 8) */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="flex justify-between items-center bg-surface-container-low/50 p-4 rounded-2xl border border-outline-variant/15">
+          <div className="flex flex-wrap justify-between items-center gap-3 bg-surface-container-low/50 p-4 rounded-2xl border border-outline-variant/15">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-primary" />
               <span className="text-xs font-bold text-on-surface">
@@ -408,14 +408,57 @@ export default function AdminMenuBuilderPage() {
                 <span className="text-primary font-black">{menuDishes.length} món</span>
               </span>
             </div>
-            {menuDishes.length > 0 && (
-              <button
-                onClick={() => setMenuDishes([])}
-                className="text-[10px] font-bold text-error-custom hover:underline cursor-pointer"
-              >
-                Xóa tất cả món ngày này
-              </button>
-            )}
+
+            <div className="flex items-center gap-2">
+              {/* Cutoff Status Indicator & Button */}
+              {isLoadingCutoff ? (
+                <div className="flex items-center gap-1.5 text-[11px] text-outline font-semibold px-2 py-1">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Đang kiểm tra...</span>
+                </div>
+              ) : cutoffStatus?.isLocked ? (
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-800 border border-amber-500/20 text-[11px] font-bold">
+                    <Lock className="w-3 h-3 text-amber-700" />
+                    <span>Đã khóa sổ</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCutoff(false)}
+                    disabled={isTogglingCutoff}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30 text-[11px] font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isTogglingCutoff ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unlock className="w-3 h-3" />}
+                    <span>Mở lại</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-800 border border-emerald-500/20 text-[11px] font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>Đang mở</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCutoff(true)}
+                    disabled={isTogglingCutoff}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-[11px] font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isTogglingCutoff ? <Loader2 className="w-3 h-3 animate-spin" /> : <Lock className="w-3 h-3" />}
+                    <span>Khóa sổ</span>
+                  </button>
+                </div>
+              )}
+
+              {menuDishes.length > 0 && (
+                <button
+                  onClick={() => setMenuDishes([])}
+                  className="text-[10px] font-bold text-error-custom hover:underline ml-2 cursor-pointer"
+                >
+                  Xóa tất cả
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -522,41 +565,60 @@ export default function AdminMenuBuilderPage() {
                 </div>
               ))
             ) : (
-              <div className="col-span-full bg-white border border-dashed border-outline-variant/40 rounded-3xl py-20 text-center flex flex-col items-center justify-center gap-3">
-                <AlertCircle className="w-10 h-10 text-outline/40" />
-                <p className="text-xs text-outline font-bold">
-                  Thực đơn {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel}) chưa có món nào.
+              <div className="col-span-full bg-white border border-dashed border-outline-variant/40 rounded-3xl py-16 px-6 text-center flex flex-col items-center justify-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-surface-container-low text-outline/60 flex items-center justify-center">
+                  <AlertCircle className="w-6 h-6" />
+                </div>
+                <p className="text-sm text-on-surface font-bold">
+                  Thực đơn {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel}) đang rỗng
                 </p>
-                <p className="text-[11px] text-outline/80">
-                  Hãy bấm &quot;AI gợi ý món&quot; hoặc chọn các món từ Thư viện bên phải để thêm vào ngày.
+                <p className="text-xs text-on-surface-variant max-w-sm leading-relaxed">
+                  Chưa có món ăn nào trong thực đơn ngày này. Bạn có thể bấm &quot;+&quot; từ Thư viện bên phải hoặc bấm AI gợi ý nhanh.
                 </p>
+                <div className="flex items-center gap-3 mt-2">
+                  <button
+                    type="button"
+                    onClick={handleAiSuggest}
+                    disabled={aiOptimizing || libraryDishes.length === 0}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-secondary-container text-on-secondary-container font-bold text-xs rounded-xl hover:brightness-105 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                  >
+                    <Sparkles className="w-4 h-4 text-orange-800" />
+                    AI gợi ý 4 món nhanh
+                  </button>
+                </div>
               </div>
             )}
           </div>
 
-          {/* PUBLISH TO SYSTEM BUTTON */}
-          {menuDishes.length > 0 && (
-            <div className="pt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={handlePublishMenu}
-                disabled={publishing}
-                className="bg-primary text-white px-8 py-3.5 rounded-2xl text-xs font-black shadow-lg shadow-primary/20 hover:brightness-105 active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {publishing ? (
-                  <>
-                    <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                    Đang xuất bản...
-                  </>
-                ) : (
-                  <>
-                    <FileCheck className="w-4.5 h-4.5" />
-                    Lên menu & Xuất bản ({selectedDateObj?.dayLabel} {selectedDateObj?.dateLabel})
-                  </>
-                )}
-              </button>
+          {/* PUBLISH TO SYSTEM BUTTON & STATUS TOOLBAR */}
+          <div className="pt-2 flex flex-col sm:flex-row justify-between items-center gap-3 bg-white p-4 rounded-2xl border border-outline-variant/20 shadow-sm">
+            <div className="text-xs text-on-surface-variant font-medium flex items-center gap-2">
+              <span className={`w-2.5 h-2.5 rounded-full ${menuDishes.length > 0 ? 'bg-primary' : 'bg-outline/40'}`} />
+              <span>
+                Trạng thái: <strong className="text-on-surface font-bold">{menuDishes.length} món</strong> cho {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel})
+              </span>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={handlePublishMenu}
+              disabled={publishing}
+              className="w-full sm:w-auto bg-primary text-white px-6 py-2.5 rounded-xl text-xs font-black shadow-md shadow-primary/20 hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {publishing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Đang xuất bản...
+                </>
+              ) : (
+                <>
+                  <FileCheck className="w-4 h-4" />
+                  {menuDishes.length > 0
+                    ? `Lên menu & Xuất bản (${menuDishes.length} món)`
+                    : `Lưu thực đơn rỗng (0 món)`}
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* RIGHT SIDE PANEL: SMART OPTIMIZER & DISH LIBRARY (Span 4) */}
@@ -691,7 +753,11 @@ export default function AdminMenuBuilderPage() {
 
             {/* Library list scrollable area */}
             <div className="flex-1 overflow-y-auto hide-scrollbar max-h-[360px] space-y-2.5 pr-1">
-              {filteredLibrary.length > 0 ? (
+              {loadingInitial ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <SidebarDishSkeleton key={i} />
+                ))
+              ) : filteredLibrary.length > 0 ? (
                 filteredLibrary.map((dish) => (
                   <div
                     key={dish.id}
