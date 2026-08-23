@@ -1,174 +1,135 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Minus, Flame, Eye, Sparkles, Check } from "lucide-react";
+import React from "react";
+import { Plus, Minus, Flame, Leaf } from "lucide-react";
 import { CustomerDishItem } from "@/app/(customer)/customer/page";
 
 interface CustomerDishCardProps {
   dish: CustomerDishItem;
-  cartQuantity: number;
+  quantityInCart: number;
+  isLocked: boolean;
   onAddToCart: (dish: CustomerDishItem, e: React.MouseEvent) => void;
   onUpdateQuantity: (dishId: string, delta: number) => void;
-  onOpenDetail: (dish: CustomerDishItem) => void;
-  isLocked?: boolean;
+  onQuickView?: (dish: CustomerDishItem) => void;
 }
 
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
-export function CustomerDishCard({
+export const CustomerDishCard: React.FC<CustomerDishCardProps> = ({
   dish,
-  cartQuantity,
+  quantityInCart,
+  isLocked,
   onAddToCart,
   onUpdateQuantity,
-  onOpenDetail,
-  isLocked = false
-}: CustomerDishCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
-
-  // Calculate mock original price for discount badge effect if applicable
-  const hasDiscount = dish.tags?.includes("discount") || dish.tags?.includes("sale") || dish.price >= 55000;
-  const originalPrice = hasDiscount ? Math.round(dish.price * 1.25) : dish.price;
-  const discountPercent = hasDiscount ? Math.round(((originalPrice - dish.price) / originalPrice) * 100) : 0;
-
+  onQuickView,
+}) => {
   return (
-    <div 
-      className="group relative flex flex-col bg-white rounded-2xl border border-stone-200/80 hover:border-[#B5292F]/40 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* 1. DISH IMAGE CONTAINER */}
+    <div className="group flex flex-col bg-surface rounded-2xl border border-outline-variant/30 overflow-hidden shadow-xs hover:shadow-md hover:border-primary/40 transition-all duration-300">
+      
+      {/* Image & Badges Container */}
       <div 
-        className="relative w-full pt-[75%] bg-stone-100 overflow-hidden cursor-pointer"
-        onClick={() => onOpenDetail(dish)}
+        className="relative w-full h-44 sm:h-48 bg-surface-container-high overflow-hidden cursor-pointer"
+        onClick={() => onQuickView && onQuickView(dish)}
       >
-        <img
-          src={dish.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80"}
-          alt={dish.name}
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
-          loading="lazy"
-        />
-
-        {/* Gradient Overlay on Hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-3">
-          <span className="text-[11px] text-white font-medium flex items-center gap-1 bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-            <Eye className="w-3 h-3" /> Xem chi tiết
-          </span>
-        </div>
-
-        {/* BADGES */}
-        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
-          {hasDiscount && discountPercent > 0 && (
-            <span className="px-2 py-0.5 rounded-md bg-[#B5292F] text-white text-[10px] font-black uppercase tracking-wider shadow-md">
-              -{discountPercent}%
-            </span>
-          )}
-          {dish.tags?.includes("bestseller") && (
-            <span className="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-extrabold uppercase shadow-sm">
-              Bán chạy
-            </span>
-          )}
-          {dish.tags?.includes("healthy") && (
-            <span className="px-2 py-0.5 rounded-md bg-[#629050] text-white text-[10px] font-extrabold uppercase shadow-sm">
-              Healthy
-            </span>
-          )}
-        </div>
-
-        {/* Calories Pill */}
-        {dish.calories > 0 && (
-          <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-sm text-stone-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
-            <Flame className="w-3 h-3 text-amber-500" />
-            <span>{dish.calories} kcal</span>
+        {dish.imageUrl ? (
+          <img
+            src={dish.imageUrl}
+            alt={dish.name}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center text-on-surface-variant/40 gap-2">
+            <span className="text-3xl">🍱</span>
+            <span className="text-xs">Tiệm Ăn Smart</span>
           </div>
+        )}
+
+        {/* Nutritional & Tag Badges */}
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+          {dish.calories > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-slate-900/80 text-white backdrop-blur-xs">
+              <Flame className="w-3 h-3 text-amber-400" />
+              {dish.calories} kcal
+            </span>
+          )}
+          {dish.tags?.some((t) => t.toLowerCase().includes("chay")) && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600/90 text-white backdrop-blur-xs">
+              <Leaf className="w-3 h-3" />
+              Chay
+            </span>
+          )}
+        </div>
+
+        {/* Category Pill */}
+        {dish.categoryName && (
+          <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-surface/90 text-on-surface backdrop-blur-xs border border-outline-variant/30">
+            {dish.categoryName}
+          </span>
         )}
       </div>
 
-      {/* 2. DISH INFO */}
-      <div className="flex-1 p-3.5 sm:p-4 flex flex-col justify-between">
-        <div>
-          {/* Category Tag */}
-          <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block mb-1">
-            {dish.categoryName || "Món ngon Tiệm Ăn"}
-          </span>
-
-          {/* Dish Name */}
+      {/* Card Content */}
+      <div className="flex-1 p-4 flex flex-col justify-between gap-3">
+        <div className="space-y-1">
           <h3 
-            onClick={() => onOpenDetail(dish)}
-            className="font-bold text-stone-900 text-sm sm:text-base leading-snug line-clamp-2 hover:text-[#B5292F] transition-colors cursor-pointer"
-            title={dish.name}
+            className="font-bold text-sm sm:text-base text-on-surface line-clamp-1 group-hover:text-primary transition-colors cursor-pointer"
+            onClick={() => onQuickView && onQuickView(dish)}
           >
             {dish.name}
           </h3>
-
-          {/* Description snippet */}
-          {dish.description && (
-            <p className="text-stone-500 text-xs line-clamp-2 mt-1 leading-relaxed">
-              {dish.description}
-            </p>
-          )}
+          <p className="text-xs text-on-surface-variant/80 line-clamp-2 leading-relaxed min-h-[32px]">
+            {dish.description || "Suất ăn chuẩn vị, nấu mới trong ngày từ nguyên liệu tươi sạch."}
+          </p>
         </div>
 
-        {/* 3. PRICE & QUICK ACTION */}
-        <div className="pt-3 mt-3 border-t border-stone-100 flex items-center justify-between gap-2">
-          {/* Price container */}
-          <div className="flex flex-col">
-            {hasDiscount && originalPrice > dish.price && (
-              <span className="text-[11px] text-stone-400 line-through font-medium">
-                {formatPrice(originalPrice)}đ
-              </span>
-            )}
-            <div className="flex items-baseline gap-0.5">
-              <span className="text-base sm:text-lg font-black text-[#B5292F]">
-                {formatPrice(dish.price)}
-              </span>
-              <span className="text-xs font-bold text-[#B5292F]">đ</span>
-            </div>
+        {/* Price & Action Row */}
+        <div className="flex items-center justify-between pt-2 border-t border-outline-variant/20">
+          <div>
+            <span className="text-xs text-on-surface-variant font-medium">Giá: </span>
+            <span className="text-base sm:text-lg font-black text-primary">
+              {formatPrice(dish.price)}đ
+            </span>
           </div>
 
-          {/* Action button */}
-          <div>
-            {isLocked ? (
-              <span className="text-[11px] font-semibold text-stone-400 px-2 py-1 bg-stone-100 rounded-lg">
-                Hết giờ
-              </span>
-            ) : cartQuantity > 0 ? (
-              <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
-                <button
-                  type="button"
-                  onClick={() => onUpdateQuantity(dish.id, -1)}
-                  className="w-6 h-6 rounded-lg bg-white hover:bg-red-50 hover:text-[#B5292F] text-stone-700 font-bold flex items-center justify-center transition-colors shadow-sm"
-                  title="Giảm số lượng"
-                >
-                  <Minus className="w-3 h-3" />
-                </button>
-                <span className="w-6 text-center text-xs font-black text-stone-900 tabular-nums">
-                  {cartQuantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onUpdateQuantity(dish.id, 1)}
-                  className="w-6 h-6 rounded-lg bg-[#B5292F] text-white hover:bg-[#9E2227] font-bold flex items-center justify-center transition-colors shadow-sm"
-                  title="Tăng số lượng"
-                >
-                  <Plus className="w-3 h-3" />
-                </button>
-              </div>
-            ) : (
+          {quantityInCart > 0 ? (
+            <div className="flex items-center gap-1.5 bg-primary/10 border border-primary/30 rounded-xl p-1">
               <button
                 type="button"
-                onClick={(e) => onAddToCart(dish, e)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-[#B5292F] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md hover:scale-105 active:scale-95 cursor-pointer"
+                onClick={() => onUpdateQuantity(dish.id, -1)}
+                className="w-7 h-7 rounded-lg bg-surface flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer shadow-xs"
+                title="Giảm"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <span className="w-6 text-center text-xs font-bold text-primary">
+                {quantityInCart}
+              </span>
+              <button
+                type="button"
+                onClick={() => onUpdateQuantity(dish.id, 1)}
+                disabled={isLocked}
+                className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center text-white hover:bg-primary-hover transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                title="Tăng"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Chọn món</span>
               </button>
-            )}
-          </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={isLocked}
+              onClick={(e) => onAddToCart(dish, e)}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-bold shadow-xs hover:bg-primary-hover hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Thêm</span>
+            </button>
+          )}
         </div>
-
       </div>
     </div>
   );
-}
+};
