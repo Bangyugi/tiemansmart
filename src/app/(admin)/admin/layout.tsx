@@ -28,11 +28,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminProfile, setAdminProfile] = useState<UserProfile | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
 
   useEffect(() => {
     async function loadAdmin() {
-      const profile = await getCurrentUserProfile();
-      if (profile) setAdminProfile(profile);
+      setIsLoadingProfile(true);
+      try {
+        const profile = await getCurrentUserProfile();
+        if (profile) setAdminProfile(profile);
+      } finally {
+        setIsLoadingProfile(false);
+      }
     }
     loadAdmin();
   }, []);
@@ -41,7 +47,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { name: "Tổng quan", href: "/admin", icon: LayoutDashboard },
     { name: "Thực đơn AI", href: "/admin/menu-builder", icon: UtensilsCrossed },
     { name: "Điều phối đơn", href: "/admin/order-dispatcher", icon: Receipt },
-    { name: "Báo cáo Tài chính", href: "/admin/financial-reporting", icon: BarChart3 },
+    { name: "Tài chính & Thu nợ", href: "/admin/financial-reporting", icon: BarChart3 },
   ];
 
   return (
@@ -103,19 +109,29 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             </div>
 
             <div className="border-t border-outline-variant/30 pt-6 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30">
-                  <img 
-                    alt="Admin Avatar" 
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"
-                    className="w-full h-full object-cover"
-                  />
+              {isLoadingProfile ? (
+                <div className="flex items-center gap-3 animate-pulse">
+                  <div className="w-10 h-10 rounded-full bg-surface-container-high shrink-0" />
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <div className="h-3.5 w-24 bg-surface-container-high rounded" />
+                    <div className="h-2.5 w-32 bg-surface-container-high rounded" />
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-bold text-on-surface">Admin User</p>
-                  <p className="text-[10px] text-outline font-medium">Hệ thống Tiệm Ăn Smart</p>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
+                    <img 
+                      alt="Admin Avatar" 
+                      src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-on-surface">{adminProfile?.fullName || "Admin"}</p>
+                    <p className="text-[10px] text-outline font-medium">{adminProfile?.email || "Quản trị viên"}</p>
+                  </div>
                 </div>
-              </div>
+              )}
               <button 
                 type="button"
                 onClick={async () => {
@@ -166,23 +182,33 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         </div>
 
         <div className="mt-auto pt-4 border-t border-outline-variant/30 mb-4 space-y-4">
-          <div className="flex items-center gap-3 px-2">
-            <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
-              <img 
-                alt="Admin Avatar" 
-                src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
-                className="w-full h-full object-cover"
-              />
+          {isLoadingProfile ? (
+            <div className="flex items-center gap-3 px-2 animate-pulse">
+              <div className="w-10 h-10 rounded-full bg-surface-container-high shrink-0" />
+              <div className="space-y-1.5 flex-1 min-w-0">
+                <div className="h-3.5 w-24 bg-surface-container-high rounded" />
+                <div className="h-2.5 w-32 bg-surface-container-high rounded" />
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-on-surface truncate leading-tight">
-                {adminProfile ? adminProfile.fullName : "Admin User"}
-              </p>
-              <p className="text-[10px] text-outline font-medium truncate">
-                {adminProfile ? adminProfile.email : "Quản trị viên"}
-              </p>
+          ) : (
+            <div className="flex items-center gap-3 px-2">
+              <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
+                <img 
+                  alt="Admin Avatar" 
+                  src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-on-surface truncate leading-tight">
+                  {adminProfile?.fullName || "Admin"}
+                </p>
+                <p className="text-[10px] text-outline font-medium truncate">
+                  {adminProfile?.email || "Quản trị viên"}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
           
           <button 
             type="button"

@@ -390,12 +390,17 @@ export default function AdminDashboardPage() {
             </thead>
             <tbody className="text-xs text-on-surface">
               {isLoading ? (
-                <tr>
-                  <td colSpan={7} className="p-8 text-center text-outline">
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto text-primary mb-2" />
-                    Đang tải danh sách đơn hàng...
-                  </td>
-                </tr>
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i} className="border-b border-outline-variant/15 animate-pulse">
+                    <td className="p-4"><div className="h-4 w-16 bg-surface-container-high rounded" /></td>
+                    <td className="p-4"><div className="h-4 w-28 bg-surface-container-high rounded" /></td>
+                    <td className="p-4"><div className="h-4 w-32 bg-surface-container-high rounded" /></td>
+                    <td className="p-4"><div className="h-4 w-40 bg-surface-container-high rounded" /></td>
+                    <td className="p-4"><div className="h-4 w-20 bg-surface-container-high rounded ml-auto" /></td>
+                    <td className="p-4"><div className="h-5 w-20 bg-surface-container-high rounded-full mx-auto" /></td>
+                    <td className="p-4"><div className="h-4 w-12 bg-surface-container-high rounded ml-auto" /></td>
+                  </tr>
+                ))
               ) : (metrics?.recentOrders.length || 0) === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-outline">
