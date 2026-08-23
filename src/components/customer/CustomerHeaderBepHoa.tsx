@@ -1,25 +1,27 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
-import { UserProfile } from "@/app/actions/auth";
+import { useState, useRef, useEffect } from "react";
 import { 
   ShoppingBag, 
   MapPin, 
-  PhoneCall, 
+  Phone, 
   User, 
-  ChevronDown, 
-  ClipboardList, 
-  Wallet, 
-  Calendar, 
   LogOut, 
-  UtensilsCrossed
+  Receipt, 
+  Wallet, 
+  CalendarDays, 
+  ChevronDown, 
+  UtensilsCrossed,
+  Sparkles,
+  ShieldCheck
 } from "lucide-react";
+import { UserProfile } from "@/app/actions/auth";
 
 interface CustomerHeaderBepHoaProps {
   userProfile: UserProfile | null;
   cartCount: number;
   cartTotal: number;
-  bounceCart: boolean;
+  bounceCart?: boolean;
   onOpenCart: () => void;
   onOpenOrders: () => void;
   onOpenWallet: () => void;
@@ -32,16 +34,21 @@ interface CustomerHeaderBepHoaProps {
 
 const LOCATIONS = [
   "Trụ sở Hà Nội (Cầu Giấy)",
-  "Chi nhánh Keangnam Landmark 72",
-  "Chi nhánh FPT Tower Cầu Giấy",
-  "Chi nhánh Viettel Post Lạc Long Quân"
+  "Chi nhánh Keangnam Landmark",
+  "Chi nhánh FPT Tower Duy Tân",
+  "Chi nhánh Lotte Center Liễu Giai",
+  "Chi nhánh Viettel Post Tower"
 ];
 
-export const CustomerHeaderBepHoa: React.FC<CustomerHeaderBepHoaProps> = ({
+const formatPrice = (price: number) => {
+  return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+};
+
+export function CustomerHeaderBepHoa({
   userProfile,
   cartCount,
   cartTotal,
-  bounceCart,
+  bounceCart = false,
   onOpenCart,
   onOpenOrders,
   onOpenWallet,
@@ -49,202 +56,261 @@ export const CustomerHeaderBepHoa: React.FC<CustomerHeaderBepHoaProps> = ({
   onSignOut,
   selectedLocation,
   onSelectLocation,
-}) => {
+}: CustomerHeaderBepHoaProps) {
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const locRef = useRef<HTMLDivElement>(null);
-  const userRef = useRef<HTMLDivElement>(null);
+  const locationRef = useRef<HTMLDivElement>(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
+  // Close dropdowns on outside click
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (locRef.current && !locRef.current.contains(e.target as Node)) {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (locationRef.current && !locationRef.current.contains(event.target as Node)) {
         setShowLocationDropdown(false);
       }
-      if (userRef.current && !userRef.current.contains(e.target as Node)) {
-        setShowUserDropdown(false);
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setShowUserMenu(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const formatPrice = (price: number) => {
-    return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  };
-
   return (
-    <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 backdrop-blur-md border-b border-stone-200 shadow-xs">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/90 shadow-sm">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-6">
           
-          {/* 1. BRAND LOGO */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[#B5292F] to-[#8C1D22] flex items-center justify-center text-white shadow-md shadow-[#B5292F]/20">
-              <UtensilsCrossed className="w-5 h-5 sm:w-6 sm:h-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base sm:text-lg tracking-tight text-stone-900 font-serif">
-                  TIỆM ĂN SMART
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#B5292F] bg-[#B5292F]/10 px-1.5 py-0.5 rounded">
-                  BẾP HOA
-                </span>
-              </div>
-              <p className="text-[11px] text-stone-500 hidden sm:block">
-                Bếp Cơm Doanh Nghiệp Tiêu Chuẩn
-              </p>
-            </div>
-          </div>
-
-          {/* 2. LOCATION SELECTOR */}
-          <div className="relative hidden md:block" ref={locRef}>
-            <button
-              onClick={() => setShowLocationDropdown(!showLocationDropdown)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-stone-200/80 hover:border-[#B5292F]/40 text-stone-700 text-xs transition-all shadow-2xs cursor-pointer"
+          {/* LEFT: LOGO & LOCATION */}
+          <div className="flex items-center gap-3 sm:gap-6">
+            {/* BRAND LOGO */}
+            <a 
+              href="/customer" 
+              className="flex items-center gap-2.5 group transition-transform active:scale-95"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#B5292F]" />
-              <span className="font-semibold truncate max-w-[200px]">{selectedLocation}</span>
-              <ChevronDown className="w-3 h-3 text-stone-400" />
-            </button>
-
-            {showLocationDropdown && (
-              <div className="absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-stone-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                <div className="px-3 py-1.5 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
-                  Chọn địa điểm nhận cơm
-                </div>
-                {LOCATIONS.map((loc) => (
-                  <button
-                    key={loc}
-                    onClick={() => {
-                      onSelectLocation(loc);
-                      setShowLocationDropdown(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-stone-50 transition-colors ${
-                      selectedLocation === loc ? "text-[#B5292F] font-bold bg-[#FAF7F2]" : "text-stone-700"
-                    }`}
-                  >
-                    <span>{loc}</span>
-                    {selectedLocation === loc && <span className="text-[#B5292F]">✓</span>}
-                  </button>
-                ))}
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-[#B5292F] to-[#8E1B20] text-white flex items-center justify-center shadow-md shadow-[#B5292F]/20 group-hover:scale-105 transition-all">
+                <UtensilsCrossed className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-            )}
-          </div>
-
-          {/* 3. RIGHT CONTROLS: HOTLINE, CART, PROFILE */}
-          <div className="flex items-center gap-2 sm:gap-4">
-            
-            {/* Hotline Link */}
-            <a
-              href="tel:0888151618"
-              className="hidden lg:flex items-center gap-2 text-xs font-bold text-stone-700 hover:text-[#B5292F] transition-colors py-1.5 px-3 rounded-full hover:bg-stone-100/80"
-            >
-              <div className="w-7 h-7 rounded-full bg-[#B5292F]/10 flex items-center justify-center text-[#B5292F]">
-                <PhoneCall className="w-3.5 h-3.5" />
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-stone-400 uppercase font-medium leading-none">Hotline Bếp</p>
-                <p className="text-xs font-black text-stone-800 leading-tight">088.815.1618</p>
+              <div className="flex flex-col">
+                <span className="text-base sm:text-xl font-black tracking-tight text-stone-900 leading-none">
+                  TIỆM ĂN <span className="text-[#B5292F]">SMART</span>
+                </span>
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-stone-400 mt-1">
+                  Bếp Hoa Doanh Nghiệp
+                </span>
               </div>
             </a>
 
-            {/* Cart Widget Button */}
+            {/* LOCATION SELECTOR */}
+            <div className="relative hidden md:block" ref={locationRef}>
+              <button
+                type="button"
+                onClick={() => setShowLocationDropdown(!showLocationDropdown)}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100/80 hover:bg-stone-200/70 text-stone-700 text-xs font-semibold transition-colors border border-stone-200/60"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#B5292F]" />
+                <span className="max-w-[170px] truncate">{selectedLocation}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
+              </button>
+
+              {showLocationDropdown && (
+                <div className="absolute left-0 mt-1.5 w-64 bg-white rounded-2xl shadow-xl border border-stone-200/80 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="px-3 py-1 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
+                    Điểm giao văn phòng
+                  </div>
+                  {LOCATIONS.map((loc) => (
+                    <button
+                      key={loc}
+                      type="button"
+                      onClick={() => {
+                        onSelectLocation(loc);
+                        setShowLocationDropdown(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 text-xs font-medium transition-colors flex items-center justify-between ${
+                        selectedLocation === loc
+                          ? "bg-red-50 text-[#B5292F] font-bold"
+                          : "text-stone-700 hover:bg-stone-50"
+                      }`}
+                    >
+                      <span className="truncate">{loc}</span>
+                      {selectedLocation === loc && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#B5292F]" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT: HOTLINE, QUICK SHORTCUTS, CART & USER */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            
+            {/* HOTLINE (Desktop) */}
+            <a
+              href="tel:0888151618"
+              className="hidden xl:flex items-center gap-2 px-3 py-2 rounded-xl text-stone-600 hover:text-[#B5292F] hover:bg-red-50/60 text-xs font-bold transition-all border border-transparent hover:border-red-100"
+            >
+              <div className="w-7 h-7 rounded-lg bg-red-100/70 text-[#B5292F] flex items-center justify-center">
+                <Phone className="w-3.5 h-3.5" />
+              </div>
+              <div className="flex flex-col text-left">
+                <span className="text-[10px] text-stone-400 uppercase font-bold leading-none">Hotline CSKH</span>
+                <span className="text-xs font-black text-stone-900 mt-0.5">088.815.1618</span>
+              </div>
+            </a>
+
+            {/* QUICK BUTTONS */}
+            <div className="hidden sm:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onOpenPlans}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100/90 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
+                title="Lên thực đơn cả tuần"
+              >
+                <CalendarDays className="w-4 h-4 text-[#629050]" />
+                <span className="hidden md:inline">Kế hoạch tuần</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenOrders}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100/90 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
+                title="Theo dõi đơn cơm"
+              >
+                <Receipt className="w-4 h-4 text-amber-600" />
+                <span className="hidden md:inline">Đơn của tôi</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenWallet}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100/90 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
+                title="Hạn mức & Công nợ công ty"
+              >
+                <Wallet className="w-4 h-4 text-blue-600" />
+                <span className="hidden md:inline">Ví công nợ</span>
+              </button>
+            </div>
+
+            {/* CART BUTTON */}
             <button
+              type="button"
               onClick={onOpenCart}
-              className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-2xl bg-gradient-to-r from-[#B5292F] to-[#9E1B21] text-white shadow-md shadow-[#B5292F]/20 hover:brightness-105 active:scale-95 transition-all cursor-pointer ${
-                bounceCart ? "animate-bounce" : ""
+              className={`relative flex items-center gap-2.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-[#B5292F] hover:bg-[#9E2227] text-white font-bold transition-all shadow-md shadow-[#B5292F]/25 hover:shadow-lg cursor-pointer ${
+                bounceCart ? "scale-110 ring-4 ring-red-300 transition-all duration-300" : "hover:scale-[1.02]"
               }`}
             >
               <div className="relative">
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-amber-400 text-stone-950 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
+                  <span className="absolute -top-2 -right-2 bg-amber-400 text-stone-950 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-md animate-in zoom-in-75 duration-200">
                     {cartCount > 99 ? "99+" : cartCount}
                   </span>
                 )}
               </div>
-              <div className="text-left hidden sm:block">
-                <p className="text-[10px] text-red-200 font-medium leading-none">Giỏ hàng</p>
-                <p className="text-xs font-bold leading-tight">{formatPrice(cartTotal)}đ</p>
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-[10px] text-red-200 font-bold uppercase hidden sm:block">Giỏ hàng</span>
+                <span className="text-xs sm:text-sm font-black tracking-tight">
+                  {cartCount > 0 ? `${formatPrice(cartTotal)}đ` : "0đ"}
+                </span>
               </div>
             </button>
 
-            {/* User Profile Menu */}
-            <div className="relative" ref={userRef}>
+            {/* USER PROFILE DROPDOWN */}
+            <div className="relative" ref={userMenuRef}>
               <button
-                onClick={() => setShowUserDropdown(!showUserDropdown)}
-                className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-2xl bg-white border border-stone-200 hover:border-[#B5292F]/30 transition-all shadow-2xs cursor-pointer"
+                type="button"
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-2 rounded-2xl hover:bg-stone-100 text-stone-700 transition-colors border border-stone-200/80"
               >
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-stone-100 flex items-center justify-center text-stone-700 font-bold text-xs">
-                  {userProfile?.fullName ? userProfile.fullName.charAt(0).toUpperCase() : <User className="w-4 h-4" />}
+                <div className="w-8 h-8 rounded-xl bg-stone-900 text-white font-black text-xs flex items-center justify-center uppercase shadow-sm">
+                  {userProfile?.fullName ? userProfile.fullName.charAt(0) : "U"}
                 </div>
-                <div className="text-left hidden md:block max-w-[120px]">
-                  <p className="text-xs font-bold text-stone-800 truncate">{userProfile?.fullName || "Nhân viên"}</p>
-                  <p className="text-[10px] text-stone-500 truncate">{userProfile?.email || "Tiệm Ăn Smart"}</p>
+                <div className="hidden lg:flex flex-col text-left">
+                  <span className="text-xs font-bold text-stone-900 truncate max-w-[100px]">
+                    {userProfile?.fullName || "Khách hàng"}
+                  </span>
+                  <span className="text-[10px] text-stone-400 font-medium truncate max-w-[100px]">
+                    {userProfile?.companyName || "Tiệm Ăn Smart"}
+                  </span>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-stone-400 hidden sm:block" />
               </button>
 
-              {showUserDropdown && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-stone-100 py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="px-4 py-3 border-b border-stone-100">
-                    <p className="text-xs font-bold text-stone-900">{userProfile?.fullName || "Khách hàng"}</p>
-                    <p className="text-[11px] text-stone-500 truncate">{userProfile?.email}</p>
-                    <div className="mt-2 pt-2 border-t border-stone-100 flex items-center justify-between text-xs">
-                      <span className="text-stone-500">Dư nợ hiện tại:</span>
-                      <span className="font-bold text-[#B5292F]">{formatPrice(userProfile?.currentDebt || 0)}đ</span>
-                    </div>
+              {showUserMenu && (
+                <div className="absolute right-0 mt-2 w-64 bg-white rounded-3xl shadow-2xl border border-stone-200/90 py-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  {/* User info header */}
+                  <div className="px-4 py-2 border-b border-stone-100">
+                    <p className="text-xs font-extrabold text-stone-900 truncate">
+                      {userProfile?.fullName || "Khách hàng"}
+                    </p>
+                    <p className="text-[11px] text-stone-500 truncate mt-0.5">
+                      {userProfile?.email || "customer@tiemansmart.vn"}
+                    </p>
+                    {userProfile?.companyName && (
+                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[10px] font-bold">
+                        <ShieldCheck className="w-3 h-3 text-[#629050]" />
+                        {userProfile.companyName}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="py-1">
+                  {/* Menu Items */}
+                  <div className="py-2 space-y-0.5">
                     <button
+                      type="button"
                       onClick={() => {
-                        setShowUserDropdown(false);
+                        setShowUserMenu(false);
                         onOpenOrders();
                       }}
-                      className="w-full text-left px-4 py-2 text-xs text-stone-700 hover:bg-[#FAF7F2] hover:text-[#B5292F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors"
                     >
-                      <ClipboardList className="w-4 h-4 text-stone-400" />
+                      <Receipt className="w-4 h-4 text-amber-600" />
                       <span>Đơn cơm của tôi</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
-                        setShowUserDropdown(false);
+                        setShowUserMenu(false);
                         onOpenWallet();
                       }}
-                      className="w-full text-left px-4 py-2 text-xs text-stone-700 hover:bg-[#FAF7F2] hover:text-[#B5292F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors"
                     >
-                      <Wallet className="w-4 h-4 text-stone-400" />
-                      <span>Hạn mức & Ví nợ</span>
+                      <Wallet className="w-4 h-4 text-blue-600" />
+                      <span>Hạn mức & Công nợ</span>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
-                        setShowUserDropdown(false);
+                        setShowUserMenu(false);
                         onOpenPlans();
                       }}
-                      className="w-full text-left px-4 py-2 text-xs text-stone-700 hover:bg-[#FAF7F2] hover:text-[#B5292F] flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors"
                     >
-                      <Calendar className="w-4 h-4 text-stone-400" />
-                      <span>Đặt trước thực đơn tuần</span>
+                      <CalendarDays className="w-4 h-4 text-[#629050]" />
+                      <span>Kế hoạch đặt cơm tuần</span>
                     </button>
                   </div>
 
-                  <div className="pt-1 border-t border-stone-100">
+                  {/* Logout */}
+                  <div className="pt-2 border-t border-stone-100 px-2">
                     <button
+                      type="button"
                       onClick={async () => {
-                        setShowUserDropdown(false);
+                        setShowUserMenu(false);
                         await onSignOut();
                       }}
-                      className="w-full text-left px-4 py-2 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl flex items-center gap-2.5 transition-colors"
                     >
                       <LogOut className="w-4 h-4" />
-                      <span>Đăng xuất</span>
+                      <span>Đăng xuất tài khoản</span>
                     </button>
                   </div>
+
                 </div>
               )}
             </div>
@@ -255,4 +321,4 @@ export const CustomerHeaderBepHoa: React.FC<CustomerHeaderBepHoaProps> = ({
       </div>
     </header>
   );
-};
+}
