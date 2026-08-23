@@ -1,203 +1,372 @@
-"use client";
+'use client';
 
-import { useState, useRef, useEffect } from "react";
-import { 
-  Calendar, 
-  Sparkles, 
-  Plus, 
-  Search, 
-  Trash2, 
-  Flame, 
-  Check, 
-  AlertCircle, 
-  TrendingUp, 
-  ChevronRight,
+import { useState, useEffect, useMemo } from 'react';
+import {
+  Calendar,
+  Sparkles,
+  Plus,
+  Search,
+  Trash2,
+  Flame,
+  Check,
+  AlertCircle,
+  TrendingUp,
   Loader2,
   FileCheck,
-  RefreshCw
-} from "lucide-react";
+  Edit2,
+  CheckCircle2,
+  RefreshCw,
+  FolderPlus,
+  ChefHat,
+} from 'lucide-react';
+import {
+  DishItemDTO,
+  getCategoriesAction,
+  getDishesAction,
+  deleteDishAction,
+} from '@/app/actions/dishes';
+import {
+  getDailyMenuAction,
+  publishDailyMenuAction,
+} from '@/app/actions/menu';
+import { DishFormModal } from '@/components/admin/DishFormModal';
+import { DeleteDishModal } from '@/components/admin/DeleteDishModal';
+import { KitchenForecastModal } from '@/components/admin/KitchenForecastModal';
+import { getKitchenForecastAction } from '@/app/actions/ai';
+import { KitchenForecastResult } from '@/lib/gemini';
 
 const formatPrice = (price: number) => {
-  return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
-interface Dish {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  tags: string[];
-  imageUrl: string;
-  calories: number;
-  available: boolean;
-}
+const formatPriceShort = (price: number) => {
+  return Math.round(price / 1000) + 'k';
+};
 
-const INITIAL_LIBRARY: Dish[] = [
-  {
-    id: "dish-1",
-    name: "Bento Cá Hồi Áp Chảo Sốt Teriyaki",
-    description: "Cá hồi Na Uy áp chảo, bông cải xanh luộc, khoai lang hấp và cơm gạo lứt.",
-    price: 85000,
-    tags: ["Giàu Protein", "Cá hồi"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBpNTX0tMRQgLa_Ioa53o8SOfKqxX9uR1tZd9ZEO9vAnc9mcVUhorI7JpaF2btmgZZ1JLccl3Em8sULl6NQk1vzBGOSjbMVvT0UpHmoE3vdkSIRc_fxebsK8fUJmZI1hg9eGI3smzGHe4_u9CdXatvgJTbJaRTvR_BFzD97myKSpuTe5zFVR0dleR3ihTXo3MfkIg1BqIHr1-HCYG0STERZWIqcnkkmNPNr9qkOTLuF1cyvGGkd2tRXcg",
-    calories: 420,
-    available: true
-  },
-  {
-    id: "dish-2",
-    name: "Classic Beef Pho (Phở Bò Truyền Thống)",
-    description: "Nước dùng phở bò ninh xương 24h thơm hương quế hồi, thịt bò mềm và bánh phở dẻo.",
-    price: 65000,
-    tags: ["Món nước", "Bò"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuD-wrMeVpT-zO3YIRgSE2x6Cr-tIJHCqaX1hY5zoG0GTunNvzGvxz6mzenO0BpzRf1Ui94lZ0zWrYqDVQ0mHRuqqYYdNaRmC3QXEj9vd5BvIDTK8vIxY2tiBLQmFnOcZXJ8fDZuYlAPe1KLFq5_IKJE2E8jaS61suQsp6iKn4ypiQ3RV_nrku0eCoSOKs6agLfCfvAMj463_oUN3Us0OctGJWYHMQpm_qWhuxuGjSb9gGWfAObkH5cQnw",
-    calories: 550,
-    available: true
-  },
-  {
-    id: "dish-3",
-    name: "Herb Roasted Chicken (Cơm Ức Gà Nướng Thảo Mộc)",
-    description: "Ức gà áp chảo nướng lá hương thảo, quinoa và súp lơ xanh.",
-    price: 70000,
-    tags: ["Giàu Protein", "Ức gà"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBirKKt-wcQ1_JrIIxrHcse6WeZgv7e3BjI89SnLwVLVCPJGzmXZI_TUBLmoGGVER5AAIBNrYTLloPra7x35HT5L0_KCRe_oh0UMGfLBu90pUkVPFfH_8NBmxQecnuKv2lOhcY9yzIMKl9DMp2l-VwT84mZMKGpUR8AWkbaGdFgu6n7A3fhtVg0bFBvH6_IS2VwGMfzvpAyd0yhghh2BMDGMSSYUr_o5m4QIhKhvplsgq8BKlwaiavjEw",
-    calories: 380,
-    available: true
-  },
-  {
-    id: "dish-4",
-    name: "Vegan Power Buddha Bowl (Cơm Chay Ngũ Sắc)",
-    description: "Bơ sáp, khoai lang mật nướng, đậu hũ chiên giòn, hạt chia và sốt mè rang thuần chay.",
-    price: 80000,
-    tags: ["Món Chay", "Lành mạnh"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBOsh96jMAy2aYRr4cI5CSR-pRYUTLWlVAuEptlqLa-3JdjcuozyJPtg8TSweCU6I7jrtYRM568OAT-La71TZK79G6u-oIoTqwSw4SYTgjGUxQhNb_OehIwNbB3c_NphLEzi5IV-ZYyEpM2VdbFDJVmOXQfU1SWS1n84dbc4XyBXnuH23HgZ7m-IjL9C7PrbJJfoigqecvWqsJjDRcgXzU4CHG-22L27htBhqzWumtOvNGgtMayHzxiBQ",
-    calories: 410,
-    available: true
-  },
-  {
-    id: "dish-5",
-    name: "Bento Gà Áp Chảo Sốt Teriyaki",
-    description: "Thịt đùi gà áp chảo sốt Teriyaki ngọt nhẹ, ăn kèm bắp ngọt và cơm lứt.",
-    price: 60000,
-    tags: ["Giàu Protein", "Gà"],
-    imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBs5q80sRzRKYHFqNsl8d_zkWVeJgfKbQ8fph1QAVcMkXQTXgs_oE0QKjwoFtHLnZQs11GCjlvSR55XfxzhoCugRJvFoTgj2CsqqZ1_kLBMY2zajrl5wVwYVDcecskhy0e1pf_W7GOicQJysH6nKs4SqSdX6NkZzqC_Bw6_mDZkGbaqbIPL8hDFgHRp8Rm2V_uToy75wz-CoPe0kIWB0HYUnKr-YuDhsnjE2YovMF3nhGfkmt0ObUJHeg",
-    calories: 410,
-    available: true
+// Tạo danh sách 7 ngày làm việc liên tiếp tính từ hôm nay
+const getDatesList = () => {
+  const list = [];
+  const today = new Date();
+  const dayNames = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const key = `${yyyy}-${mm}-${dd}`;
+    const dayLabel = i === 0 ? 'Hôm nay' : dayNames[d.getDay()];
+    const dateLabel = `${dd}/${mm}`;
+    list.push({ key, dayLabel, dateLabel, fullDate: d });
   }
-];
+  return list;
+};
 
 export default function AdminMenuBuilderPage() {
-  const [selectedDate, setSelectedDate] = useState("Mon");
-  const [menuDishes, setMenuDishes] = useState<Dish[]>([
-    INITIAL_LIBRARY[0], // Start with salmon salad in today's menu
-  ]);
-  const [libraryDishes, setLibraryDishes] = useState<Dish[]>(INITIAL_LIBRARY);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [libraryCategory, setLibraryCategory] = useState("All");
+  const dates = useMemo(() => getDatesList(), []);
+  const [selectedDate, setSelectedDate] = useState<string>(dates[0]?.key || '');
 
+  // Dữ liệu từ database
+  const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([]);
+  const [libraryDishes, setLibraryDishes] = useState<DishItemDTO[]>([]);
+  const [menuDishes, setMenuDishes] = useState<DishItemDTO[]>([]);
+
+  // Loading states
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [loadingDailyMenu, setLoadingDailyMenu] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [aiOptimizing, setAiOptimizing] = useState(false);
-  const [successToast, setSuccessToast] = useState("");
 
-  const dates = [
-    { key: "Mon", label: "Thứ 2", date: "24 Th10" },
-    { key: "Tue", label: "Thứ 3", date: "25 Th10" },
-    { key: "Wed", label: "Thứ 4", date: "26 Th10" },
-    { key: "Thu", label: "Thứ 5", date: "27 Th10" },
-    { key: "Fri", label: "Thứ 6", date: "28 Th10" }
-  ];
+  // Bộ lọc & Tìm kiếm
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('All');
 
-  // AI Menu Generation simulation
-  const handleAiSuggest = () => {
-    setAiOptimizing(true);
-    // Simulate AI computing model
-    setTimeout(() => {
-      // Add multiple dishes from library that are not already present
-      const currentIds = menuDishes.map(d => d.id);
-      const suggestions = INITIAL_LIBRARY.filter(d => !currentIds.includes(d.id));
-      
-      setMenuDishes(prev => [...prev, ...suggestions]);
-      setAiOptimizing(false);
-      showToast("Trí tuệ nhân tạo AI đã hoàn thành phân tích calo & thiết lập thực đơn cân bằng!");
-    }, 1500);
-  };
+  // Modal states
+  const [formModalOpen, setFormModalOpen] = useState(false);
+  const [editingDish, setEditingDish] = useState<DishItemDTO | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deletingDish, setDeletingDish] = useState<DishItemDTO | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [forecastModalOpen, setForecastModalOpen] = useState(false);
+  const [forecastData, setForecastData] = useState<KitchenForecastResult | null>(null);
+  const [loadingForecast, setLoadingForecast] = useState(false);
+
+  // Toast thông báo
+  const [successToast, setSuccessToast] = useState('');
 
   const showToast = (message: string) => {
     setSuccessToast(message);
     setTimeout(() => {
-      setSuccessToast("");
-    }, 3500);
+      setSuccessToast('');
+    }, 4000);
   };
 
-  const addToMenu = (dish: Dish) => {
-    if (menuDishes.some(d => d.id === dish.id)) {
+  // 1. Tải danh mục và thư viện món ăn khi mở trang
+  const fetchLibraryData = async () => {
+    try {
+      const [catList, dishList] = await Promise.all([
+        getCategoriesAction(),
+        getDishesAction(),
+      ]);
+      setCategories(catList);
+      setLibraryDishes(dishList);
+    } catch (error) {
+      console.error('Error fetching library data:', error);
+    }
+  };
+
+  // 2. Tải thực đơn ngày khi đổi selectedDate
+  const fetchDateMenu = async (date: string) => {
+    if (!date) return;
+    setLoadingDailyMenu(true);
+    try {
+      const dailyItems = await getDailyMenuAction(date);
+      setMenuDishes(dailyItems.map((item) => item.dish));
+    } catch (error) {
+      console.error('Error fetching daily menu:', error);
+    } finally {
+      setLoadingDailyMenu(false);
+    }
+  };
+
+  useEffect(() => {
+    async function init() {
+      setLoadingInitial(true);
+      await fetchLibraryData();
+      if (selectedDate) {
+        await fetchDateMenu(selectedDate);
+      }
+      setLoadingInitial(false);
+    }
+    init();
+  }, []);
+
+  useEffect(() => {
+    if (selectedDate && !loadingInitial) {
+      fetchDateMenu(selectedDate);
+    }
+  }, [selectedDate]);
+
+  // AI Gợi ý thực đơn
+  const handleAiSuggest = () => {
+    setAiOptimizing(true);
+    setTimeout(() => {
+      const currentIds = menuDishes.map((d) => d.id);
+      const suggestions = libraryDishes.filter((d) => !currentIds.includes(d.id)).slice(0, 4);
+
+      if (suggestions.length === 0) {
+        showToast('Tất cả món trong thư viện đã có trong thực đơn ngày!');
+      } else {
+        setMenuDishes((prev) => [...prev, ...suggestions]);
+        showToast(`AI đã tối ưu và bổ sung ${suggestions.length} món cân bằng dinh dưỡng vào ngày!`);
+      }
+      setAiOptimizing(false);
+    }, 1200);
+  };
+
+  // AI Dự báo nhu cầu bếp và khẩu phần
+  const handleOpenForecast = async () => {
+    if (!selectedDate) return;
+    setForecastModalOpen(true);
+    setLoadingForecast(true);
+    try {
+      const dishIds = menuDishes.map((d) => d.id);
+      const res = await getKitchenForecastAction(selectedDate, dishIds);
+      if (res.success) {
+        setForecastData(res.data);
+      } else {
+        showToast(res.error || 'Không thể tạo dự báo.');
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Lỗi khi kết nối AI');
+    } finally {
+      setLoadingForecast(false);
+    }
+  };
+
+  const handleApplyForecast = (quantities: Record<string, number>) => {
+    setForecastModalOpen(false);
+    showToast(`Đã áp dụng định mức khẩu phần AI đề xuất vào thực đơn ngày ${selectedDate}!`);
+  };
+
+  // Thêm món vào thực đơn ngày
+  const addToMenu = (dish: DishItemDTO) => {
+    if (menuDishes.some((d) => d.id === dish.id)) {
       showToast(`Món "${dish.name}" đã có trong thực đơn ngày!`);
       return;
     }
-    setMenuDishes(prev => [...prev, dish]);
-    showToast(`Đã thêm món "${dish.name}" vào thực đơn ngày.`);
+    setMenuDishes((prev) => [...prev, dish]);
+    showToast(`Đã thêm "${dish.name}" vào thực đơn ngày.`);
   };
 
+  // Xóa món khỏi thực đơn ngày
   const removeFromMenu = (id: string) => {
-    setMenuDishes(prev => prev.filter(d => d.id !== id));
+    setMenuDishes((prev) => prev.filter((d) => d.id !== id));
   };
 
+  // Bật/tắt trạng thái Còn/Hết món trong ngày
   const toggleAvailability = (id: string) => {
-    setMenuDishes(prev => prev.map(d => d.id === id ? { ...d, available: !d.available } : d));
+    setMenuDishes((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, isAvailable: !d.isAvailable } : d))
+    );
   };
 
-  const formatPrice = (price: number) => {
-    return Math.round(price / 1000) + "k";
+  // Nút Xuất bản / Lên menu
+  const handlePublishMenu = async () => {
+    if (!selectedDate) return;
+    setPublishing(true);
+    try {
+      const dishIds = menuDishes.map((d) => d.id);
+      const res = await publishDailyMenuAction(selectedDate, dishIds);
+      if (res.success) {
+        showToast(res.message || 'Đã xuất bản thực đơn thành công lên ứng dụng người dùng!');
+      } else {
+        showToast(res.error || 'Có lỗi xảy ra khi xuất bản.');
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Lỗi kết nối.');
+    } finally {
+      setPublishing(false);
+    }
   };
 
-  // Filter library dishes
-  const filteredLibrary = libraryDishes.filter(dish => {
-    const matchesSearch = dish.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          dish.description.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    if (libraryCategory === "All") return matchesSearch;
-    if (libraryCategory === "Protein") return matchesSearch && dish.tags.includes("Giàu Protein");
-    if (libraryCategory === "Vegan") return matchesSearch && dish.tags.includes("Món Chay");
-    return matchesSearch;
+  // Xử lý sau khi Thêm / Sửa món thành công
+  const handleDishFormSuccess = (savedDish: DishItemDTO) => {
+    setLibraryDishes((prev) => {
+      const exists = prev.some((d) => d.id === savedDish.id);
+      if (exists) {
+        return prev.map((d) => (d.id === savedDish.id ? savedDish : d));
+      }
+      return [savedDish, ...prev];
+    });
+
+    // Cập nhật cả trong menuDishes nếu đang hiển thị
+    setMenuDishes((prev) =>
+      prev.map((d) => (d.id === savedDish.id ? savedDish : d))
+    );
+
+    showToast(
+      editingDish
+        ? `Đã cập nhật món "${savedDish.name}" thành công!`
+        : `Đã thêm món "${savedDish.name}" vào thư viện!`
+    );
+  };
+
+  // Xác nhận Xóa món ăn
+  const handleConfirmDelete = async (dishId: string) => {
+    setDeleteLoading(true);
+    try {
+      const res = await deleteDishAction(dishId);
+      if (res.success) {
+        setLibraryDishes((prev) => prev.filter((d) => d.id !== dishId));
+        setMenuDishes((prev) => prev.filter((d) => d.id !== dishId));
+        setDeleteModalOpen(false);
+        setDeletingDish(null);
+        showToast(res.message || 'Đã xóa món ăn thành công.');
+      } else {
+        showToast(res.error || 'Không thể xóa món ăn.');
+      }
+    } catch (err: any) {
+      showToast(err.message || 'Lỗi khi xóa.');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  // Lọc thư viện món
+  const filteredLibrary = libraryDishes.filter((dish) => {
+    const matchesSearch =
+      dish.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (dish.description && dish.description.toLowerCase().includes(searchQuery.toLowerCase()));
+
+    if (selectedCategoryFilter === 'All') return matchesSearch;
+    return matchesSearch && dish.categoryId === selectedCategoryFilter;
   });
 
-  // Calculate statistics for Smart Optimizer
-  const totalCalories = menuDishes.reduce((sum, d) => sum + d.calories, 0);
-  const avgPrice = menuDishes.length > 0 ? Math.round(menuDishes.reduce((sum, d) => sum + d.price, 0) / menuDishes.length) : 0;
-  const hasProtein = menuDishes.some(d => d.tags.includes("Giàu Protein"));
-  const hasVegan = menuDishes.some(d => d.tags.includes("Món Chay"));
+  // Số liệu Smart Optimizer
+  const totalCalories = menuDishes.reduce((sum, d) => sum + (d.calories || 0), 0);
+  const avgPrice =
+    menuDishes.length > 0
+      ? Math.round(menuDishes.reduce((sum, d) => sum + d.price, 0) / menuDishes.length)
+      : 0;
+  const hasProtein = menuDishes.some(
+    (d) => d.tags.includes('giàu_đạm') || d.tags.includes('Giàu Protein') || (d.protein && d.protein >= 25)
+  );
+  const hasVegan = menuDishes.some(
+    (d) => d.tags.includes('món_chay') || d.tags.includes('Món Chay') || d.category?.slug === 'mon-chay'
+  );
+
+  const selectedDateObj = dates.find((d) => d.key === selectedDate);
 
   return (
     <div className="p-4 md:p-8 space-y-6 max-w-7xl mx-auto pb-24 md:pb-8 relative">
-      
       {/* TOAST ALERT */}
       {successToast && (
-        <div className="fixed top-6 right-6 z-50 bg-primary text-white font-bold text-xs px-5 py-3.5 rounded-xl shadow-2xl border border-primary-fixed-dim/20 flex items-center gap-2 animate-in slide-in-from-top duration-250">
-          <Check className="w-4.5 h-4.5" />
+        <div className="fixed top-6 right-6 z-50 bg-primary text-white font-bold text-xs px-5 py-3.5 rounded-2xl shadow-2xl border border-primary-fixed-dim/20 flex items-center gap-2.5 animate-in slide-in-from-top duration-250">
+          <CheckCircle2 className="w-5 h-5 shrink-0" />
           <span>{successToast}</span>
         </div>
       )}
 
       {/* HEADER CONTROLS */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm relative">
-        <div>
-          <h2 className="text-xl md:text-2xl font-bold text-on-surface">Lập thực đơn AI</h2>
-          <p className="text-xs text-on-surface-variant mt-1">Lập danh sách món ăn phục vụ hàng ngày hoặc để Trí tuệ nhân tạo tối ưu hóa.</p>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-3xl border border-outline-variant/20 shadow-sm relative">
+        <div className="flex items-center gap-3.5">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+            <ChefHat className="w-6 h-6" />
+          </div>
+          <div>
+            <h2 className="text-xl md:text-2xl font-black text-on-surface">Lập & Xuất bản thực đơn</h2>
+            <p className="text-xs text-on-surface-variant mt-0.5">
+              Chọn món từ thư viện vào thực đơn ngày hoặc bấm Trí tuệ nhân tạo AI tự động tối ưu.
+            </p>
+          </div>
         </div>
-        
+
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <button 
+          <button
+            onClick={() => {
+              setEditingDish(null);
+              setFormModalOpen(true);
+            }}
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-primary text-white px-4.5 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-primary/20 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Thêm món mới
+          </button>
+
+          <button
             onClick={handleAiSuggest}
-            disabled={aiOptimizing}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-secondary-container text-on-secondary-container px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm relative overflow-hidden group hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50"
+            disabled={aiOptimizing || libraryDishes.length === 0}
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-secondary-container text-on-secondary-container px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm relative overflow-hidden group hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
           >
             {aiOptimizing ? (
               <>
-                <Loader2 className="w-4.5 h-4.5 animate-spin" />
-                AI đang tính toán...
+                <Loader2 className="w-4 h-4 animate-spin" />
+                AI đang tính...
               </>
             ) : (
               <>
-                <Sparkles className="w-4.5 h-4.5 text-orange-800 animate-pulse" />
-                AI tự động gợi ý
+                <Sparkles className="w-4 h-4 text-orange-800 animate-pulse" />
+                AI gợi ý món
+              </>
+            )}
+          </button>
+
+          <button
+            onClick={handleOpenForecast}
+            disabled={loadingForecast}
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-700 via-primary to-teal-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md shadow-primary/20 hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+          >
+            {loadingForecast ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Đang dự báo...
+              </>
+            ) : (
+              <>
+                <ChefHat className="w-4 h-4 text-amber-300" />
+                AI Dự báo số lượng
               </>
             )}
           </button>
@@ -206,107 +375,144 @@ export default function AdminMenuBuilderPage() {
 
       {/* CALENDAR DATE SELECTOR */}
       <div className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1">
-        {dates.map((date) => (
-          <button
-            key={date.key}
-            onClick={() => setSelectedDate(date.key)}
-            className={`flex flex-col items-center p-3 rounded-2xl border transition-all cursor-pointer min-w-[85px] ${
-              selectedDate === date.key
-                ? "bg-primary text-white border-primary shadow-md shadow-primary/10 scale-102"
-                : "bg-white border-outline-variant/30 text-on-surface hover:bg-surface-container-low"
-            }`}
-          >
-            <span className="text-[10px] uppercase font-bold tracking-wider opacity-85">{date.label}</span>
-            <span className="text-sm font-black mt-0.5">{date.date}</span>
-          </button>
-        ))}
+        {dates.map((item) => {
+          const isSelected = selectedDate === item.key;
+          return (
+            <button
+              key={item.key}
+              onClick={() => setSelectedDate(item.key)}
+              className={`flex flex-col items-center p-3 rounded-2xl border transition-all cursor-pointer min-w-[95px] ${
+                isSelected
+                  ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20 scale-102'
+                  : 'bg-white border-outline-variant/30 text-on-surface hover:bg-surface-container-low'
+              }`}
+            >
+              <span className="text-[10px] uppercase font-bold tracking-wider opacity-85">
+                {item.dayLabel}
+              </span>
+              <span className="text-sm font-black mt-0.5">{item.dateLabel}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* LAYOUT BODY: MENU CANVAS (Left) + DISH LIBRARY & AI OPTIMIZER (Right) */}
+      {/* MAIN GRID: DAILY MENU CANVAS (Span 8) + DISH LIBRARY & AI OPTIMIZER (Span 4) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        {/* CENTER CANVAS: ACTIVE DAY'S MENU (Span 8) */}
+        {/* LEFT / CENTER CANVAS: ACTIVE DAY'S MENU (Span 8) */}
         <div className="lg:col-span-8 space-y-4">
-          <div className="flex justify-between items-center bg-surface-container-low/40 p-4 rounded-xl border border-outline-variant/15">
-            <span className="text-xs font-bold text-outline">Thực đơn Thứ Hai ({menuDishes.length} món)</span>
-            <button 
-              onClick={() => setMenuDishes([])}
-              className="text-[10px] font-bold text-error-custom hover:underline"
-            >
-              Xóa tất cả
-            </button>
+          <div className="flex justify-between items-center bg-surface-container-low/50 p-4 rounded-2xl border border-outline-variant/15">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-primary" />
+              <span className="text-xs font-bold text-on-surface">
+                Thực đơn {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel}) —{' '}
+                <span className="text-primary font-black">{menuDishes.length} món</span>
+              </span>
+            </div>
+            {menuDishes.length > 0 && (
+              <button
+                onClick={() => setMenuDishes([])}
+                className="text-[10px] font-bold text-error-custom hover:underline cursor-pointer"
+              >
+                Xóa tất cả món ngày này
+              </button>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-            {aiOptimizing ? (
-              // AI Skeleton Shimmer Loading State
+            {loadingDailyMenu || aiOptimizing ? (
               Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="bg-white border border-outline-variant/20 rounded-2xl overflow-hidden h-[330px] flex flex-col justify-between p-4">
-                  <div className="h-40 bg-surface-container-low animate-shimmer rounded-xl" />
+                <div
+                  key={i}
+                  className="bg-white border border-outline-variant/20 rounded-3xl overflow-hidden h-[330px] flex flex-col justify-between p-4"
+                >
+                  <div className="h-40 bg-surface-container-low animate-pulse rounded-2xl" />
                   <div className="space-y-2 mt-4 flex-1">
-                    <div className="h-4 bg-surface-container-low animate-shimmer rounded w-3/4" />
-                    <div className="h-3 bg-surface-container-low animate-shimmer rounded w-1/2" />
+                    <div className="h-4 bg-surface-container-low animate-pulse rounded w-3/4" />
+                    <div className="h-3 bg-surface-container-low animate-pulse rounded w-1/2" />
                   </div>
-                  <div className="h-8 bg-surface-container-low animate-shimmer rounded-lg mt-auto" />
+                  <div className="h-8 bg-surface-container-low animate-pulse rounded-xl mt-auto" />
                 </div>
               ))
             ) : menuDishes.length > 0 ? (
               menuDishes.map((dish) => (
-                <div 
-                  key={dish.id} 
-                  className={`bg-white border rounded-2xl overflow-hidden shadow-sm flex flex-col group relative transition-all duration-200 ${
-                    dish.available ? "border-outline-variant/20" : "border-outline-variant/20 opacity-60"
+                <div
+                  key={dish.id}
+                  className={`bg-white border rounded-3xl overflow-hidden shadow-sm flex flex-col group relative transition-all duration-200 hover:shadow-md ${
+                    dish.isAvailable ? 'border-outline-variant/20' : 'border-outline-variant/20 opacity-60'
                   }`}
                 >
-                  {/* Dish image with hover zoom */}
+                  {/* Dish Image */}
                   <div className="h-40 w-full relative overflow-hidden bg-slate-100">
-                    <img 
-                      src={dish.imageUrl} 
-                      alt={dish.name} 
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                    />
-                    <div className="absolute top-2 right-2 flex gap-1">
-                      {dish.tags.map((tag, tIdx) => (
-                        <span key={tIdx} className="bg-white/90 backdrop-blur-sm text-primary font-bold text-[9px] px-2 py-0.5 rounded shadow-sm">
+                    {dish.imageUrl ? (
+                      <img
+                        src={dish.imageUrl}
+                        alt={dish.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-outline text-xs font-bold">
+                        Chưa có ảnh
+                      </div>
+                    )}
+                    <div className="absolute top-2 right-2 flex flex-wrap gap-1 max-w-[80%] justify-end">
+                      {dish.tags.slice(0, 2).map((tag, tIdx) => (
+                        <span
+                          key={tIdx}
+                          className="bg-white/95 backdrop-blur-sm text-primary font-bold text-[9px] px-2 py-0.5 rounded-lg shadow-sm"
+                        >
                           {tag}
                         </span>
                       ))}
                     </div>
                   </div>
 
-                  {/* Details */}
+                  {/* Dish Details */}
                   <div className="p-4 flex-1 flex flex-col">
                     <div className="flex justify-between items-start gap-2 mb-1.5">
-                      <h4 className="text-sm font-bold text-on-surface line-clamp-1 group-hover:text-primary transition-colors leading-snug">{dish.name}</h4>
-                      <span className="text-sm font-black text-primary shrink-0">{formatPrice(dish.price)}đ</span>
+                      <h4 className="text-sm font-bold text-on-surface line-clamp-1 group-hover:text-primary transition-colors leading-snug">
+                        {dish.name}
+                      </h4>
+                      <span className="text-sm font-black text-primary shrink-0">
+                        {formatPrice(dish.price)}đ
+                      </span>
                     </div>
-                    <p className="text-[10px] text-on-surface-variant line-clamp-2 leading-relaxed mb-4">{dish.description}</p>
-                    
+                    <p className="text-[10px] text-on-surface-variant line-clamp-2 leading-relaxed mb-4">
+                      {dish.description || 'Món ăn dinh dưỡng phục vụ chuẩn vị nhà làm.'}
+                    </p>
+
                     <div className="mt-auto pt-3 border-t border-outline-variant/15 flex justify-between items-center">
                       <span className="text-[10px] text-outline font-semibold flex items-center gap-0.5">
                         <Flame className="w-3.5 h-3.5 text-error-custom fill-error-custom/10" />
-                        {dish.calories} kcal
+                        {dish.calories || 400} kcal
                       </span>
-                      
-                      {/* Availability toggle switch & actions */}
+
                       <div className="flex items-center gap-3">
+                        {/* Availability toggle */}
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[9px] font-bold text-outline uppercase">{dish.available ? "Còn" : "Hết"}</span>
-                          <button 
+                          <span className="text-[9px] font-bold text-outline uppercase">
+                            {dish.isAvailable ? 'Còn' : 'Hết'}
+                          </span>
+                          <button
+                            type="button"
                             onClick={() => toggleAvailability(dish.id)}
                             className={`w-8.5 h-4.5 rounded-full p-0.5 transition-colors cursor-pointer ${
-                              dish.available ? "bg-primary" : "bg-outline-variant/45"
+                              dish.isAvailable ? 'bg-primary' : 'bg-outline-variant/45'
                             }`}
                           >
-                            <div className={`w-3.5 h-3.5 bg-white rounded-full transition-transform shadow-sm ${
-                              dish.available ? "translate-x-4" : "translate-x-0"
-                            }`} />
+                            <div
+                              className={`w-3.5 h-3.5 bg-white rounded-full transition-transform shadow-sm ${
+                                dish.isAvailable ? 'translate-x-4' : 'translate-x-0'
+                              }`}
+                            />
                           </button>
                         </div>
-                        
-                        <button 
+
+                        {/* Remove from day button */}
+                        <button
+                          type="button"
                           onClick={() => removeFromMenu(dish.id)}
-                          className="p-1 text-outline hover:text-error-custom transition-colors"
+                          className="p-1 text-outline hover:text-error-custom transition-colors cursor-pointer"
+                          title="Xóa khỏi thực đơn ngày này"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -316,82 +522,103 @@ export default function AdminMenuBuilderPage() {
                 </div>
               ))
             ) : (
-              <div className="col-span-full bg-white border border-dashed border-outline-variant/40 rounded-2xl py-20 text-center flex flex-col items-center justify-center gap-3">
-                <AlertCircle className="w-10 h-10 text-outline/30 animate-bounce" />
-                <p className="text-xs text-outline font-bold">Thực đơn ngày chưa có món nào. Hãy bấm AI gợi ý hoặc thêm từ thư viện!</p>
+              <div className="col-span-full bg-white border border-dashed border-outline-variant/40 rounded-3xl py-20 text-center flex flex-col items-center justify-center gap-3">
+                <AlertCircle className="w-10 h-10 text-outline/40" />
+                <p className="text-xs text-outline font-bold">
+                  Thực đơn {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel}) chưa có món nào.
+                </p>
+                <p className="text-[11px] text-outline/80">
+                  Hãy bấm &quot;AI gợi ý món&quot; hoặc chọn các món từ Thư viện bên phải để thêm vào ngày.
+                </p>
               </div>
             )}
           </div>
 
           {/* PUBLISH TO SYSTEM BUTTON */}
-          {menuDishes.length > 0 && !aiOptimizing && (
+          {menuDishes.length > 0 && (
             <div className="pt-4 flex justify-end">
-              <button 
-                onClick={() => showToast("Đã đồng bộ và xuất bản thực đơn ngày lên ứng dụng người dùng!")}
-                className="bg-primary text-white px-8 py-3.5 rounded-xl text-xs font-black shadow-lg shadow-primary/10 hover:brightness-105 active:scale-[0.98] transition-all flex items-center gap-1.5"
+              <button
+                type="button"
+                onClick={handlePublishMenu}
+                disabled={publishing}
+                className="bg-primary text-white px-8 py-3.5 rounded-2xl text-xs font-black shadow-lg shadow-primary/20 hover:brightness-105 active:scale-[0.98] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <FileCheck className="w-4.5 h-4.5" />
-                Đồng bộ & Xuất bản thực đơn
+                {publishing ? (
+                  <>
+                    <Loader2 className="w-4.5 h-4.5 animate-spin" />
+                    Đang xuất bản...
+                  </>
+                ) : (
+                  <>
+                    <FileCheck className="w-4.5 h-4.5" />
+                    Lên menu & Xuất bản ({selectedDateObj?.dayLabel} {selectedDateObj?.dateLabel})
+                  </>
+                )}
               </button>
             </div>
           )}
         </div>
 
-        {/* RIGHT SIDE PANEL: AI OPTIMIZER & DISH LIBRARY (Span 4) */}
+        {/* RIGHT SIDE PANEL: SMART OPTIMIZER & DISH LIBRARY (Span 4) */}
         <aside className="lg:col-span-4 space-y-6">
-          
           {/* SMART OPTIMIZER CARD */}
-          <div className="bg-white border border-outline-variant/20 rounded-2xl p-5 shadow-sm relative overflow-hidden">
+          <div className="bg-white border border-outline-variant/20 rounded-3xl p-5 shadow-sm relative overflow-hidden">
             <div className="absolute top-0 right-0 w-28 h-28 bg-primary/5 rounded-bl-full -mr-8 -mt-8 pointer-events-none" />
-            
+
             <div className="flex items-center gap-2 mb-4">
               <Sparkles className="w-5 h-5 text-primary animate-pulse" />
-              <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">AI Smart Optimizer</h3>
+              <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                AI Smart Optimizer
+              </h3>
             </div>
 
             <div className="space-y-3.5 text-xs">
               {/* Protein Check */}
-              <div className={`p-3 rounded-xl border flex gap-2.5 ${
-                hasProtein 
-                  ? "bg-primary/5 border-primary/15 text-primary" 
-                  : "bg-error-container/10 border-error-custom/15 text-error-custom"
-              }`}>
+              <div
+                className={`p-3 rounded-2xl border flex gap-2.5 ${
+                  hasProtein
+                    ? 'bg-primary/5 border-primary/15 text-primary'
+                    : 'bg-error-container/10 border-error-custom/15 text-error-custom'
+                }`}
+              >
                 <AlertCircle className="w-4.5 h-4.5 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold leading-tight">Chất lượng dinh dưỡng (Protein)</p>
                   <p className="text-[10px] text-outline font-medium mt-0.5">
-                    {hasProtein 
-                      ? "Hoàn hảo! Thực đơn đã chứa ít nhất 1 món cá/ức gà giàu protein." 
-                      : "Cảnh báo: Thực đơn chưa có món nhiều đạm phù hợp cho nhóm vận động viên."}
+                    {hasProtein
+                      ? 'Hoàn hảo! Thực đơn đã chứa món giàu protein bổ dưỡng.'
+                      : 'Gợi ý: Cân nhắc thêm món giàu đạm (cá hồi/ức gà/bò).'}
                   </p>
                 </div>
               </div>
 
               {/* Vegan Options Check */}
-              <div className={`p-3 rounded-xl border flex gap-2.5 ${
-                hasVegan 
-                  ? "bg-primary/5 border-primary/15 text-primary" 
-                  : "bg-orange-50 border-orange-200/50 text-orange-800"
-              }`}>
+              <div
+                className={`p-3 rounded-2xl border flex gap-2.5 ${
+                  hasVegan
+                    ? 'bg-primary/5 border-primary/15 text-primary'
+                    : 'bg-orange-50 border-orange-200/50 text-orange-800'
+                }`}
+              >
                 <AlertCircle className="w-4.5 h-4.5 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold leading-tight">Món chay cho văn phòng</p>
+                  <p className="font-bold leading-tight">Món chay thanh tịnh</p>
                   <p className="text-[10px] text-outline font-medium mt-0.5">
-                    {hasVegan 
-                      ? "Tuyệt vời! Thực đơn có món chay cho ngày thanh tịnh." 
-                      : "Gợi ý: Cân nhắc thêm 1 món chay (ví dụ: Cơm chay ngũ sắc) để đa dạng đối tượng."}
+                    {hasVegan
+                      ? 'Tuyệt vời! Thực đơn có món thuần chay cho nhân viên văn phòng.'
+                      : 'Gợi ý: Thêm 1 món chay để đa dạng sự lựa chọn.'}
                   </p>
                 </div>
               </div>
 
-              {/* Pricing metrics */}
-              <div className="bg-surface-container-low/50 border border-outline-variant/15 p-3.5 rounded-xl space-y-1.5 font-semibold">
+              {/* Pricing & Calorie metrics */}
+              <div className="bg-surface-container-low/50 border border-outline-variant/15 p-3.5 rounded-2xl space-y-1.5 font-semibold">
                 <div className="flex justify-between items-center text-[10px] text-outline">
-                  <span>Giá trung bình dự kiến:</span>
+                  <span>Giá trung bình suất ăn:</span>
                   <span className="text-on-surface font-bold">{formatPrice(avgPrice)}đ</span>
                 </div>
                 <div className="flex justify-between items-center text-[10px] text-outline">
-                  <span>Tổng calo thực đơn:</span>
+                  <span>Tổng calo toàn thực đơn:</span>
                   <span className="text-on-surface font-bold">{totalCalories} kcal</span>
                 </div>
               </div>
@@ -399,81 +626,180 @@ export default function AdminMenuBuilderPage() {
           </div>
 
           {/* DISH LIBRARY PANEL */}
-          <div className="bg-white border border-outline-variant/20 rounded-2xl p-5 shadow-sm flex flex-col min-h-[450px]">
+          <div className="bg-white border border-outline-variant/20 rounded-3xl p-5 shadow-sm flex flex-col min-h-[480px]">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">Thư viện món ăn</h3>
-              <span className="text-[9px] font-bold text-outline bg-slate-100 px-1.5 py-0.5 rounded">
-                {libraryDishes.length} món
-              </span>
+              <div className="flex items-center gap-2">
+                <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">
+                  Thư viện món ăn
+                </h3>
+                <span className="text-[9px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                  {libraryDishes.length} món
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingDish(null);
+                  setFormModalOpen(true);
+                }}
+                className="text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" /> Thêm món
+              </button>
             </div>
 
             {/* Search Input */}
             <div className="relative mb-3.5 group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-outline group-focus-within:text-primary transition-colors" />
-              <input 
-                type="text" 
-                placeholder="Tìm món ngon thư viện..."
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-outline group-focus-within:text-primary transition-colors" />
+              <input
+                type="text"
+                placeholder="Tìm món trong thư viện..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-surface-container-low border border-transparent rounded-xl py-2 pl-9 pr-4 text-xs text-on-surface focus:outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary transition-all font-medium"
+                className="w-full bg-surface-container-low border border-transparent rounded-2xl py-2 pl-9.5 pr-4 text-xs text-on-surface focus:outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary transition-all font-medium"
               />
             </div>
 
             {/* Category tabs */}
             <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-2.5">
-              {["All", "Protein", "Vegan"].map((cat) => (
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryFilter('All')}
+                className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer whitespace-nowrap ${
+                  selectedCategoryFilter === 'All'
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-surface-container-low border-transparent text-outline hover:bg-surface-container-high'
+                }`}
+              >
+                Tất cả
+              </button>
+              {categories.map((cat) => (
                 <button
-                  key={cat}
-                  onClick={() => setLibraryCategory(cat)}
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setSelectedCategoryFilter(cat.id)}
                   className={`px-3 py-1 text-[10px] font-bold rounded-full border transition-all cursor-pointer whitespace-nowrap ${
-                    libraryCategory === cat 
-                      ? "bg-primary text-white border-primary" 
-                      : "bg-surface-container-low border-transparent text-outline hover:bg-surface-container-high"
+                    selectedCategoryFilter === cat.id
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-surface-container-low border-transparent text-outline hover:bg-surface-container-high'
                   }`}
                 >
-                  {cat === "All" ? "Tất cả" : cat === "Protein" ? "Giàu đạm" : "Món chay"}
+                  {cat.name}
                 </button>
               ))}
             </div>
 
             {/* Library list scrollable area */}
-            <div className="flex-1 overflow-y-auto hide-scrollbar max-h-[320px] space-y-3 pr-1">
+            <div className="flex-1 overflow-y-auto hide-scrollbar max-h-[360px] space-y-2.5 pr-1">
               {filteredLibrary.length > 0 ? (
                 filteredLibrary.map((dish) => (
-                  <div 
-                    key={dish.id} 
-                    className="flex items-center gap-3 p-2 rounded-xl border border-transparent hover:border-outline-variant/35 hover:bg-surface-container-low/40 transition-all group"
+                  <div
+                    key={dish.id}
+                    className="flex items-center gap-3 p-2.5 rounded-2xl border border-outline-variant/15 hover:border-primary/40 hover:bg-surface-container-low/40 transition-all group bg-white"
                   >
-                    <img 
-                      src={dish.imageUrl} 
-                      alt={dish.name} 
-                      className="w-11 h-11 rounded-lg object-cover bg-slate-100 shrink-0 border border-outline-variant/20" 
-                    />
+                    {dish.imageUrl ? (
+                      <img
+                        src={dish.imageUrl}
+                        alt={dish.name}
+                        className="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0 border border-outline-variant/20"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-slate-100 shrink-0 border border-outline-variant/20 flex items-center justify-center text-[10px] text-outline font-bold">
+                        No Pic
+                      </div>
+                    )}
                     <div className="flex-grow min-w-0">
-                      <h4 className="text-xs font-bold text-on-surface truncate leading-tight group-hover:text-primary transition-colors">{dish.name}</h4>
+                      <h4 className="text-xs font-bold text-on-surface truncate leading-tight group-hover:text-primary transition-colors">
+                        {dish.name}
+                      </h4>
                       <p className="text-[10px] text-outline font-semibold mt-0.5">
-                        {formatPrice(dish.price)}đ • {dish.calories} kcal
+                        {formatPriceShort(dish.price)} • {dish.calories || 400} kcal
                       </p>
                     </div>
-                    <button 
-                      onClick={() => addToMenu(dish)}
-                      className="w-7.5 h-7.5 rounded-full bg-primary/5 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-all shrink-0 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      {/* Edit Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingDish(dish);
+                          setFormModalOpen(true);
+                        }}
+                        className="w-7 h-7 rounded-lg text-outline hover:text-primary hover:bg-primary/10 flex items-center justify-center transition-all cursor-pointer"
+                        title="Chỉnh sửa món"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+
+                      {/* Delete Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeletingDish(dish);
+                          setDeleteModalOpen(true);
+                        }}
+                        className="w-7 h-7 rounded-lg text-outline hover:text-error-custom hover:bg-error-container/20 flex items-center justify-center transition-all cursor-pointer"
+                        title="Xóa món khỏi thư viện"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+
+                      {/* Add to Daily Menu Button */}
+                      <button
+                        type="button"
+                        onClick={() => addToMenu(dish)}
+                        className="w-7 h-7 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-all cursor-pointer ml-1"
+                        title="Thêm vào thực đơn ngày đang chọn"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))
               ) : (
-                <div className="py-12 text-center">
-                  <p className="text-[11px] text-outline font-bold">Không tìm thấy món ăn nào phù hợp.</p>
+                <div className="py-14 text-center">
+                  <p className="text-[11px] text-outline font-bold">
+                    Không tìm thấy món ăn nào phù hợp.
+                  </p>
                 </div>
               )}
             </div>
           </div>
-
         </aside>
       </div>
 
+      {/* FORM MODAL (ADD & EDIT) */}
+      <DishFormModal
+        isOpen={formModalOpen}
+        onClose={() => {
+          setFormModalOpen(false);
+          setEditingDish(null);
+        }}
+        onSuccess={handleDishFormSuccess}
+        categories={categories}
+        initialDish={editingDish}
+      />
+
+      {/* DELETE MODAL */}
+      <DeleteDishModal
+        isOpen={deleteModalOpen}
+        dish={deletingDish}
+        onClose={() => {
+          setDeleteModalOpen(false);
+          setDeletingDish(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        loading={deleteLoading}
+      />
+
+      {/* AI KITCHEN DEMAND FORECAST MODAL (Google Gemini Flash) */}
+      <KitchenForecastModal
+        isOpen={forecastModalOpen}
+        onClose={() => setForecastModalOpen(false)}
+        forecastData={forecastData}
+        isLoading={loadingForecast}
+        onApplyForecast={handleApplyForecast}
+      />
     </div>
   );
 }

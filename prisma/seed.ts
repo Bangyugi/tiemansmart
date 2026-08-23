@@ -150,6 +150,35 @@ async function main() {
     },
   ]
 
+  // Bổ sung các món cơm văn phòng từ dataset cào
+  try {
+    const fs = await import('fs')
+    const path = await import('path')
+    const crawledPath = path.join(process.cwd(), 'data', 'crawled-comvanphong-dishes.json')
+    if (fs.existsSync(crawledPath)) {
+      const crawled = JSON.parse(fs.readFileSync(crawledPath, 'utf-8'))
+      for (const item of crawled) {
+        const catId = createdCategories[item.categorySlug] || createdCategories['com-van-phong']
+        if (catId) {
+          dishes.push({
+            name: item.name,
+            description: item.description,
+            price: item.price,
+            categoryId: catId,
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+            fat: item.fat,
+            tags: item.tags,
+            ...(item.imageUrl ? { imageUrl: item.imageUrl } : {}),
+          })
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('⚠️ Could not load crawled dishes dataset:', e)
+  }
+
   const createdDishes = []
   for (const dish of dishes) {
     const existing = await prisma.dish.findFirst({ where: { name: dish.name } })

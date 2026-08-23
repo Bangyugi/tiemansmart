@@ -20,6 +20,7 @@ import {
   ChefHat
 } from "lucide-react";
 import { getAdminDashboardMetricsAction, AdminDashboardMetricsDto, DashboardPeriod } from "@/app/actions/analytics";
+import { SmartKitchenInsightsWidget } from "@/components/admin/SmartKitchenInsightsWidget";
 
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -236,6 +237,9 @@ export default function AdminDashboardPage() {
           );
         })}
       </div>
+
+      {/* AI SMART KITCHEN INSIGHTS WIDGET (Google Gemini Flash) */}
+      <SmartKitchenInsightsWidget />
 
       {/* QUICK LINKS BENTO AREA */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">

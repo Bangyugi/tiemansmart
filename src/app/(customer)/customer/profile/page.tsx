@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -21,10 +21,17 @@ import {
   CheckCircle2,
   Calendar,
   Sparkles,
-  Flame
+  Flame,
+  Loader2,
 } from "lucide-react";
 
-import { getCurrentUserProfile, updateUserProfile, UserProfile } from "@/app/actions/auth";
+import {
+  getCurrentUserProfile,
+  updateUserProfile,
+  changePasswordAction,
+  uploadUserAvatarAction,
+  UserProfile,
+} from "@/app/actions/auth";
 import { ProfileHeroSkeleton, FormFieldsSkeleton } from "@/components/skeletons/CustomerSkeletons";
 import { toast } from "@/lib/toast";
 
@@ -42,28 +49,31 @@ function ProfileContent() {
   // User Profile state
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Tab 1 state: Personal & Delivery
+  // Tab 1 state: Personal & Delivery (Khởi tạo rỗng, nạp từ DB)
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [company, setCompany] = useState("");
-  const [building, setBuilding] = useState("Tòa nhà Bitexco Financial Tower");
-  const [floor, setFloor] = useState("Tầng 8, Phòng 802");
-  const [deskNote, setDeskNote] = useState("Bàn 12 - Khu R&D (Gần cửa kính phía Đông)");
+  const [building, setBuilding] = useState("");
+  const [floor, setFloor] = useState("");
+  const [deskNote, setDeskNote] = useState("");
 
-  // Tab 2 state: Dietary preferences & kitchen notes
+  // Tab 2 state: Dietary preferences & kitchen notes (Nạp từ DB UserPreference)
   const [preferences, setPreferences] = useState({
-    eatClean: true,
-    highProtein: true,
+    eatClean: false,
+    highProtein: false,
     lowCal: false,
     vegan: false,
     lowCarb: false,
     keto: false
   });
-  const [allergies, setAllergies] = useState<string[]>(["Tôm/Hải sản", "Đậu nành"]);
+  const [allergies, setAllergies] = useState<string[]>([]);
   const [newAllergy, setNewAllergy] = useState("");
-  const [kitchenNote, setKitchenNote] = useState("Nước sốt để riêng, cơm bớt ngọt, không dùng mì chính (MSG).");
+  const [kitchenNote, setKitchenNote] = useState("");
 
   // Tab 3 state: Financial & Debt
   const [currentDebt, setCurrentDebt] = useState(0);
@@ -84,18 +94,29 @@ function ProfileContent() {
         const profile = await getCurrentUserProfile();
         if (profile) {
           setUserProfile(profile);
-          setFullName(profile.fullName);
-          setPhone(profile.phone);
-          setEmail(profile.email);
-          setCompany(profile.companyName);
-          setBuilding(profile.companyAddress || "Tòa nhà Bitexco Financial Tower");
-          setCurrentDebt(profile.currentDebt);
-          setDebtLimit(profile.debtLimit);
+          setFullName(profile.fullName || "");
+          setPhone(profile.phone || "");
+          setEmail(profile.email || "");
+          setCompany(profile.companyName || "");
+          setBuilding(profile.companyAddress || "");
+          setCurrentDebt(profile.currentDebt || 0);
+          setDebtLimit(profile.debtLimit || 300000);
           if (profile.preferences?.note) {
             setKitchenNote(profile.preferences.note);
           }
           if (profile.preferences?.dislikedTags) {
             setAllergies(profile.preferences.dislikedTags);
+          }
+          if (profile.preferences?.favoriteTags) {
+            const favs = profile.preferences.favoriteTags;
+            setPreferences({
+              eatClean: favs.includes("eatClean") || favs.includes("eat_clean"),
+              highProtein: favs.includes("highProtein") || favs.includes("giàu_đạm"),
+              lowCal: favs.includes("lowCal") || favs.includes("ít_calo"),
+              vegan: favs.includes("vegan") || favs.includes("món_chay"),
+              lowCarb: favs.includes("lowCarb") || favs.includes("low_carb"),
+              keto: favs.includes("keto")
+            });
           }
         }
       } finally {
@@ -153,20 +174,65 @@ function ProfileContent() {
     setAllergies(allergies.filter((a) => a !== item));
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ảnh quá lớn!", "Vui lòng chọn ảnh có kích thước dưới 5MB.");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await uploadUserAvatarAction(formData);
+      if (res.success && res.avatarUrl) {
+        setUserProfile((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl } : null));
+        toast.success("Tải ảnh thành công!", "Ảnh đại diện mới đã được cập nhật.");
+      } else {
+        toast.error("Tải ảnh thất bại!", res.error || "Không thể cập nhật ảnh đại diện.");
+      }
+    } catch (err: any) {
+      toast.error("Lỗi tải ảnh!", err.message || "Đã xảy ra lỗi khi tải ảnh.");
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
       toast.warning("Thiếu thông tin!", "Vui lòng điền đầy đủ thông tin mật khẩu!");
+      return;
+    }
+    if (newPassword.length < 8) {
+      toast.error("Mật khẩu quá ngắn!", "Mật khẩu mới phải chứa ít nhất 8 ký tự.");
       return;
     }
     if (newPassword !== confirmPassword) {
       toast.error("Không trùng khớp!", "Mật khẩu mới và xác nhận mật khẩu không giống nhau.");
       return;
     }
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    toast.success("Đổi mật khẩu thành công!", "Mật khẩu mới đã được cập nhật thành công.");
+
+    setIsChangingPassword(true);
+    try {
+      const res = await changePasswordAction({ currentPassword, newPassword });
+      if (res.success) {
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        toast.success("Đổi mật khẩu thành công!", "Mật khẩu mới của bạn đã được cập nhật thành công.");
+      } else {
+        toast.error("Đổi mật khẩu thất bại!", res.error || "Không thể đổi mật khẩu.");
+      }
+    } catch (err: any) {
+      toast.error("Lỗi đổi mật khẩu!", err.message || "Đã xảy ra lỗi.");
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   return (
@@ -208,17 +274,30 @@ function ProfileContent() {
             
             {/* Avatar with Camera Badge */}
             <div className="relative group flex-shrink-0">
-              <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white shadow-md bg-surface">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleAvatarChange}
+                accept="image/*"
+                className="hidden"
+              />
+              <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white shadow-md bg-surface relative">
                 <img
                   src={userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"}
                   alt={fullName || "User Avatar"}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover transition-opacity ${isUploadingAvatar ? "opacity-40" : "opacity-100"}`}
                 />
+                {isUploadingAvatar && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                    <Loader2 className="w-6 h-6 text-white animate-spin" />
+                  </div>
+                )}
               </div>
               <button
                 type="button"
-                onClick={() => toast.info("Thông báo tính năng", "Tính năng tải ảnh đại diện sẽ sẵn sàng trong phiên bản tiếp theo!")}
-                className="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full shadow-md hover:scale-110 transition-transform cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploadingAvatar}
+                className="absolute bottom-0 right-0 p-2 bg-primary text-white rounded-full shadow-md hover:scale-110 transition-transform cursor-pointer disabled:opacity-50"
                 title="Đổi ảnh đại diện"
               >
                 <Camera className="w-4 h-4" />
@@ -505,13 +584,12 @@ function ProfileContent() {
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => toast.info("Thanh toán VietQR", "Vui lòng sử dụng ứng dụng ngân hàng để quét mã VietQR thanh toán nợ.")}
-                className="flex items-center gap-2 bg-primary text-on-primary font-bold px-5 py-3 rounded-xl shadow-md hover:bg-primary/90 transition-colors cursor-pointer"
+              <Link
+                href="/customer"
+                className="flex items-center gap-2 bg-primary text-on-primary font-bold px-5 py-3 rounded-xl shadow-md hover:bg-primary/90 transition-colors cursor-pointer text-xs"
               >
-                <CreditCard className="w-4 h-4" /> Thanh toán nợ ngay
-              </button>
+                <CreditCard className="w-4 h-4" /> Mở thanh toán VietQR
+              </Link>
             </div>
 
             {/* Nutrition Stats Cards */}
@@ -591,9 +669,19 @@ function ProfileContent() {
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="flex items-center gap-2 bg-primary text-on-primary font-bold px-5 py-2.5 rounded-xl shadow-md hover:bg-primary/90 transition-colors cursor-pointer text-xs"
+                  disabled={isChangingPassword}
+                  className="flex items-center gap-2 bg-primary text-on-primary font-bold px-5 py-2.5 rounded-xl shadow-md hover:bg-primary/90 transition-colors cursor-pointer text-xs disabled:opacity-50"
                 >
-                  <Lock className="w-3.5 h-3.5" /> Đổi mật khẩu
+                  {isChangingPassword ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Đang xử lý...
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-3.5 h-3.5" /> Đổi mật khẩu
+                    </>
+                  )}
                 </button>
               </div>
             </form>

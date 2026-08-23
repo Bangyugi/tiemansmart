@@ -24,14 +24,6 @@ export default function OnboardingPage() {
       .then((res) => {
         if (res && res.length > 0) {
           setCompanies(res);
-        } else {
-          // Fallback partner companies if DB empty
-          setCompanies([
-            { id: "comp-fpt", name: "FPT Software" },
-            { id: "comp-viettel", name: "Viettel Telecom" },
-            { id: "comp-vng", name: "VNG Corporation" },
-            { id: "comp-techglobal", name: "TechGlobal Solutions" },
-          ]);
         }
       })
       .catch((err) => {

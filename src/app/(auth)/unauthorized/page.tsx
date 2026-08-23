@@ -59,13 +59,17 @@ export default function UnauthorizedPage() {
             Về Trang Khách Hàng (Customer Portal)
           </Link>
 
-          <Link
-            href="/login"
-            className="w-full py-2.5 px-4 bg-surface-container-high text-on-surface font-semibold text-xs rounded-xl border border-outline-variant/30 flex items-center justify-center gap-2 hover:bg-surface-container transition-all"
+          <button
+            type="button"
+            onClick={async () => {
+              await signOutAction();
+              window.location.href = "/login";
+            }}
+            className="w-full py-2.5 px-4 bg-surface-container-high text-on-surface font-semibold text-xs rounded-xl border border-outline-variant/30 flex items-center justify-center gap-2 hover:bg-surface-container transition-all cursor-pointer"
           >
             <LogIn className="w-4 h-4 text-primary" />
             Đăng nhập tài khoản Admin khác
-          </Link>
+          </button>
 
           <form action={signOutAction} className="w-full pt-1">
             <button

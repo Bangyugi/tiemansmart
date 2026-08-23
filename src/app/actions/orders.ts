@@ -596,3 +596,81 @@ export async function getAdminDailyOrderSummaryAction(
     return { success: false, error: 'Lỗi tải báo cáo tổng hợp đơn hàng.' };
   }
 }
+
+export interface SubmitDebtPaymentInput {
+  amount: number;
+  note?: string;
+}
+
+export async function submitDebtPaymentAction(
+  data: SubmitDebtPaymentInput
+): Promise<ActionResult<{ transactionId: string; newDebt: number; paidAmount: number }>> {
+  try {
+    const supabase = await createClient();
+    const { data: { user: authUser } } = await supabase.auth.getUser();
+
+    if (!authUser) {
+      return { success: false, error: 'Vui lòng đăng nhập để thực hiện thanh toán.' };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: authUser.id },
+    });
+
+    if (!user || user.status !== UserStatus.ACTIVE) {
+      return { success: false, error: 'Tài khoản chưa được kích hoạt hoặc đang bị khóa.' };
+    }
+
+    const paymentAmount = Number(data.amount);
+    if (isNaN(paymentAmount) || paymentAmount <= 0) {
+      return { success: false, error: 'Số tiền thanh toán không hợp lệ.' };
+    }
+
+    const currentDebtNum = Number(user.currentDebt);
+    if (currentDebtNum <= 0) {
+      return { success: false, error: 'Tài khoản của bạn hiện không có dư nợ cần thanh toán.' };
+    }
+
+    // Số nợ mới sau khi thanh toán
+    const actualPayAmount = Math.min(paymentAmount, currentDebtNum);
+    const newDebt = Math.max(0, currentDebtNum - actualPayAmount);
+
+    const transaction = await prisma.$transaction(async (tx) => {
+      // 1. Cập nhật giảm nợ người dùng
+      await tx.user.update({
+        where: { id: user.id },
+        data: { currentDebt: newDebt },
+      });
+
+      // 2. Tạo bản ghi giao dịch thanh toán
+      const txRecord = await tx.debtTransaction.create({
+        data: {
+          userId: user.id,
+          amount: actualPayAmount,
+          type: TransactionType.PAYMENT,
+          note: data.note?.trim() || `Khách hàng chuyển khoản VietQR thanh toán nợ (${Math.round(actualPayAmount).toLocaleString('vi-VN')}đ)`,
+        },
+      });
+
+      return txRecord;
+    });
+
+    revalidatePath('/customer');
+    revalidatePath('/admin/financial-reporting');
+    revalidatePath('/admin');
+
+    return {
+      success: true,
+      data: {
+        transactionId: transaction.id,
+        newDebt,
+        paidAmount: actualPayAmount,
+      },
+      message: `Thanh toán thành công ${Math.round(actualPayAmount).toLocaleString('vi-VN')}đ! Số dư nợ đã được cập nhật.`,
+    };
+  } catch (error) {
+    console.error('[submitDebtPaymentAction] Error:', error);
+    return { success: false, error: 'Đã xảy ra lỗi khi xử lý thanh toán công nợ.' };
+  }
+}
+

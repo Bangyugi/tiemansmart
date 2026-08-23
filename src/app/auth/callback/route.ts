@@ -36,8 +36,14 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}/onboarding`)
     }
 
-    // If missing Prisma user or missing phone/companyId -> redirect to /onboarding
-    if (!dbUser || !dbUser.phone || !dbUser.companyId) {
+    // If missing Prisma user or missing valid phone/companyId -> redirect to /onboarding
+    if (
+      !dbUser ||
+      !dbUser.phone ||
+      dbUser.phone === '0000000000' ||
+      dbUser.phone.startsWith('TEMP_') ||
+      !dbUser.companyId
+    ) {
       return NextResponse.redirect(`${origin}/onboarding`)
     }
 

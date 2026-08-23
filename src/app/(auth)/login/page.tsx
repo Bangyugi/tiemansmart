@@ -48,12 +48,12 @@ export default function LoginPage() {
     setServerError("");
 
     const res = await signInWithEmail({ identity, password });
-    setLoading(false);
 
     if (res.error) {
+      setLoading(false);
       setServerError(res.error);
     } else if (res.redirectUrl) {
-      router.push(res.redirectUrl);
+      window.location.href = res.redirectUrl;
     }
   };
 

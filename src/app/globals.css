@@ -118,15 +118,3 @@ body {
     display: none;
   }
 }
-
-@utility skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--color-surface-container) 25%,
-    var(--color-surface-container-high) 37%,
-    var(--color-surface-container) 63%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.8s infinite ease-in-out;
-}
-
