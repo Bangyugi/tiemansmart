@@ -8,14 +8,11 @@ import {
   Calendar, 
   Clock, 
   CheckCircle2, 
-  AlertCircle, 
   XCircle, 
   Copy, 
   Check, 
   QrCode, 
-  Utensils, 
   Loader2, 
-  ArrowRight,
   TrendingDown,
   TrendingUp,
   Sparkles
@@ -47,6 +44,38 @@ const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
+const getStatusText = (status: string) => {
+  switch (status) {
+    case "PENDING":
+      return "Chờ nhận đơn";
+    case "PREPARING":
+      return "Bếp đang nấu";
+    case "DELIVERING":
+      return "Đang giao cơm";
+    case "DELIVERED":
+      return "Đã nhận cơm";
+    case "CANCELLED":
+      return "Đã hủy";
+    default:
+      return status;
+  }
+};
+
+const getTransactionTypeText = (type: string) => {
+  switch (type) {
+    case "ORDER":
+      return "Đặt cơm (ghi nợ)";
+    case "PAYMENT":
+      return "Thanh toán nợ VietQR";
+    case "REFUND":
+      return "Hoàn tiền hủy đơn";
+    case "ADJUSTMENT":
+      return "Điều chỉnh hạn mức";
+    default:
+      return type;
+  }
+};
+
 export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = ({
   activeView,
   onClose,
@@ -65,7 +94,6 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
   onPreOrder,
   orderingPlanDate,
 }) => {
-  // Tabs within management view
   const [currentTab, setCurrentTab] = useState<"orders" | "wallet" | "plans">(activeView || "orders");
   const [payAmount, setPayAmount] = useState<number>(currentDebt > 0 ? currentDebt : 50000);
   const [showQRModal, setShowQRModal] = useState(false);
@@ -77,6 +105,12 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
       setCurrentTab(activeView);
     }
   }, [activeView]);
+
+  React.useEffect(() => {
+    if (currentDebt > 0) {
+      setPayAmount(currentDebt);
+    }
+  }, [currentDebt]);
 
   if (!activeView) return null;
 
@@ -223,16 +257,16 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
                         </div>
                         <div className="text-right">
                           <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                            order.status === "COMPLETED"
+                            order.status === "DELIVERED"
                               ? "bg-emerald-100 text-emerald-800"
                               : order.status === "CANCELLED"
                               ? "bg-stone-200 text-stone-600"
                               : "bg-amber-100 text-amber-900"
                           }`}>
-                            {order.status === "COMPLETED" && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                            {order.status === "DELIVERED" && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
                             {order.status === "CANCELLED" && <XCircle className="w-3 h-3 text-stone-500" />}
-                            {order.status !== "COMPLETED" && order.status !== "CANCELLED" && <Clock className="w-3 h-3 text-amber-700 animate-spin" />}
-                            <span>{order.statusText}</span>
+                            {order.status !== "DELIVERED" && order.status !== "CANCELLED" && <Clock className="w-3 h-3 text-amber-700 animate-spin" />}
+                            <span>{getStatusText(order.status)}</span>
                           </span>
                         </div>
                       </div>
@@ -244,7 +278,7 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
                             <span>
                               {item.dishName} <strong className="text-stone-900">x{item.quantity}</strong>
                             </span>
-                            <span className="font-semibold text-stone-900">{formatPrice(item.subtotal)}đ</span>
+                            <span className="font-semibold text-stone-900">{formatPrice(item.price * item.quantity)}đ</span>
                           </div>
                         ))}
                       </div>
@@ -264,7 +298,7 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
                           </strong>
                         </div>
 
-                        {order.canCancel && !isLocked && (
+                        {order.status !== "CANCELLED" && order.status !== "DELIVERED" && !isLocked && (
                           <button
                             type="button"
                             disabled={cancellingOrderId === order.id}
@@ -352,22 +386,22 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
                       >
                         <div className="flex items-center gap-2.5">
                           <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                            tx.type === "PAYMENT"
+                            tx.type === "PAYMENT" || tx.type === "REFUND"
                               ? "bg-emerald-100 text-emerald-700"
                               : "bg-red-100 text-red-700"
                           }`}>
-                            {tx.type === "PAYMENT" ? <TrendingDown className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
+                            {tx.type === "PAYMENT" || tx.type === "REFUND" ? <TrendingDown className="w-4 h-4" /> : <TrendingUp className="w-4 h-4" />}
                           </span>
                           <div>
-                            <p className="font-bold text-stone-800">{tx.description || tx.typeText}</p>
-                            <p className="text-[10px] text-stone-400">{tx.createdAtFormatted}</p>
+                            <p className="font-bold text-stone-800">{tx.note || getTransactionTypeText(tx.type)}</p>
+                            <p className="text-[10px] text-stone-400">{new Date(tx.date).toLocaleDateString("vi-VN")}</p>
                           </div>
                         </div>
                         <div className="text-right">
                           <span className={`font-black ${
-                            tx.type === "PAYMENT" ? "text-emerald-600" : "text-[#B5292F]"
+                            tx.type === "PAYMENT" || tx.type === "REFUND" ? "text-emerald-600" : "text-[#B5292F]"
                           }`}>
-                            {tx.type === "PAYMENT" ? "-" : "+"}{formatPrice(tx.amount)}đ
+                            {tx.type === "PAYMENT" || tx.type === "REFUND" ? "-" : "+"}{formatPrice(tx.amount)}đ
                           </span>
                         </div>
                       </div>
@@ -388,6 +422,8 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
                   <div className="text-center py-12 text-stone-400">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#B5292F]" />
                   </div>
+                ) : weeklyPlans.length === 0 ? (
+                  <p className="text-xs text-stone-400 text-center py-8">Chưa có kế hoạch thực đơn tuần nào được công bố.</p>
                 ) : (
                   weeklyPlans.map((day) => (
                     <div
@@ -403,43 +439,47 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
                         </div>
                         {day.userOrder && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                            Đã đặt suất
+                            Đã đặt: {day.userOrder.dishName}
                           </span>
                         )}
                       </div>
 
                       <div className="space-y-2">
-                        {day.items.map((dish) => (
-                          <div
-                            key={dish.id}
-                            className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#FAF7F2] border border-stone-200/60"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <img
-                                src={dish.imageUrl}
-                                alt={dish.name}
-                                className="w-9 h-9 rounded-lg object-cover bg-stone-200 shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold text-stone-800 truncate">{dish.name}</p>
-                                <p className="text-[11px] font-semibold text-[#B5292F]">{formatPrice(dish.price)}đ</p>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              disabled={orderingPlanDate === day.date}
-                              onClick={() => onPreOrder(day.date, dish.id, dish.name)}
-                              className="px-3 py-1 rounded-lg bg-[#B5292F] text-white hover:bg-[#9E1B21] text-xs font-bold transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                        {(!day.items || day.items.length === 0) ? (
+                          <p className="text-xs text-stone-400 italic py-2">Chưa có món cho ngày này</p>
+                        ) : (
+                          day.items.map((dish) => (
+                            <div
+                              key={dish.id}
+                              className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#FAF7F2] border border-stone-200/60"
                             >
-                              {orderingPlanDate === day.date ? (
-                                <Loader2 className="w-3 h-3 animate-spin" />
-                              ) : (
-                                "Đặt trước"
-                              )}
-                            </button>
-                          </div>
-                        ))}
+                              <div className="flex items-center gap-2 min-w-0">
+                                <img
+                                  src={dish.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=120&q=80"}
+                                  alt={dish.name}
+                                  className="w-9 h-9 rounded-lg object-cover bg-stone-200 shrink-0"
+                                />
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-stone-800 truncate">{dish.name}</p>
+                                  <p className="text-[11px] font-semibold text-[#B5292F]">{formatPrice(dish.price)}đ</p>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                disabled={orderingPlanDate === day.date}
+                                onClick={() => onPreOrder(day.date, dish.id, dish.name)}
+                                className="px-3 py-1 rounded-lg bg-[#B5292F] text-white hover:bg-[#9E1B21] text-xs font-bold transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                              >
+                                {orderingPlanDate === day.date ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  "Đặt trước"
+                                )}
+                              </button>
+                            </div>
+                          ))
+                        )}
                       </div>
                     </div>
                   ))
@@ -458,7 +498,7 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-stone-100 text-center animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center pb-2 border-b border-stone-100">
               <span className="text-xs font-bold uppercase tracking-wider text-stone-500">Quét mã VietQR trả nợ</span>
-              <button onClick={() => setShowQRModal(false)} className="text-stone-400 hover:text-stone-600">
+              <button onClick={() => setShowQRModal(false)} className="text-stone-400 hover:text-stone-600 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -476,7 +516,7 @@ export const CustomerManagementViews: React.FC<CustomerManagementViewsProps> = (
                 <span className="text-stone-500 truncate">Nội dung: <strong>{paymentContent}</strong></span>
                 <button
                   onClick={() => handleCopy(paymentContent)}
-                  className="p-1 rounded bg-white border border-stone-200 text-stone-600 hover:text-[#B5292F]"
+                  className="p-1 rounded bg-white border border-stone-200 text-stone-600 hover:text-[#B5292F] cursor-pointer"
                 >
                   {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                 </button>
