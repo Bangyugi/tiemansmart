@@ -14,7 +14,6 @@ import {
   Leaf,
   Flame,
   Sparkles,
-  Send,
   Search,
   Bell,
   Settings,
@@ -28,7 +27,6 @@ import {
   ArrowRight,
   Lock,
   AlertTriangle,
-  MessageSquare,
   Zap,
   CheckSquare,
   Calendar,
@@ -57,54 +55,81 @@ import {
   CustomerPaymentRequestItemDto
 } from "@/app/actions/payments";
 import { UserProfilePopover } from "@/components/ui/UserProfilePopover";
-import { WelcomeCardSkeleton, HeaderUserSkeleton } from "@/components/skeletons/CustomerSkeletons";
+import {
+  WelcomeCardSkeleton,
+  HeaderUserSkeleton,
+  AllowanceCardSkeleton,
+  CutoffStatusSkeleton,
+  WalletSummarySkeleton,
+  DishCardSkeleton
+} from "@/components/skeletons/CustomerSkeletons";
+import { BANK_CONFIG } from "@/lib/bankConfig";
+
+import { useCustomerStore, CustomerDishItem } from "@/stores/useCustomerStore";
+import { useCartStore, CartItem } from "@/stores/useCartStore";
+import { useUiStore } from "@/stores/useUiStore";
+
+export type { CustomerDishItem };
 
 // Định dạng tiền tệ nhất quán (deterministic) tránh lỗi Hydration Mismatch (SSR và Client)
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
-export interface CustomerDishItem {
-  id: string;
-  name: string;
-  description: string;
-  price: number;
-  category: string;
-  categoryName: string;
-  tags: string[];
-  imageUrl: string;
-  calories: number;
-  isAvailable: boolean;
-}
-
-interface CartItem {
-  id: string;
-  name: string;
-  price: number;
-  quantity: number;
-  imageUrl: string;
-}
-
-interface Message {
-  id: string;
-  sender: "ai" | "user";
-  text: string;
-  dishId?: string; // If recommendation, links to a dish
-}
-
 export default function CustomerPage() {
   // Navigation states
-  const [activeTab, setActiveTab] = useState("shop"); // shop | plans | orders | wal  // E-commerce state
-  const [dishes, setDishes] = useState<CustomerDishItem[]>([]);
-  const [isLoadingDishes, setIsLoadingDishes] = useState(true);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [showCart, setShowCart] = useState(false);
+  const [activeTab, setActiveTab] = useState("shop"); // shop | plans | orders | wallet | settings
 
-  // Allowance & Debt states
-  const [currentDebt, setCurrentDebt] = useState(0);
-  const [debtLimit, setDebtLimit] = useState(300000);
+  // Zustand Stores
+  const {
+    userProfile,
+    isLoadingProfile,
+    currentDebt,
+    debtLimit,
+    todayDishes: dishes,
+    isLoadingDishes,
+    isTodayLocked,
+    cutoffStatus,
+    userOrders,
+    isLoadingOrders,
+    cancellingOrderId,
+    transactions,
+    isLoadingTransactions,
+    paymentRequests,
+    isLoadingPaymentRequests,
+    weeklyPlans,
+    isLoadingWeeklyPlans,
+    orderingPlanDate,
+    fetchInitialData,
+    fetchOrders: loadOrders,
+    fetchDebtDetails: loadDebtDetails,
+    fetchPaymentRequests: loadPaymentRequests,
+    checkoutOrder,
+    cancelOrder,
+    submitDebtPayment,
+    preOrderWeeklyPlan,
+  } = useCustomerStore();
+
+  const {
+    items: cart,
+    orderNote,
+    setOrderNote,
+    clearCart,
+    updateQuantity,
+    removeItem: removeFromCart,
+    addItem,
+  } = useCartStore();
+
+  const {
+    isCartOpen: showCart,
+    setCartOpen: setShowCart,
+    activeManagementView,
+    setActiveManagementView,
+    searchQuery,
+    setSearchQuery,
+    categoryFilter,
+    setCategoryFilter,
+  } = useUiStore();
 
   // Cart animation states
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
@@ -113,51 +138,26 @@ export default function CustomerPage() {
   // Cut-off time configuration (10:00 AM)
   const [timeRemaining, setTimeRemaining] = useState("");
   const [isLocked, setIsLocked] = useState(false);
-  const [simulateLocked, setSimulateLocked] = useState(false);
-
-  // AI Assistant Chatbot state
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: "1",
-      sender: "ai",
-      text: "Xin chào! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!"
-    }
-  ]);
-  const [chatInput, setChatInput] = useState("");
-  const [isThinking, setIsThinking] = useState(false);
-  const [showAiChat, setShowAiChat] = useState(false);
-
-  // User orders history (Live data from DB)
-  const [userOrders, setUserOrders] = useState<CustomerOrderDto[]>([]);
-  const [isLoadingOrders, setIsLoadingOrders] = useState(false);
-  const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
-
-  // Debt transactions history (Live data from DB)
-  const [transactions, setTransactions] = useState<CustomerDebtDetailsDto['transactions']>([]);
-  const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
-
-  // Pre-ordering weekly dishes
-  const [weeklyPlans, setWeeklyPlans] = useState([
-    { day: "Thứ Hai", date: "20 Th07", dishName: "Bento Cá Hồi Áp Chảo", price: 85000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBpNTX0tMRQgLa_Ioa53o8SOfKqxX9uR1tZd9ZEO9vAnc9mcVUhorI7JpaF2btmgZZ1JLccl3Em8sULl6NQk1vzBGOSjbMVvT0UpHmoE3vdkSIRc_fxebsK8fUJmZI1hg9eGI3smzGHe4_u9CdXatvgJTbJaRTvR_BFzD97myKSpuTe5zFVR0dleR3ihTXo3MfkIg1BqIHr1-HCYG0STERZWIqcnkkmNPNr9qkOTLuF1cyvGGkd2tRXcg" },
-    { day: "Thứ Ba", date: "21 Th07", dishName: "Cơm Ức Gà Nướng Thảo Mộc", price: 70000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBirKKt-wcQ1_JrIIxrHcse6WeZgv7e3BjI89SnLwVLVCPJGzmXZI_TUBLmoGGVER5AAIBNrYTLloPra7x35HT5L0_KCRe_oh0UMGfLBu90pUkVPFfH_8NBmxQecnuKv2lOhcY9yzIMKl9DMp2l-VwT84mZMKGpUR8AWkbaGdFgu6n7A3fhtVg0bFBvH6_IS2VwGMfzvpAyd0yhghh2BMDGMSSYUr_o5m4QIhKhvplsgq8BKlwaiavjEw" },
-    { day: "Thứ Tư", date: "22 Th07", dishName: "Cơm Chay Ngũ Sắc Buddha Bowl", price: 80000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBOsh96jMAy2aYRr4cI5CSR-pRYUTLWlVAuEptlqLa-3JdjcuozyJPtg8TSweCU6I7jrtYRM568OAT-La71TZK79G6u-oIoTqwSw4SYTgjGUxQhNb_OehIwNbB3c_NphLEzi5IV-ZYyEpM2VdbFDJVmOXQfU1SWS1n84dbc4XyBXnuH23HgZ7m-IjL9C7PrbJJfoigqecvWqsJjDRcgXzU4CHG-22L27htBhqzWumtOvNGgtMayHzxiBQ" },
-    { day: "Thứ Năm", date: "23 Th07", dishName: "Thịt Bò Xào Tiêu Đen Gạo Lứt", price: 75000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuDS932Bz4crdfL3Sq65sAOBHUMA6YS4DhH3UT5REbJZJhZ2OAlfSIJmXGY81KCd0giy96ZIFDuGDC5uQU_xF9tHLx6X6Nm41VqD-J0mp2RzHElUZxZ5ZITyX9vrwqM1f6JUON_AJk0HDGmBqrIk_xnxqv9gSICZBtXgq88raBIqTOrcyAV2hIJ6otLcSaJYakCI-SCA8227GEQVO0mDoLEcqSHD3bK-3PoSmli40hnliyCTD4O0lr4I5A" },
-    { day: "Thứ Sáu", date: "24 Th07", dishName: "Bento Gà Áp Chảo Sốt Teriyaki", price: 60000, ordered: false, imageUrl: "https://lh3.googleusercontent.com/aida-public/AB6AXuBs5q80sRzRKYHFqNsl8d_zkWVeJgfKbQ8fph1QAVcMkXQTXgs_oE0QKjwoFtHLnZQs11GCjlvSR55XfxzhoCugRJvFoTgj2CsqqZ1_kLBMY2zajrl5wVwYVDcecskhy0e1pf_W7GOicQJysH6nKs4SqSdX6NkZzqC_Bw6_mDZkGbaqbIPL8hDFgHRp8Rm2V_uToy75wz-CoPe0kIWB0HYUnKr-YuDhsnjE2YovMF3nhGfkmt0ObUJHeg" }
-  ]);
 
   // Payment popup state & requests
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [payingAccrued, setPayingAccrued] = useState(false);
   const [customPayAmount, setCustomPayAmount] = useState<string>("");
-  const [paymentRequests, setPaymentRequests] = useState<CustomerPaymentRequestItemDto[]>([]);
-  const [isLoadingPaymentRequests, setIsLoadingPaymentRequests] = useState(false);
   const [copiedBank, setCopiedBank] = useState(false);
   const [copiedMemo, setCopiedMemo] = useState(false);
-  const [orderNote, setOrderNote] = useState("");
 
-  // User Profile state & time greeting
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  // Settings states
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileCompany, setProfileCompany] = useState("");
+  const [preferences, setPreferences] = useState({
+    lowCal: true,
+    highProtein: true,
+    vegan: false,
+    lowCarb: false
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [successToast, setSuccessToast] = useState("");
 
   const getGreetingTime = () => {
     const hour = new Date().getHours();
@@ -174,178 +174,66 @@ export default function CustomerPage() {
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  // Tải danh sách đơn hàng thực tế
-  const loadOrders = async () => {
-    setIsLoadingOrders(true);
-    try {
-      const res = await getCustomerOrdersAction();
-      if (res.success) {
-        setUserOrders(res.data);
-      }
-    } catch (err) {
-      console.error('Error loading customer orders:', err);
-    } finally {
-      setIsLoadingOrders(false);
-    }
-  };
-
-  // Tải thông tin công nợ & lịch sử giao dịch thực tế
-  const loadDebtDetails = async () => {
-    setIsLoadingTransactions(true);
-    try {
-      const res = await getCustomerDebtDetailsAction();
-      if (res.success) {
-        setCurrentDebt(res.data.currentDebt);
-        setDebtLimit(res.data.debtLimit);
-        setTransactions(res.data.transactions);
-      }
-    } catch (err) {
-      console.error('Error loading debt details:', err);
-    } finally {
-      setIsLoadingTransactions(false);
-    }
-  };
-
-  // Tải danh sách yêu cầu thanh toán
-  const loadPaymentRequests = async () => {
-    setIsLoadingPaymentRequests(true);
-    try {
-      const res = await getCustomerPaymentRequestsAction();
-      if (res.success && res.data) {
-        setPaymentRequests(res.data);
-      }
-    } catch (err) {
-      console.error('Error loading payment requests:', err);
-    } finally {
-      setIsLoadingPaymentRequests(false);
-    }
-  };
-
-  // 1. Tải Profile người dùng
+  // Tải dữ liệu toàn bộ khi load trang
   useEffect(() => {
-    async function loadProfile() {
-      setIsLoadingProfile(true);
-      try {
-        const profile = await getCurrentUserProfile();
-        if (profile) {
-          setUserProfile(profile);
-          setProfileName(profile.fullName);
-          setProfilePhone(profile.phone);
-          setProfileCompany(profile.companyName);
-          setCurrentDebt(profile.currentDebt);
-          setDebtLimit(profile.debtLimit);
+    fetchInitialData();
+  }, [fetchInitialData]);
 
-          setMessages((prev) =>
-            prev.map((msg, i) =>
-              i === 0
-                ? {
-                  ...msg,
-                  text: `Xin chào ${profile.fullName}! Hôm nay bạn muốn ăn trưa gì? Tôi có thể đề xuất các món ăn giàu dinh dưỡng và ít calo phù hợp với bạn!`
-                }
-                : msg
-            )
-          );
-        }
-      } finally {
-        setIsLoadingProfile(false);
-      }
-    }
-    loadProfile();
-    loadOrders();
-    loadDebtDetails();
-    loadPaymentRequests();
-  }, []);
-
-  // 2. Tải Thực đơn hôm nay đã được Admin xuất bản
+  // Cập nhật Profile form khi profile tải xong
   useEffect(() => {
-    async function loadTodayMenu() {
-      setIsLoadingDishes(true);
-      try {
-        const todayKey = getTodayKey();
-        const items = await getDailyMenuAction(todayKey);
-        if (items && items.length > 0) {
-          setDishes(
-            items.map((item) => ({
-              id: item.dish.id,
-              name: item.dish.name,
-              description: item.dish.description || 'Món ăn dinh dưỡng phục vụ chuẩn vị nhà làm.',
-              price: item.dish.price,
-              category: item.dish.category?.slug || 'com-van-phong',
-              categoryName: item.dish.category?.name || 'Cơm văn phòng',
-              tags: item.dish.tags && item.dish.tags.length > 0 ? item.dish.tags : ['Bán chạy'],
-              imageUrl: item.dish.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
-              calories: item.dish.calories || 400,
-              isAvailable: item.dish.isAvailable,
-            }))
-          );
-        } else {
-          setDishes([]);
-        }
-      } catch (err) {
-        console.error('Error loading today menu:', err);
-        setDishes([]);
-      } finally {
-        setIsLoadingDishes(false);
-      }
+    if (userProfile) {
+      if (userProfile.fullName) setProfileName(userProfile.fullName);
+      if (userProfile.phone) setProfilePhone(userProfile.phone);
+      if (userProfile.companyName) setProfileCompany(userProfile.companyName);
     }
-    loadTodayMenu();
-  }, []);
-
-  // Settings states
-  const [profileName, setProfileName] = useState("Alex");
-  const [profilePhone, setProfilePhone] = useState("0901234567");
-  const [profileCompany, setProfileCompany] = useState("TechGlobal Solutions");
-  const [preferences, setPreferences] = useState({
-    lowCal: true,
-    highProtein: true,
-    vegan: false,
-    lowCarb: false
-  });
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [successToast, setSuccessToast] = useState("");
+  }, [userProfile]);
 
   // Notification states
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfilePopover, setShowProfilePopover] = useState(false);
-  const [notifications, setNotifications] = useState([
-    { id: 1, text: "Đơn hàng Salad Bơ của bạn đã được chuyển tới bếp.", time: "10 phút trước", read: false },
-    { id: 2, text: "Hạn mức nợ của bạn đã đạt 40% (120,000đ).", time: "1 giờ trước", read: false }
-  ]);
+  const [notifications, setNotifications] = useState<Array<{ id: number; text: string; time: string; read: boolean }>>([]);
 
-  const chatEndRef = useRef<HTMLDivElement>(null);
   const cartBouncingRef = useRef<boolean>(false);
   const [bounceCart, setBounceCart] = useState(false);
 
-  // Calc remaining time to 10:00 AM
+  // Calc remaining time to 10:00 AM / Server Cutoff Status
   useEffect(() => {
     const updateCountdown = () => {
-      if (simulateLocked) {
+      if (isTodayLocked || cutoffStatus?.isLocked) {
         setIsLocked(true);
-        setTimeRemaining("Đã khóa sổ (10:00 sáng)");
+        setTimeRemaining("Đã khóa sổ");
         return;
       }
 
-      // Tạm thời mở khóa sổ để cho phép test các tính năng của web
-      setIsLocked(false);
-      setTimeRemaining("Đang mở nhận đơn (Test)");
+      // Kiểm tra mốc 10:00 AM
+      const now = new Date();
+      const cutoff = new Date();
+      cutoff.setHours(10, 0, 0, 0);
+
+      const diff = cutoff.getTime() - now.getTime();
+      if (diff <= 0) {
+        setIsLocked(true);
+        setTimeRemaining("Đã khóa sổ (10:00 sáng)");
+      } else {
+        setIsLocked(false);
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+        setTimeRemaining(
+          `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+        );
+      }
     };
 
     updateCountdown();
     const interval = setInterval(updateCountdown, 1000);
     return () => clearInterval(interval);
-  }, [simulateLocked]);
+  }, [isTodayLocked, cutoffStatus]);
 
   // Scroll to top on initial page load / reload
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  // Scroll to bottom of chat only when AI Chat popup is open
-  useEffect(() => {
-    if (showAiChat) {
-      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, isThinking, showAiChat]);
 
   // Handle adding to cart with rich cursor-anchored animations
   const addToCart = (dish: CustomerDishItem, event?: React.MouseEvent) => {
@@ -354,15 +242,7 @@ export default function CustomerPage() {
       return;
     }
 
-    setCart((prevCart) => {
-      const existingItem = prevCart.find((item) => item.id === dish.id);
-      if (existingItem) {
-        return prevCart.map((item) =>
-          item.id === dish.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
-      return [...prevCart, { id: dish.id, name: dish.name, price: dish.price, quantity: 1, imageUrl: dish.imageUrl }];
-    });
+    addItem({ id: dish.id, name: dish.name, price: dish.price, imageUrl: dish.imageUrl }, 1);
 
     // 1. Button active state animation
     setJustAddedId(dish.id);
@@ -383,24 +263,6 @@ export default function CustomerPage() {
     // 3. Cart icon bouncing & shaking animation
     setBounceCart(true);
     setTimeout(() => setBounceCart(false), 500);
-  };
-
-  const updateQuantity = (id: string, delta: number) => {
-    setCart((prevCart) =>
-      prevCart
-        .map((item) => {
-          if (item.id === id) {
-            const newQty = item.quantity + delta;
-            return newQty > 0 ? { ...item, quantity: newQty } : null;
-          }
-          return item;
-        })
-        .filter(Boolean) as CartItem[]
-    );
-  };
-
-  const removeFromCart = (id: string) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== id));
   };
 
   // E-commerce math
@@ -427,22 +289,14 @@ export default function CustomerPage() {
 
     setLoadingCheckout(true);
     try {
-      const todayKey = getTodayKey();
-      const res = await createOrderAction({
-        date: todayKey,
-        items: cart.map((item) => ({ dishId: item.id, quantity: item.quantity })),
-        note: orderNote.trim() || undefined,
-      });
+      const res = await checkoutOrder(
+        cart.map((item) => ({ dishId: item.id, quantity: item.quantity })),
+        orderNote
+      );
 
       if (res.success) {
-        setCart([]);
-        setOrderNote("");
         setShowCart(false);
-        setCurrentDebt(res.data.newDebt);
-        toast.success("Đặt cơm thành công!", `Mã đơn #${res.data.orderCode} đã được gửi trực tiếp tới nhà bếp.`);
-
-        // Cập nhật lại danh sách đơn hàng & biến động ví nợ
-        await Promise.all([loadOrders(), loadDebtDetails()]);
+        toast.success("Đặt cơm thành công!", `Mã đơn #${res.orderCode} đã được gửi trực tiếp tới nhà bếp.`);
       } else {
         toast.error("Không thể đặt cơm!", res.error);
       }
@@ -461,56 +315,17 @@ export default function CustomerPage() {
       return;
     }
 
-    setCancellingOrderId(orderId);
     try {
-      const res = await cancelOrderAction({ orderId });
+      const res = await cancelOrder(orderId, orderCode);
       if (res.success) {
-        setCurrentDebt(res.data.newDebt);
         toast.success("Hủy đơn thành công!", `Đơn hàng #${orderCode} đã được hủy và hoàn lại tiền vào ví nợ.`);
-        await Promise.all([loadOrders(), loadDebtDetails()]);
       } else {
         toast.error("Không thể hủy đơn!", res.error);
       }
     } catch (err) {
       console.error("Cancel order error:", err);
       toast.error("Lỗi hủy đơn!", "Không thể hoàn tất việc hủy đơn hàng.");
-    } finally {
-      setCancellingOrderId(null);
     }
-  };
-
-  // Send message to AI
-  const handleSendChat = (text: string) => {
-    if (!text.trim()) return;
-
-    // Append User Message
-    const userMsg: Message = { id: Date.now().toString(), sender: "user", text };
-    setMessages((prev) => [...prev, userMsg]);
-    setChatInput("");
-    setIsThinking(true);
-
-    // Simulate AI answer matching menu items
-    setTimeout(() => {
-      setIsThinking(false);
-      let replyText = "Tôi có thể giúp gì cho bạn? Hãy thử chọn các gợi ý nhanh phía dưới để tìm món ăn phù hợp nhé!";
-      let matchDishId = undefined;
-
-      const lowerText = text.toLowerCase();
-      if (lowerText.includes("calo") || lowerText.includes("giảm cân") || lowerText.includes("ít béo")) {
-        replyText = "Dựa trên nhu cầu ăn uống lành mạnh và ít calo, tôi gợi ý bạn các món thanh đạm, ít calo và giàu chất xơ từ rau củ sạch!";
-      } else if (lowerText.includes("chay") || lowerText.includes("veget")) {
-        replyText = "Hôm nay tiệm có các món chay cực kỳ thơm ngon thanh tịnh. Nguyên liệu chuẩn thuần chay tươi sạch mỗi ngày.";
-      } else if (lowerText.includes("đạm") || lowerText.includes("protein") || lowerText.includes("cá hồi")) {
-        replyText = "Để nạp nhiều protein cho ngày làm việc năng suất, các món giàu đạm từ cá hồi, ức gà, thịt bò nạc là lựa chọn hoàn hảo nhất cho bạn!";
-      } else if (lowerText.includes("bò") || lowerText.includes("tiêu")) {
-        replyText = "Bạn có thể dùng các món thịt bò đậm đà, giàu năng lượng kết hợp cùng cơm dẻo bùi.";
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        { id: (Date.now() + 1).toString(), sender: "ai", text: replyText, dishId: matchDishId }
-      ]);
-    }, 1200);
   };
 
   // Filter dishes based on Category & Search
@@ -542,7 +357,7 @@ export default function CustomerPage() {
         {/* MODERN STICKY HEADER */}
         <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/90 shadow-sm transition-all">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4">
-            
+
             {/* BRAND LOGO */}
             <button
               type="button"
@@ -567,11 +382,10 @@ export default function CustomerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("shop")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "shop"
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "shop"
                     ? "bg-primary text-white shadow-md shadow-primary/20"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
-                }`}
+                  }`}
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Mua sắm suất ăn</span>
@@ -580,11 +394,10 @@ export default function CustomerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("orders")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "orders"
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "orders"
                     ? "bg-primary text-white shadow-md shadow-primary/20"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
-                }`}
+                  }`}
               >
                 <History className="w-4 h-4" />
                 <span>Đơn cơm của tôi</span>
@@ -593,11 +406,10 @@ export default function CustomerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("wallet")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "wallet"
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "wallet"
                     ? "bg-primary text-white shadow-md shadow-primary/20"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
-                }`}
+                  }`}
               >
                 <Wallet className="w-4 h-4" />
                 <span>Hạn mức & Công nợ</span>
@@ -718,7 +530,7 @@ export default function CustomerPage() {
           {/* TAB 1: SHOP (CỬA HÀNG) */}
           {activeTab === "shop" && (
             <>
-              {/* Welcome Card & Simulated Cut-off Mode Control */}
+              {/* Welcome Card */}
               {isLoadingProfile ? (
                 <WelcomeCardSkeleton />
               ) : (
@@ -740,20 +552,6 @@ export default function CustomerPage() {
                   <div className="absolute right-6 -bottom-6 opacity-10 pointer-events-none">
                     <Leaf className="w-32 h-32 text-primary" />
                   </div>
-
-                  {/* Test Simulation Controls */}
-                  <div className="mt-4 md:mt-0 z-10 bg-white/60 backdrop-blur-sm border border-outline-variant/30 rounded-xl p-2.5 flex flex-col gap-1.5">
-                    <span className="text-[10px] font-bold text-outline uppercase tracking-wider block">Mô phỏng thử nghiệm:</span>
-                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-on-surface-variant">
-                      <input
-                        type="checkbox"
-                        checked={simulateLocked}
-                        onChange={(e) => setSimulateLocked(e.target.checked)}
-                        className="rounded text-primary focus:ring-primary/20 cursor-pointer"
-                      />
-                      Simulate Khóa sổ (&gt;10:00)
-                    </label>
-                  </div>
                 </div>
               )}
 
@@ -761,71 +559,79 @@ export default function CustomerPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                 {/* Allowance & Debt status */}
-                <div className="bento-card flex flex-col justify-between p-5 border border-outline-variant/20">
-                  <div className="flex justify-between items-center mb-3">
-                    <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Hạn mức đặt cơm tuần</span>
-                    <Wallet className="w-5 h-5 text-primary" />
-                  </div>
+                {isLoadingProfile ? (
+                  <AllowanceCardSkeleton />
+                ) : (
+                  <div className="bento-card flex flex-col justify-between p-5 border border-outline-variant/20">
+                    <div className="flex justify-between items-center mb-3">
+                      <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Hạn mức đặt cơm tuần</span>
+                      <Wallet className="w-5 h-5 text-primary" />
+                    </div>
 
-                  <div className="space-y-2 mt-auto">
-                    <div className="flex justify-between items-baseline">
-                      <div>
-                        <span className="text-2xl font-bold text-on-surface">{formatPrice(currentDebt / 1000)}k</span>
-                        <span className="text-sm text-on-surface-variant ml-1">đã nợ</span>
+                    <div className="space-y-2 mt-auto">
+                      <div className="flex justify-between items-baseline">
+                        <div>
+                          <span className="text-2xl font-bold text-on-surface">{formatPrice(currentDebt / 1000)}k</span>
+                          <span className="text-sm text-on-surface-variant ml-1">đã nợ</span>
+                        </div>
+                        <span className="text-xs text-outline">Hạn mức: {formatPrice(debtLimit / 1000)}kđ</span>
                       </div>
-                      <span className="text-xs text-outline">Hạn mức: {formatPrice(debtLimit / 1000)}kđ</span>
-                    </div>
 
-                    {/* Progress bar */}
-                    <div className="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all duration-1000 ease-out ${currentDebt > 250000 ? "bg-error-custom" :
+                      {/* Progress bar */}
+                      <div className="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-1000 ease-out ${currentDebt > 250000 ? "bg-error-custom" :
                             currentDebt > 180000 ? "bg-secondary-container" : "bg-primary"
-                          }`}
-                        style={{ width: `${(currentDebt / debtLimit) * 100}%` }}
-                      />
-                    </div>
+                            }`}
+                          style={{ width: `${(currentDebt / debtLimit) * 100}%` }}
+                        />
+                      </div>
 
-                    <div className="flex justify-between items-center text-[10px] font-bold">
-                      <span className={currentDebt > 220000 ? "text-error-custom animate-pulse" : "text-outline"}>
-                        {currentDebt > 220000 ? "⚠️ Sắp chạm hạn mức chặn!" : "Trạng thái nợ an toàn"}
-                      </span>
-                      <span className="text-outline">{((currentDebt / debtLimit) * 100).toFixed(0)}% đã dùng</span>
+                      <div className="flex justify-between items-center text-[10px] font-bold">
+                        <span className={currentDebt > 220000 ? "text-error-custom animate-pulse" : "text-outline"}>
+                          {currentDebt > 220000 ? "⚠️ Sắp chạm hạn mức chặn!" : "Trạng thái nợ an toàn"}
+                        </span>
+                        <span className="text-outline">{((currentDebt / debtLimit) * 100).toFixed(0)}% đã dùng</span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
 
                 {/* Cut-off Countdown timer */}
-                <div className={`bento-card flex flex-col justify-center p-5 relative overflow-hidden transition-colors border duration-300 ${isLocked
+                {timeRemaining === "" ? (
+                  <CutoffStatusSkeleton />
+                ) : (
+                  <div className={`bento-card flex flex-col justify-center p-5 relative overflow-hidden transition-colors border duration-300 ${isLocked
                     ? "bg-error-container/10 border-error-container/30"
                     : "bg-secondary-container/10 border-secondary-container/20"
-                  }`}>
-                  <div className="absolute right-4 top-4 opacity-15 pointer-events-none">
-                    <Clock className={`w-20 h-20 ${isLocked ? "text-error-custom" : "text-primary"}`} />
-                  </div>
+                    }`}>
+                    <div className="absolute right-4 top-4 opacity-15 pointer-events-none">
+                      <Clock className={`w-20 h-20 ${isLocked ? "text-error-custom" : "text-primary"}`} />
+                    </div>
 
-                  <div className="relative z-10 space-y-2">
-                    <div className="flex items-center gap-1.5">
-                      <Clock className={`w-4 h-4 ${isLocked ? "text-error-custom" : "text-primary"}`} />
-                      <span className={`text-xs font-bold uppercase tracking-wider ${isLocked ? "text-error-custom" : "text-primary"
+                    <div className="relative z-10 space-y-2">
+                      <div className="flex items-center gap-1.5">
+                        <Clock className={`w-4 h-4 ${isLocked ? "text-error-custom" : "text-primary"}`} />
+                        <span className={`text-xs font-bold uppercase tracking-wider ${isLocked ? "text-error-custom" : "text-primary"
+                          }`}>
+                          Thời Gian Khóa Sổ Đặt Cơm
+                        </span>
+                      </div>
+
+                      <div className={`text-3xl font-bold tracking-tight tabular-nums ${isLocked ? "text-error-custom" : "text-primary"
                         }`}>
-                        Thời Gian Khóa Sổ Đặt Cơm
-                      </span>
-                    </div>
+                        {timeRemaining}
+                      </div>
 
-                    <div className={`text-3xl font-bold tracking-tight tabular-nums ${isLocked ? "text-error-custom" : "text-primary"
-                      }`}>
-                      {timeRemaining}
+                      <p className="text-xs text-on-surface-variant leading-relaxed">
+                        {isLocked
+                          ? (cutoffStatus?.message || "Đã đóng hệ thống đặt cơm hôm nay. Vui lòng liên hệ Admin nếu muốn bổ sung khẩn cấp.")
+                          : "Hệ thống tự động khóa tính năng đặt/hủy món sau 10:00 sáng mỗi ngày."
+                        }
+                      </p>
                     </div>
-
-                    <p className="text-xs text-on-surface-variant leading-relaxed">
-                      {isLocked
-                        ? "Đã đóng hệ thống đặt cơm hôm nay. Vui lòng liên hệ Admin nếu muốn bổ sung khẩn cấp."
-                        : "Hệ thống tự động khóa tính năng đặt/hủy món sau 10:00 sáng mỗi ngày."
-                      }
-                    </p>
                   </div>
-                </div>
+                )}
 
               </div>
 
@@ -852,8 +658,8 @@ export default function CustomerPage() {
                         key={tab.id}
                         onClick={() => setCategoryFilter(tab.id)}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 border border-transparent cursor-pointer ${categoryFilter === tab.id
-                            ? "bg-primary text-on-primary shadow-sm"
-                            : "bg-surface-container hover:bg-surface-container-high text-on-surface-variant border-outline-variant/20"
+                          ? "bg-primary text-on-primary shadow-sm"
+                          : "bg-surface-container hover:bg-surface-container-high text-on-surface-variant border-outline-variant/20"
                           }`}
                       >
                         {tab.name}
@@ -866,15 +672,7 @@ export default function CustomerPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                   {isLoadingDishes ? (
                     Array.from({ length: 8 }).map((_, i) => (
-                      <div key={i} className="bento-card p-0 flex flex-col overflow-hidden border border-surface-container bg-white animate-pulse">
-                        <div className="h-44 w-full bg-surface-container-high" />
-                        <div className="p-4.5 space-y-3">
-                          <div className="h-5 bg-surface-container-high rounded w-3/4" />
-                          <div className="h-3.5 bg-surface-container-high rounded w-full" />
-                          <div className="h-3.5 bg-surface-container-high rounded w-2/3" />
-                          <div className="h-10 bg-surface-container-high rounded-xl mt-4" />
-                        </div>
-                      </div>
+                      <DishCardSkeleton key={i} />
                     ))
                   ) : dishes.length === 0 ? (
                     <div className="col-span-full bento-card py-16 text-center flex flex-col items-center justify-center gap-3 bg-white border border-outline-variant/20">
@@ -901,8 +699,8 @@ export default function CustomerPage() {
                               <span
                                 key={idx}
                                 className={`px-2 py-0.5 text-[10px] font-bold rounded-lg shadow-sm backdrop-blur-md ${tag.includes("đạm") || tag.includes("Protein") ? "bg-primary/90 text-white" :
-                                    tag.includes("chay") || tag.includes("Chay") ? "bg-emerald-600/90 text-white" :
-                                      "bg-white/90 text-on-surface"
+                                  tag.includes("chay") || tag.includes("Chay") ? "bg-emerald-600/90 text-white" :
+                                    "bg-white/90 text-on-surface"
                                   }`}
                               >
                                 {tag}
@@ -931,10 +729,10 @@ export default function CustomerPage() {
                               onClick={(e) => addToCart(dish, e)}
                               disabled={isLocked}
                               className={`w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all bento-shadow cursor-pointer relative overflow-hidden ${isLocked
-                                  ? "bg-surface-container text-outline cursor-not-allowed border border-outline-variant/20 shadow-none"
-                                  : justAddedId === dish.id
-                                    ? "bg-emerald-600 text-white shadow-emerald-600/30 scale-[1.02]"
-                                    : "bg-primary text-on-primary hover:brightness-105"
+                                ? "bg-surface-container text-outline cursor-not-allowed border border-outline-variant/20 shadow-none"
+                                : justAddedId === dish.id
+                                  ? "bg-emerald-600 text-white shadow-emerald-600/30 scale-[1.02]"
+                                  : "bg-primary text-on-primary hover:brightness-105"
                                 }`}
                             >
                               {justAddedId === dish.id ? (
@@ -1041,8 +839,8 @@ export default function CustomerPage() {
                             <td className="p-4">
                               <div className="flex justify-center">
                                 <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border ${ord.status === "CANCELLED"
-                                    ? "bg-slate-100 text-slate-500 border-slate-200"
-                                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                  ? "bg-slate-100 text-slate-500 border-slate-200"
+                                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
                                   }`}>
                                   {ord.status === "CANCELLED" ? "Đã hủy" : "Chờ xuất bếp"}
                                 </span>
@@ -1083,37 +881,41 @@ export default function CustomerPage() {
             <div className="space-y-6">
 
               {/* Wallet top widget */}
-              <div className="bento-card bg-gradient-to-br from-primary to-primary-container p-6 rounded-2xl text-white shadow-lg border border-primary-container flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 relative overflow-hidden">
-                <div className="absolute right-0 top-0 w-32 h-32 bg-white/5 rounded-bl-full -mr-8 -mt-8 pointer-events-none" />
+              {isLoadingProfile ? (
+                <WalletSummarySkeleton />
+              ) : (
+                <div className="bento-card bg-gradient-to-br from-primary to-primary-container p-6 rounded-2xl text-white shadow-lg border border-primary-container flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 relative overflow-hidden">
+                  <div className="absolute right-0 top-0 w-32 h-32 bg-white/5 rounded-bl-full -mr-8 -mt-8 pointer-events-none" />
 
-                <div className="space-y-1.5 z-10 w-full sm:w-auto">
-                  <span className="text-[10px] uppercase font-black tracking-wider text-primary-fixed">Ví nợ lũy kế cá nhân</span>
-                  <h3 className="text-3xl font-black">{formatPrice(currentDebt)}đ</h3>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-primary-fixed/85 pt-1">
-                    <span>Hạn mức cấp: <strong>{formatPrice(debtLimit)}đ</strong></span>
-                    <span>•</span>
-                    <span>Còn lại: <strong>{formatPrice(Math.max(0, debtLimit - currentDebt))}đ</strong></span>
+                  <div className="space-y-1.5 z-10 w-full sm:w-auto">
+                    <span className="text-[10px] uppercase font-black tracking-wider text-primary-fixed">Ví nợ lũy kế cá nhân</span>
+                    <h3 className="text-3xl font-black">{formatPrice(currentDebt)}đ</h3>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-primary-fixed/85 pt-1">
+                      <span>Hạn mức cấp: <strong>{formatPrice(debtLimit)}đ</strong></span>
+                      <span>•</span>
+                      <span>Còn lại: <strong>{formatPrice(Math.max(0, debtLimit - currentDebt))}đ</strong></span>
+                    </div>
+
+                    {/* Progress bar */}
+                    <div className="w-full sm:w-64 bg-white/20 rounded-full h-2 mt-3 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${currentDebt > debtLimit * 0.8 ? "bg-amber-300" : "bg-white"
+                          }`}
+                        style={{ width: `${Math.min(100, Math.round((currentDebt / Math.max(1, debtLimit)) * 100))}%` }}
+                      />
+                    </div>
                   </div>
 
-                  {/* Progress bar */}
-                  <div className="w-full sm:w-64 bg-white/20 rounded-full h-2 mt-3 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${currentDebt > debtLimit * 0.8 ? "bg-amber-300" : "bg-white"
-                        }`}
-                      style={{ width: `${Math.min(100, Math.round((currentDebt / Math.max(1, debtLimit)) * 100))}%` }}
-                    />
+                  <div className="z-10 shrink-0 w-full sm:w-auto">
+                    <button
+                      onClick={() => setShowPaymentModal(true)}
+                      className="w-full sm:w-auto bg-white text-primary hover:bg-surface-container-low transition-colors py-3 px-6 rounded-xl text-xs font-black shadow-md cursor-pointer"
+                    >
+                      Thanh toán công nợ
+                    </button>
                   </div>
                 </div>
-
-                <div className="z-10 shrink-0 w-full sm:w-auto">
-                  <button
-                    onClick={() => setShowPaymentModal(true)}
-                    className="w-full sm:w-auto bg-white text-primary hover:bg-surface-container-low transition-colors py-3 px-6 rounded-xl text-xs font-black shadow-md cursor-pointer"
-                  >
-                    Thanh toán công nợ
-                  </button>
-                </div>
-              </div>
+              )}
 
               {/* YÊU CẦU THANH TOÁN CHỜ DUYỆT */}
               <div className="space-y-3">
@@ -1342,12 +1144,11 @@ export default function CustomerPage() {
             <button
               key={tab.id}
               onClick={() => {
-                setShowAiChat(false);
                 setActiveTab(tab.id);
               }}
               className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all duration-200 cursor-pointer ${isActive
-                  ? "bg-primary/10 text-primary scale-105 font-bold"
-                  : "text-stone-500 hover:text-stone-900"
+                ? "bg-primary/10 text-primary scale-105 font-bold"
+                : "text-stone-500 hover:text-stone-900"
                 }`}
             >
               <div className="relative">
@@ -1368,130 +1169,6 @@ export default function CustomerPage() {
           );
         })}
       </nav>
-
-      {/* FLOATING AI CHAT BOT TRIGGER BUTTON (Desktop & Mobile floating) */}
-      <button
-        onClick={() => setShowAiChat(!showAiChat)}
-        className="fixed bottom-20 right-4 lg:bottom-8 lg:right-8 bg-primary text-white w-13 h-13 sm:w-14 sm:h-14 rounded-full shadow-[0_20px_40px_rgba(0,0,0,0.15)] flex items-center justify-center z-40 hover:scale-105 active:scale-95 transition-transform duration-200 border border-primary/20 cursor-pointer"
-        title="Trợ lý Cơm Trưa AI"
-      >
-        <Sparkles className="w-6 h-6 animate-pulse text-white fill-white/10" />
-        <span className="absolute -top-1 -right-1 flex h-4 w-4">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-4 w-4 bg-secondary border-2 border-white"></span>
-        </span>
-      </button>
-
-      {/* UNIFIED RESPONSIVE POPUP CHATBOX */}
-      {showAiChat && (
-        <div className="fixed inset-x-0 bottom-0 top-auto md:inset-auto md:bottom-24 md:right-8 w-full md:w-96 h-[80vh] md:h-[530px] bg-white border border-surface-container rounded-t-3xl md:rounded-2xl shadow-2xl flex flex-col z-50 overflow-hidden animate-in slide-in-from-bottom duration-200">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-surface-container bg-surface-container-low shrink-0">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8.5 h-8.5 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center text-primary">
-                <Sparkles className="w-4.5 h-4.5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-on-surface leading-tight">Trợ lý Cơm Trưa AI</h3>
-                <p className="text-[10px] text-outline">Powered by Ollama / OpenAI</p>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowAiChat(false)}
-              className="p-1.5 bg-surface-container-high hover:bg-surface-container-highest transition-colors rounded-full text-on-surface-variant"
-            >
-              <X className="w-4.5 h-4.5" />
-            </button>
-          </div>
-
-          {/* Chat log */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-background-custom hide-scrollbar">
-            {messages.map((msg) => (
-              <div key={msg.id} className={`flex gap-2.5 ${msg.sender === "user" ? "justify-end" : "justify-start"}`}>
-                {msg.sender === "ai" && (
-                  <div className="w-6 h-6 rounded-full bg-primary/10 border border-primary/25 flex items-center justify-center shrink-0 mt-0.5 text-primary">
-                    <Sparkles className="w-3.5 h-3.5" />
-                  </div>
-                )}
-
-                <div className="space-y-1.5 max-w-[85%]">
-                  <div className={`p-3 rounded-2xl text-xs leading-relaxed ${msg.sender === "user"
-                      ? "bg-primary text-white rounded-tr-sm"
-                      : "bg-white text-on-surface border border-outline-variant/20 rounded-tl-sm shadow-sm"
-                    }`}>
-                    {msg.text.split("**").map((part, i) => i % 2 === 1 ? <strong key={i} className="font-bold text-primary-fixed">{part}</strong> : part)}
-                  </div>
-
-                  {/* Direct Order Button inside Chat Bubble */}
-                  {msg.dishId && (
-                    <button
-                      onClick={() => {
-                        const foundDish = dishes.find(d => d.id === msg.dishId);
-                        if (foundDish) addToCart(foundDish);
-                      }}
-                      disabled={isLocked}
-                      className={`py-1.5 px-3 rounded-lg text-[10px] font-bold flex items-center gap-1 border transition-all ${isLocked
-                          ? "bg-surface-container text-outline cursor-not-allowed"
-                          : "bg-primary/5 text-primary border-primary/20 hover:bg-primary hover:text-white"
-                        }`}
-                    >
-                      <Plus className="w-3 h-3" />
-                      Thêm món đề xuất này ({formatPrice(dishes.find(d => d.id === msg.dishId)?.price || 0)}đ)
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            {isThinking && (
-              <div className="flex gap-2.5 justify-start">
-                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5 text-primary">
-                  <Sparkles className="w-3.5 h-3.5 animate-spin" />
-                </div>
-                <div className="bg-white border border-outline-variant/20 p-3 rounded-2xl rounded-tl-sm text-xs text-outline">
-                  Đang nghiên cứu thực đơn...
-                </div>
-              </div>
-            )}
-            <div ref={chatEndRef} />
-          </div>
-
-          {/* Quick action chips & Input */}
-          <div className="p-3.5 border-t border-surface-container bg-white space-y-2.5 shrink-0">
-            <div className="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
-              {[
-                { label: "Món ít calo 🥦", query: "Tìm món ít calo" },
-                { label: "Nhiều đạm 🥩", query: "Đề xuất món nhiều đạm" },
-                { label: "Món chay 🥗", query: "Có món chay nào ngon không?" }
-              ].map((chip, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => handleSendChat(chip.query)}
-                  className="px-3 py-1.5 bg-surface-container-low hover:bg-primary/10 border border-outline-variant/25 text-on-surface-variant hover:text-primary text-[10px] font-bold rounded-full transition-colors shrink-0 cursor-pointer"
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-            <div className="relative">
-              <input
-                type="text"
-                placeholder="Hỏi AI về món ăn..."
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleSendChat(chatInput)}
-                className="w-full bg-surface-container-low border border-transparent focus:border-secondary focus:bg-white rounded-full py-2.5 pl-4 pr-12 text-xs text-on-surface focus:outline-none transition-all"
-              />
-              <button
-                onClick={() => handleSendChat(chatInput)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-secondary text-white rounded-full hover:bg-secondary-container transition-colors"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* SHOPPING CART DRAWER (SLIDE-OVER FROM RIGHT) */}
       {showCart && (
@@ -1612,8 +1289,8 @@ export default function CustomerPage() {
                 onClick={handleCheckout}
                 disabled={isLocked || cart.length === 0 || isDebtLimitExceeded || loadingCheckout}
                 className={`w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition-all ${isLocked || cart.length === 0 || isDebtLimitExceeded
-                    ? "bg-surface-container text-outline border border-outline-variant/20 shadow-none cursor-not-allowed"
-                    : "bg-primary text-on-primary hover:brightness-105 active:scale-[0.98] shadow-primary/10"
+                  ? "bg-surface-container text-outline border border-outline-variant/20 shadow-none cursor-not-allowed"
+                  : "bg-primary text-on-primary hover:brightness-105 active:scale-[0.98] shadow-primary/10"
                   }`}
               >
                 {loadingCheckout ? (
@@ -1660,7 +1337,7 @@ export default function CustomerPage() {
                     </div>
                     <div className="text-left">
                       <h3 className="font-bold text-sm text-stone-900">Thanh Toán Chuyển Khoản</h3>
-                      <p className="text-[10px] text-stone-500 font-semibold uppercase tracking-wider">VietQR Tự Động MBBank</p>
+                      <p className="text-[10px] text-stone-500 font-semibold uppercase tracking-wider">VietQR Tự Động {BANK_CONFIG.bankName}</p>
                     </div>
                   </div>
                   <button
@@ -1723,7 +1400,7 @@ export default function CustomerPage() {
                     {/* VietQR Dynamic Image */}
                     <div className="w-52 h-52 bg-white rounded-2xl border border-stone-200 shadow-sm flex items-center justify-center p-2">
                       <img
-                        src={`https://api.vietqr.io/image/970422-0888151618-compact2.jpg?amount=${effectiveAmount}&addInfo=TT%20${encodeURIComponent(profilePhone)}&accountName=TIEM%20AN%20SMART`}
+                        src={BANK_CONFIG.getQrUrl(effectiveAmount, `TT ${profilePhone}`)}
                         alt="VietQR Payment"
                         className="w-full h-full object-contain rounded-xl"
                       />
@@ -1733,18 +1410,18 @@ export default function CustomerPage() {
                     <div className="text-[11px] text-stone-700 leading-relaxed text-left bg-stone-50 border border-stone-200/90 rounded-2xl p-3.5 w-full space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-stone-500">🏦 Ngân hàng:</span>
-                        <strong className="text-stone-900 font-bold">MB Bank (Quân Đội)</strong>
+                        <strong className="text-stone-900 font-bold">{BANK_CONFIG.bankFullName}</strong>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-stone-500">💳 Số tài khoản:</span>
                         <div className="flex items-center gap-1">
-                          <strong className="text-stone-900 font-mono font-bold">0888151618</strong>
+                          <strong className="text-stone-900 font-mono font-bold">{BANK_CONFIG.accountNo}</strong>
                           <button
                             type="button"
                             onClick={() => {
-                              navigator.clipboard.writeText("0888151618");
+                              navigator.clipboard.writeText(BANK_CONFIG.accountNo);
                               setCopiedBank(true);
-                              toast.success("Đã sao chép số tài khoản!", "0888151618");
+                              toast.success("Đã sao chép số tài khoản!", BANK_CONFIG.accountNo);
                               setTimeout(() => setCopiedBank(false), 2000);
                             }}
                             className="p-1 hover:bg-stone-200 rounded text-stone-500 cursor-pointer"
@@ -1755,7 +1432,7 @@ export default function CustomerPage() {
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-stone-500">👤 Chủ tài khoản:</span>
-                        <strong className="text-stone-900 font-bold">TIEM AN SMART</strong>
+                        <strong className="text-stone-900 font-bold">{BANK_CONFIG.accountName}</strong>
                       </div>
                       <div className="flex items-center justify-between pt-1 border-t border-stone-200/60">
                         <span className="text-stone-500">📝 Nội dung CK:</span>
@@ -1824,7 +1501,7 @@ export default function CustomerPage() {
                     ) : (
                       <>
                         <Check className="w-3.5 h-3.5" />
-                        Xác nhận đã chuyển {formatPrice(effectiveAmount)}đ
+                        Xác nhận đã chuyển
                       </>
                     )}
                   </button>
