@@ -2,29 +2,29 @@
 
 import { useState, useEffect } from "react";
 import { toast } from "@/lib/toast";
-import { getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
+import { signOutAction, getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
 import { getDishesAction } from "@/app/actions/dishes";
 import { getWeeklyMenuPlansAction, WeeklyDayPlanDto } from "@/app/actions/menu";
 import { 
   createOrderAction, 
   cancelOrderAction, 
   getCustomerOrdersAction, 
-  getCustomerDebtDetailsAction, 
-  submitDebtPaymentAction, 
+  getCustomerDebtDetailsAction,
+  submitDebtPaymentAction,
   CustomerOrderDto, 
   CustomerDebtDetailsDto 
 } from "@/app/actions/orders";
 import { getPersonalizedRecommendationsAction, PersonalizedDishRecommendationDto } from "@/app/actions/ai";
 
-import { CustomerTopNavbar } from "@/components/customer/CustomerTopNavbar";
-import { CustomerHeroBanner } from "@/components/customer/CustomerHeroBanner";
-import { CustomerCategoryFilter } from "@/components/customer/CustomerCategoryFilter";
-import { CustomerDishGrid } from "@/components/customer/CustomerDishGrid";
-import { CustomerCartDrawer, CartItem } from "@/components/customer/CustomerCartDrawer";
-import { CustomerWeeklyPlansTab } from "@/components/customer/CustomerWeeklyPlansTab";
-import { CustomerOrdersTab } from "@/components/customer/CustomerOrdersTab";
-import { CustomerWalletTab } from "@/components/customer/CustomerWalletTab";
+import { CustomerTopAnnouncement } from "@/components/customer/CustomerTopAnnouncement";
+import { CustomerHeaderBepHoa } from "@/components/customer/CustomerHeaderBepHoa";
+import { CustomerMegaNavbar, CategoryItem } from "@/components/customer/CustomerMegaNavbar";
+import { CustomerHeroBannerSlider } from "@/components/customer/CustomerHeroBannerSlider";
+import { CustomerCategoryFoodSections } from "@/components/customer/CustomerCategoryFoodSections";
 import { CustomerDishDetailModal } from "@/components/customer/CustomerDishDetailModal";
+import { CustomerCartDrawer, CartItem } from "@/components/customer/CustomerCartDrawer";
+import { CustomerManagementViews } from "@/components/customer/CustomerManagementViews";
+import { AIRecommendationBanner } from "@/components/customer/AIRecommendationBanner";
 import { FloatingChatbot } from "@/components/customer/FloatingChatbot";
 
 export interface CustomerDishItem {
@@ -40,48 +40,54 @@ export interface CustomerDishItem {
   isAvailable: boolean;
 }
 
-export default function CustomerPage() {
-  // Navigation
-  const [activeTab, setActiveTab] = useState<"shop" | "plans" | "orders" | "wallet">("shop");
+const CATEGORIES: CategoryItem[] = [
+  { id: "all", name: "Tất cả thực đơn" },
+  { id: "deal", name: "🔥 DEAL HỜI GIÁ SHOCK", badge: "HOT" },
+  { id: "combo", name: "🍱 Combo ăn trưa" },
+  { id: "mon-viet", name: "🥗 Món Việt Bếp Hoa" },
+  { id: "healthy", name: "🥑 Healthy & Ăn kiêng" },
+  { id: "do-uong", name: "🥤 Đồ uống & Tráng miệng" }
+];
 
-  // User Profile & Debt
+export default function CustomerPage() {
+  // 1. Data States
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [dishes, setDishes] = useState<CustomerDishItem[]>([]);
+  const [isLoadingDishes, setIsLoadingDishes] = useState(true);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [selectedLocation, setSelectedLocation] = useState("Trụ sở Hà Nội (Cầu Giấy)");
+  const [selectedDishForModal, setSelectedDishForModal] = useState<CustomerDishItem | null>(null);
+
+  // 2. Modals & Drawers States
+  const [showCartDrawer, setShowCartDrawer] = useState(false);
+  const [activeManagementView, setActiveManagementView] = useState<"orders" | "wallet" | "plans" | null>(null);
+  const [bounceCart, setBounceCart] = useState(false);
+  const [orderNote, setOrderNote] = useState("");
+  const [loadingCheckout, setLoadingCheckout] = useState(false);
+
+  // 3. Allowance & Debt States
   const [currentDebt, setCurrentDebt] = useState(0);
   const [debtLimit, setDebtLimit] = useState(300000);
   const [transactions, setTransactions] = useState<CustomerDebtDetailsDto["transactions"]>([]);
   const [isLoadingTransactions, setIsLoadingTransactions] = useState(false);
 
-  // Dishes & Catalog
-  const [dishes, setDishes] = useState<CustomerDishItem[]>([]);
-  const [isLoadingDishes, setIsLoadingDishes] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("all");
-  const [selectedDishForModal, setSelectedDishForModal] = useState<CustomerDishItem | null>(null);
-
-  // Cart & Drawer
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [showCartDrawer, setShowCartDrawer] = useState(false);
-  const [orderNote, setOrderNote] = useState("");
-  const [loadingCheckout, setLoadingCheckout] = useState(false);
-
-  // Cut-off Time (10:00 AM)
+  // 4. Cut-off Time Configuration (10:00 AM)
   const [timeRemaining, setTimeRemaining] = useState("");
   const [isLocked, setIsLocked] = useState(false);
 
-  // Orders
+  // 5. Orders & Weekly Plans States
   const [userOrders, setUserOrders] = useState<CustomerOrderDto[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
-
-  // Weekly Plans
   const [weeklyDayPlans, setWeeklyDayPlans] = useState<WeeklyDayPlanDto[]>([]);
   const [isLoadingWeeklyPlans, setIsLoadingWeeklyPlans] = useState(false);
   const [orderingPlanDate, setOrderingPlanDate] = useState<string | null>(null);
 
-  // AI Assistant & Recommendations
+  // 6. AI Recommendations
   const [recommendations, setRecommendations] = useState<PersonalizedDishRecommendationDto[]>([]);
   const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(true);
-  const [isChatOpen, setIsChatOpen] = useState(false);
 
   // Helper date key
   const getTodayKey = () => {
@@ -92,7 +98,7 @@ export default function CustomerPage() {
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  // Data Loading
+  // 7. Load Data Hooks
   const loadProfile = async () => {
     try {
       const profile = await getCurrentUserProfile();
@@ -116,11 +122,11 @@ export default function CustomerPage() {
           name: d.name,
           description: d.description || "",
           price: d.price,
-          category: d.category || "main",
-          categoryName: d.category === "combo" ? "Combo Ăn Trưa" 
-            : d.category === "healthy" ? "Healthy & Ăn Kiêng" 
-            : d.category === "do-uong" ? "Nước & Tráng Miệng" 
-            : "Món Mặn / Đậm Đà",
+          category: d.category || "mon-viet",
+          categoryName: d.category === "combo" ? "Combo ăn trưa" 
+            : d.category === "healthy" ? "Healthy & Ăn kiêng" 
+            : d.category === "do-uong" ? "Đồ uống & Tráng miệng" 
+            : "Món Việt Bếp Hoa",
           tags: d.tags || [],
           imageUrl: d.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80",
           calories: d.calories || 450,
@@ -201,7 +207,7 @@ export default function CustomerPage() {
     loadRecommendations();
   }, []);
 
-  // 10:00 AM Countdown Timer
+  // Cut-off timer calculation
   useEffect(() => {
     const updateCountdown = () => {
       const now = new Date();
@@ -228,8 +234,8 @@ export default function CustomerPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // Cart Operations
-  const handleAddToCart = (dish: CustomerDishItem, e?: React.MouseEvent) => {
+  // Cart operations
+  const handleAddToCart = (dish: CustomerDishItem) => {
     if (isLocked) {
       toast.warning("Hạn chót đặt cơm!", "Hệ thống đã khóa sổ lúc 10:00 sáng.");
       return;
@@ -245,7 +251,9 @@ export default function CustomerPage() {
       return [...prevCart, { id: dish.id, name: dish.name, price: dish.price, quantity: 1, imageUrl: dish.imageUrl }];
     });
 
-    toast.success("Đã thêm món", `"${dish.name}" đã được thêm vào giỏ.`);
+    setBounceCart(true);
+    setTimeout(() => setBounceCart(false), 500);
+    toast.success("Đã thêm món ăn", `"${dish.name}" đã được thêm vào giỏ hàng.`);
   };
 
   const handleUpdateQuantity = (dishId: string, delta: number) => {
@@ -270,7 +278,7 @@ export default function CustomerPage() {
     setCart([]);
   };
 
-  // Checkout Handler
+  // Order Checkout
   const handleCheckout = async () => {
     if (isLocked) {
       toast.warning("Hạn chót đặt cơm!", "Hệ thống đã khóa sổ đặt cơm hôm nay lúc 10:00 sáng.");
@@ -308,7 +316,7 @@ export default function CustomerPage() {
     }
   };
 
-  // Cancel Order Handler
+  // Cancel Order
   const handleCancelOrder = async (orderId: string, orderCode: string) => {
     if (isLocked) {
       toast.error("Không thể hủy đơn!", "Hệ thống đã khóa sổ lúc 10:00 sáng.");
@@ -333,7 +341,7 @@ export default function CustomerPage() {
     }
   };
 
-  // Pre-order Handler
+  // Pre-order weekly dish
   const handlePreOrder = async (date: string, dishId: string, dishName: string) => {
     setOrderingPlanDate(date);
     try {
@@ -357,7 +365,7 @@ export default function CustomerPage() {
     }
   };
 
-  // Submit Debt Payment Handler
+  // Submit debt payment
   const handleSubmitDebtPayment = async (amount: number, note?: string) => {
     try {
       const res = await submitDebtPaymentAction({ amount, note });
@@ -374,151 +382,125 @@ export default function CustomerPage() {
     }
   };
 
-  // Filter Dishes
-  const filteredDishes = dishes.filter((dish) => {
-    const matchesCategory =
-      categoryFilter === "all" ||
-      dish.category === categoryFilter ||
-      dish.tags.some((t) => {
-        const tagNorm = t.toLowerCase().replace(/\s+/g, "_");
-        if (categoryFilter === "protein") return tagNorm.includes("protein") || tagNorm.includes("đạm");
-        if (categoryFilter === "vegan") return tagNorm.includes("chay");
-        if (categoryFilter === "healthy") return tagNorm.includes("healthy") || tagNorm.includes("calo") || tagNorm.includes("ít_béo");
-        if (categoryFilter === "combo") return tagNorm.includes("combo");
-        if (categoryFilter === "do-uong") return tagNorm.includes("nước") || tagNorm.includes("uống");
-        return tagNorm === categoryFilter;
-      });
-
-    const matchesSearch =
-      dish.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-      dish.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
-
   const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const isDebtLimitExceeded = (currentDebt + cartTotal) > debtLimit;
 
   return (
-    <div className="min-h-screen bg-background-custom text-on-background flex flex-col font-sans selection:bg-primary selection:text-white">
+    <div className="min-h-screen bg-[#FAF7F2] text-stone-900 flex flex-col font-sans selection:bg-[#B5292F] selection:text-white">
       
-      {/* 1. TOP NAVBAR */}
-      <CustomerTopNavbar
-        user={userProfile}
-        activeTab={activeTab}
-        currentDebt={currentDebt}
-        debtLimit={debtLimit}
-        cartCount={cartCount}
-        cartTotal={cartTotal}
-        isChatOpen={isChatOpen}
-        onTabChange={(tab) => setActiveTab(tab)}
-        onOpenCart={() => setShowCartDrawer(true)}
-        onToggleChat={() => setIsChatOpen(!isChatOpen)}
-        onProfileUpdated={(updated) => setUserProfile(updated)}
+      {/* 1. TOP ANNOUNCEMENT BAR */}
+      <CustomerTopAnnouncement
+        timeRemaining={timeRemaining}
+        isLocked={isLocked}
       />
 
-      {/* 2. MAIN CONTAINER */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      {/* 2. MAIN HEADER (BẾP HOA STYLE) */}
+      <CustomerHeaderBepHoa
+        userProfile={userProfile}
+        cartCount={cartCount}
+        cartTotal={cartTotal}
+        bounceCart={bounceCart}
+        onOpenCart={() => setShowCartDrawer(true)}
+        onOpenOrders={() => setActiveManagementView("orders")}
+        onOpenWallet={() => setActiveManagementView("wallet")}
+        onOpenPlans={() => setActiveManagementView("plans")}
+        onOpenMobileMenu={() => {}}
+        onSignOut={async () => {
+          await signOutAction();
+          window.location.href = "/login";
+        }}
+        selectedLocation={selectedLocation}
+        onSelectLocation={(loc) => setSelectedLocation(loc)}
+      />
+
+      {/* 3. MEGA NAVBAR & QUICK CATEGORY SCROLLER & LIVE SEARCH */}
+      <CustomerMegaNavbar
+        categories={CATEGORIES}
+        activeCategory={categoryFilter}
+        onSelectCategory={(catId) => setCategoryFilter(catId)}
+        searchQuery={searchQuery}
+        onSearchChange={(q) => setSearchQuery(q)}
+        dishes={dishes}
+        onSelectDish={(dish) => {
+          setSearchQuery("");
+          handleAddToCart(dish);
+        }}
+        onAddToCart={handleAddToCart}
+      />
+
+      {/* 4. MAIN BODY CONTAINER */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         
-        {/* TAB 1: SHOP (Thực đơn hôm nay) */}
-        {activeTab === "shop" && (
-          <div className="space-y-6">
-            <CustomerHeroBanner
-              timeRemaining={timeRemaining}
-              isLocked={isLocked}
-              totalDishesCount={dishes.length}
+        {/* HERO BANNER SLIDER (BẾP HOA CAROUSEL) */}
+        {categoryFilter === "all" && searchQuery.trim() === "" && (
+          <CustomerHeroBannerSlider
+            onBannerClick={(banner) => {
+              if (banner.linkAction) {
+                setCategoryFilter(banner.linkAction);
+              }
+            }}
+          />
+        )}
+
+        {/* AI PERSONALIZED RECOMMENDATION BANNER */}
+        {recommendations.length > 0 && searchQuery.trim() === "" && (
+          <div className="my-6">
+            <AIRecommendationBanner
               recommendations={recommendations}
-              isLoadingRecommendations={isLoadingRecommendations}
-              onAddToCart={handleAddToCart}
-            />
-
-            <CustomerCategoryFilter
-              categoryFilter={categoryFilter}
-              searchQuery={searchQuery}
-              onCategoryChange={(cat) => setCategoryFilter(cat)}
-              onSearchChange={(q) => setSearchQuery(q)}
-            />
-
-            <CustomerDishGrid
-              dishes={filteredDishes}
-              cart={cart}
-              isLoading={isLoadingDishes}
+              isLoading={isLoadingRecommendations}
+              onAddToCart={(dish) => handleAddToCart(dish)}
               isLocked={isLocked}
-              onAddToCart={handleAddToCart}
-              onUpdateQuantity={handleUpdateQuantity}
-              onQuickView={(dish) => setSelectedDishForModal(dish)}
             />
           </div>
         )}
 
-        {/* TAB 2: PLANS (Đặt trước tuần) */}
-        {activeTab === "plans" && (
-          <CustomerWeeklyPlansTab
-            weeklyPlans={weeklyDayPlans}
-            isLoading={isLoadingWeeklyPlans}
-            isDebtLimitExceeded={isDebtLimitExceeded}
-            orderingPlanDate={orderingPlanDate}
-            onPreOrder={handlePreOrder}
-          />
-        )}
-
-        {/* TAB 3: ORDERS (Đơn của tôi) */}
-        {activeTab === "orders" && (
-          <CustomerOrdersTab
-            orders={userOrders}
-            isLoading={isLoadingOrders}
-            cancellingOrderId={cancellingOrderId}
-            isLocked={isLocked}
-            onCancelOrder={handleCancelOrder}
-          />
-        )}
-
-        {/* TAB 4: WALLET (Ví & Hạn mức) */}
-        {activeTab === "wallet" && (
-          <CustomerWalletTab
-            currentDebt={currentDebt}
-            debtLimit={debtLimit}
-            transactions={transactions}
-            isLoadingTransactions={isLoadingTransactions}
-            onSubmitPayment={handleSubmitDebtPayment}
-          />
-        )}
+        {/* CATEGORIZED FOOD SECTIONS / GRID */}
+        <CustomerCategoryFoodSections
+          dishes={dishes}
+          activeCategory={categoryFilter}
+          searchQuery={searchQuery}
+          cart={cart}
+          onAddToCart={handleAddToCart}
+          onUpdateQuantity={handleUpdateQuantity}
+          onQuickView={(dish) => setSelectedDishForModal(dish)}
+          isLocked={isLocked}
+        />
 
       </main>
 
-      {/* 3. FOOTER */}
-      <footer className="mt-auto border-t border-outline-variant/20 bg-surface py-8 text-center text-xs text-on-surface-variant">
+      {/* 5. FOOTER */}
+      <footer className="mt-auto border-t border-stone-200/90 bg-white py-8 text-center text-xs text-stone-500">
         <div className="max-w-7xl mx-auto px-4 space-y-2">
-          <p className="font-extrabold text-on-surface text-sm tracking-wide">
-            🌿 TIỆM ĂN SMART • BỮA TRƯA VĂN PHÒNG CHUẨN DINH DƯỠNG
+          <p className="font-extrabold text-stone-800 text-sm tracking-wide">
+            TIỆM ĂN SMART • BẾP CƠM DOANH NGHIỆP THÔNG MINH
           </p>
-          <p className="max-w-md mx-auto text-on-surface-variant/80 text-xs">
-            Dịch vụ cung cấp suất ăn văn phòng tiêu chuẩn cao cấp, hỗ trợ đặt cơm linh hoạt và quản trị công nợ doanh nghiệp tiện lợi.
+          <p className="max-w-md mx-auto text-stone-500 text-xs">
+            Dịch vụ cung cấp bữa trưa văn phòng tiêu chuẩn cao cấp, hỗ trợ đặt cơm linh hoạt và quản trị công nợ doanh nghiệp tiện lợi.
           </p>
-          <p className="text-[11px] text-on-surface-variant/60 pt-2">
-            &copy; {new Date().getFullYear()} Tiệm Ăn Smart. All rights reserved.
+          <p className="text-[11px] text-stone-400 pt-2">
+            &copy; {new Date().getFullYear()} Tiệm Ăn Smart. All rights reserved. Hotline CSKH: 088.815.1618
           </p>
         </div>
       </footer>
 
-      {/* 4. SLIDE-OVER CART DRAWER */}
+      {/* 6. SLIDE-OVER CART DRAWER */}
       <CustomerCartDrawer
         isOpen={showCartDrawer}
         onClose={() => setShowCartDrawer(false)}
         cart={cart}
-        currentDebt={currentDebt}
-        debtLimit={debtLimit}
-        isLocked={isLocked}
-        isLoadingCheckout={loadingCheckout}
-        orderNote={orderNote}
-        onOrderNoteChange={(note) => setOrderNote(note)}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onClearCart={handleClearCart}
+        orderNote={orderNote}
+        onOrderNoteChange={(note) => setOrderNote(note)}
+        currentDebt={currentDebt}
+        debtLimit={debtLimit}
+        isLocked={isLocked}
         onCheckout={handleCheckout}
+        isLoadingCheckout={loadingCheckout}
       />
 
-      {/* 5. QUICK DISH DETAIL MODAL */}
+      {/* 7. QUICK DISH DETAIL MODAL */}
       {selectedDishForModal && (
         <CustomerDishDetailModal
           dish={selectedDishForModal}
@@ -531,7 +513,27 @@ export default function CustomerPage() {
         />
       )}
 
-      {/* 6. FLOATING AI CHATBOT */}
+      {/* 8. MANAGEMENT VIEWS (ORDERS, WALLET & PLANS) */}
+      <CustomerManagementViews
+        activeView={activeManagementView}
+        onClose={() => setActiveManagementView(null)}
+        orders={userOrders}
+        isLoadingOrders={isLoadingOrders}
+        onCancelOrder={handleCancelOrder}
+        cancellingOrderId={cancellingOrderId}
+        isLocked={isLocked}
+        currentDebt={currentDebt}
+        debtLimit={debtLimit}
+        transactions={transactions}
+        isLoadingTransactions={isLoadingTransactions}
+        onSubmitPayment={handleSubmitDebtPayment}
+        weeklyPlans={weeklyDayPlans}
+        isLoadingWeeklyPlans={isLoadingWeeklyPlans}
+        onPreOrder={handlePreOrder}
+        orderingPlanDate={orderingPlanDate}
+      />
+
+      {/* 9. FLOATING CHATBOT */}
       <FloatingChatbot
         currentDishes={dishes}
         onAddToCart={(dish) => handleAddToCart(dish)}
