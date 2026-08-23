@@ -562,12 +562,12 @@ export default function CustomerPage() {
               </div>
             </button>
 
-            {/* CENTER 4-TAB NAVIGATION PILLS (Desktop) */}
+            {/* CENTER 3-TAB NAVIGATION PILLS (Desktop) */}
             <nav className="hidden lg:flex items-center gap-1 bg-stone-100/90 p-1.5 rounded-2xl border border-stone-200/70 shadow-inner">
               <button
                 type="button"
                 onClick={() => setActiveTab("shop")}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === "shop"
                     ? "bg-primary text-white shadow-md shadow-primary/20"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
@@ -579,21 +579,8 @@ export default function CustomerPage() {
 
               <button
                 type="button"
-                onClick={() => setActiveTab("plans")}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === "plans"
-                    ? "bg-primary text-white shadow-md shadow-primary/20"
-                    : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
-                }`}
-              >
-                <CheckSquare className="w-4 h-4" />
-                <span>Thực đơn tuần</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => setActiveTab("orders")}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === "orders"
                     ? "bg-primary text-white shadow-md shadow-primary/20"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
@@ -606,7 +593,7 @@ export default function CustomerPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("wallet")}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === "wallet"
                     ? "bg-primary text-white shadow-md shadow-primary/20"
                     : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60"
@@ -980,59 +967,7 @@ export default function CustomerPage() {
             </>
           )}
 
-          {/* TAB 2: PLANS (THỰC ĐƠN TUẦN) */}
-          {activeTab === "plans" && (
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-                  <Calendar className="w-5.5 h-5.5 text-primary" />
-                  Kế hoạch đặt trước cả tuần
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-1">Lên lịch cơm trưa trước cho cả tuần để luôn tràn ngập năng lượng làm việc.</p>
-              </div>
-
-              <div className="space-y-4">
-                {weeklyPlans.map((dayPlan, idx) => (
-                  <div key={idx} className="bento-card p-4 flex flex-col sm:flex-row items-center gap-4 border border-outline-variant/20 bg-white">
-                    <img
-                      src={dayPlan.imageUrl}
-                      alt={dayPlan.dishName}
-                      className="w-20 h-20 rounded-xl object-cover border border-outline-variant/20 shrink-0 bg-slate-100"
-                    />
-                    <div className="flex-grow min-w-0 text-center sm:text-left">
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
-                        <span className="text-xs font-black text-primary uppercase tracking-wider">{dayPlan.day}</span>
-                        <span className="text-[10px] text-outline font-semibold">({dayPlan.date})</span>
-                      </div>
-                      <h4 className="text-sm font-bold text-on-surface mt-1 truncate">{dayPlan.dishName}</h4>
-                      <p className="text-xs text-primary font-bold mt-0.5">{formatPrice(dayPlan.price)}đ</p>
-                    </div>
-
-                    <div className="shrink-0 w-full sm:w-auto">
-                      {dayPlan.ordered ? (
-                        <div className="flex items-center justify-center gap-1.5 bg-primary/10 text-primary py-2 px-4 rounded-xl text-xs font-bold border border-primary/20">
-                          <Check className="w-4.5 h-4.5" />
-                          Đã đặt trước
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            setWeeklyPlans(prev => prev.map((p, i) => i === idx ? { ...p, ordered: true } : p));
-                            toast.info("Đã lưu kế hoạch!", `Đã lưu món "${dayPlan.dishName}" vào kế hoạch dùng bữa ${dayPlan.day} của bạn.`);
-                          }}
-                          className="w-full sm:w-auto bg-primary hover:brightness-105 text-white py-2 px-5 rounded-xl text-xs font-bold shadow-md shadow-primary/10 transition-all cursor-pointer"
-                        >
-                          Đặt trước món này
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: ORDERS (ĐƠN HÀNG CỦA TÔI) */}
+          {/* TAB 2: ORDERS (ĐƠN HÀNG CỦA TÔI) */}
           {activeTab === "orders" && (
             <div className="space-y-5">
               <div>
@@ -1398,7 +1333,6 @@ export default function CustomerPage() {
       <nav className="fixed bottom-0 left-0 w-full flex justify-around items-center px-2 py-2 pb-safe bg-white/95 backdrop-blur-md border-t border-stone-200/90 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] z-40 lg:hidden rounded-t-2xl">
         {[
           { id: "shop", label: "Mua sắm", icon: ShoppingBag },
-          { id: "plans", label: "Thực đơn", icon: CheckSquare },
           { id: "orders", label: "Đơn của tôi", icon: History },
           { id: "wallet", label: "Công nợ", icon: Wallet }
         ].map((tab) => {
