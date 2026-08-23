@@ -24,24 +24,27 @@ import {
 import { CustomerOrderDto, CustomerDebtDetailsDto } from "@/app/actions/orders";
 import { WeeklyDayPlanDto } from "@/app/actions/menu";
 import { toast } from "@/lib/toast";
+import { BANK_CONFIG } from "@/lib/bankConfig";
+import { useCustomerStore } from "@/stores/useCustomerStore";
+import { useUiStore, ManagementViewType } from "@/stores/useUiStore";
 
 interface CustomerManagementViewsProps {
-  activeView: "orders" | "wallet" | "plans" | null;
-  onClose: () => void;
-  orders: CustomerOrderDto[];
-  isLoadingOrders: boolean;
-  onCancelOrder: (orderId: string, orderCode: string) => Promise<void>;
-  cancellingOrderId: string | null;
+  activeView?: ManagementViewType;
+  onClose?: () => void;
+  orders?: CustomerOrderDto[];
+  isLoadingOrders?: boolean;
+  onCancelOrder?: (orderId: string, orderCode: string) => Promise<void>;
+  cancellingOrderId?: string | null;
   isLocked?: boolean;
-  currentDebt: number;
-  debtLimit: number;
-  transactions: CustomerDebtDetailsDto["transactions"];
-  isLoadingTransactions: boolean;
-  onSubmitPayment: (amount: number, note?: string) => Promise<void>;
-  weeklyPlans: WeeklyDayPlanDto[];
-  isLoadingWeeklyPlans: boolean;
-  onPreOrder: (date: string, dishId: string, dishName: string) => Promise<void>;
-  orderingPlanDate: string | null;
+  currentDebt?: number;
+  debtLimit?: number;
+  transactions?: CustomerDebtDetailsDto["transactions"];
+  isLoadingTransactions?: boolean;
+  onSubmitPayment?: (amount: number, note?: string) => Promise<void>;
+  weeklyPlans?: WeeklyDayPlanDto[];
+  isLoadingWeeklyPlans?: boolean;
+  onPreOrder?: (date: string, dishId: string, dishName: string) => Promise<void>;
+  orderingPlanDate?: string | null;
 }
 
 const formatPrice = (price: number) => {
@@ -49,23 +52,53 @@ const formatPrice = (price: number) => {
 };
 
 export function CustomerManagementViews({
-  activeView,
-  onClose,
-  orders,
-  isLoadingOrders,
-  onCancelOrder,
-  cancellingOrderId,
+  activeView: propActiveView,
+  onClose: propOnClose,
+  orders: propOrders,
+  isLoadingOrders: propIsLoadingOrders,
+  onCancelOrder: propOnCancelOrder,
+  cancellingOrderId: propCancellingOrderId,
   isLocked = false,
-  currentDebt,
-  debtLimit,
-  transactions,
-  isLoadingTransactions,
-  onSubmitPayment,
-  weeklyPlans,
-  isLoadingWeeklyPlans,
-  onPreOrder,
-  orderingPlanDate,
+  currentDebt: propCurrentDebt,
+  debtLimit: propDebtLimit,
+  transactions: propTransactions,
+  isLoadingTransactions: propIsLoadingTransactions,
+  onSubmitPayment: propOnSubmitPayment,
+  weeklyPlans: propWeeklyPlans,
+  isLoadingWeeklyPlans: propIsLoadingWeeklyPlans,
+  onPreOrder: propOnPreOrder,
+  orderingPlanDate: propOrderingPlanDate,
 }: CustomerManagementViewsProps) {
+  const storeActiveView = useUiStore((s) => s.activeManagementView);
+  const storeSetActiveView = useUiStore((s) => s.setActiveManagementView);
+
+  const storeOrders = useCustomerStore((s) => s.userOrders);
+  const storeIsLoadingOrders = useCustomerStore((s) => s.isLoadingOrders);
+  const storeCancelOrder = useCustomerStore((s) => s.cancelOrder);
+  const storeCancellingOrderId = useCustomerStore((s) => s.cancellingOrderId);
+  const storeCurrentDebt = useCustomerStore((s) => s.currentDebt);
+  const storeDebtLimit = useCustomerStore((s) => s.debtLimit);
+  const storeTransactions = useCustomerStore((s) => s.transactions);
+  const storeIsLoadingTransactions = useCustomerStore((s) => s.isLoadingTransactions);
+  const storeSubmitPayment = useCustomerStore((s) => s.submitDebtPayment);
+  const storeWeeklyPlans = useCustomerStore((s) => s.weeklyPlans);
+  const storeIsLoadingWeeklyPlans = useCustomerStore((s) => s.isLoadingWeeklyPlans);
+  const storePreOrder = useCustomerStore((s) => s.preOrderWeeklyPlan);
+  const storeOrderingPlanDate = useCustomerStore((s) => s.orderingPlanDate);
+
+  const activeView = propActiveView !== undefined ? propActiveView : storeActiveView;
+  const onClose = propOnClose || (() => storeSetActiveView(null));
+  const orders = propOrders !== undefined ? propOrders : storeOrders;
+  const isLoadingOrders = propIsLoadingOrders !== undefined ? propIsLoadingOrders : storeIsLoadingOrders;
+  const cancellingOrderId = propCancellingOrderId !== undefined ? propCancellingOrderId : storeCancellingOrderId;
+  const currentDebt = propCurrentDebt !== undefined ? propCurrentDebt : storeCurrentDebt;
+  const debtLimit = propDebtLimit !== undefined ? propDebtLimit : storeDebtLimit;
+  const transactions = propTransactions !== undefined ? propTransactions : storeTransactions;
+  const isLoadingTransactions = propIsLoadingTransactions !== undefined ? propIsLoadingTransactions : storeIsLoadingTransactions;
+  const weeklyPlans = propWeeklyPlans !== undefined ? propWeeklyPlans : storeWeeklyPlans;
+  const isLoadingWeeklyPlans = propIsLoadingWeeklyPlans !== undefined ? propIsLoadingWeeklyPlans : storeIsLoadingWeeklyPlans;
+  const orderingPlanDate = propOrderingPlanDate !== undefined ? propOrderingPlanDate : storeOrderingPlanDate;
+
   const [currentTab, setCurrentTab] = useState<"orders" | "wallet" | "plans">(
     activeView || "orders"
   );
@@ -91,6 +124,32 @@ export function CustomerManagementViews({
     setTimeout(() => setCopiedBankInfo(false), 2000);
   };
 
+  const handleCancelOrder = async (orderId: string, orderCode: string) => {
+    if (propOnCancelOrder) {
+      await propOnCancelOrder(orderId, orderCode);
+    } else {
+      const res = await storeCancelOrder(orderId, orderCode);
+      if (res.success) {
+        toast.success("Hủy đơn thành công!", `Đơn hàng #${orderCode} đã được hủy và hoàn lại ví nợ.`);
+      } else {
+        toast.error("Không thể hủy đơn!", res.error);
+      }
+    }
+  };
+
+  const handlePreOrder = async (date: string, dishId: string, dishName: string) => {
+    if (propOnPreOrder) {
+      await propOnPreOrder(date, dishId, dishName);
+    } else {
+      const res = await storePreOrder(date, dishId, dishName);
+      if (res.success) {
+        toast.success("Đặt món thành công!", `Đã đặt trước suất ăn cho ngày ${date}`);
+      } else {
+        toast.error("Không thể đặt trước!", res.error);
+      }
+    }
+  };
+
   const handleConfirmPayment = async () => {
     const amount = Number(customPayAmount.replace(/\D/g, "")) || currentDebt;
     if (amount <= 0) {
@@ -100,7 +159,16 @@ export function CustomerManagementViews({
 
     setIsSubmittingPay(true);
     try {
-      await onSubmitPayment(amount, "Thanh toán công nợ qua VietQR");
+      if (propOnSubmitPayment) {
+        await propOnSubmitPayment(amount, "Thanh toán công nợ qua VietQR");
+      } else {
+        const res = await storeSubmitPayment(amount, "Thanh toán công nợ qua VietQR");
+        if (res.success) {
+          toast.success("Đã gửi yêu cầu thanh toán!", "Hệ thống sẽ kiểm tra và đối soát giao dịch của bạn.");
+        } else {
+          toast.error("Lỗi gửi yêu cầu!", res.error);
+        }
+      }
       setShowPayModal(false);
       setCustomPayAmount("");
     } finally {
@@ -273,9 +341,9 @@ export function CustomerManagementViews({
                           {isPending && !isLocked && (
                             <button
                               type="button"
-                              onClick={() => onCancelOrder(order.id, order.orderCode)}
+                              onClick={() => handleCancelOrder(order.id, order.orderCode)}
                               disabled={cancellingOrderId === order.id}
-                              className="px-3 py-1.5 rounded-xl border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                              className="px-3 py-1.5 rounded-xl border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold transition-colors disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                             >
                               {cancellingOrderId === order.id ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -298,46 +366,66 @@ export function CustomerManagementViews({
           {currentTab === "wallet" && (
             <div className="space-y-6">
               {/* Summary Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-2xl bg-red-50/80 border border-red-100 flex flex-col justify-between">
-                  <span className="text-xs font-bold text-red-600 uppercase tracking-wider">
-                    Dư nợ hiện tại
-                  </span>
-                  <div className="mt-2">
-                    <span className="text-2xl font-black text-[#B5292F]">
-                      {formatPrice(currentDebt)}
-                    </span>
-                    <span className="text-xs font-bold text-[#B5292F]">đ</span>
+              {isLoadingTransactions ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-pulse">
+                  <div className="p-4 rounded-2xl bg-stone-100/80 border border-stone-200 space-y-2">
+                    <div className="h-3.5 w-24 bg-stone-200 rounded-md" />
+                    <div className="h-7 w-32 bg-stone-300 rounded-lg" />
+                    <div className="h-3 w-36 bg-stone-200 rounded-md" />
                   </div>
-                  <span className="text-[11px] text-stone-500 mt-1">Cần thanh toán vào kỳ chốt</span>
+                  <div className="p-4 rounded-2xl bg-stone-100/80 border border-stone-200 space-y-2">
+                    <div className="h-3.5 w-28 bg-stone-200 rounded-md" />
+                    <div className="h-7 w-32 bg-stone-300 rounded-lg" />
+                    <div className="h-3 w-32 bg-stone-200 rounded-md" />
+                  </div>
+                  <div className="p-4 rounded-2xl bg-stone-100/80 border border-stone-200 space-y-2">
+                    <div className="h-3.5 w-24 bg-stone-200 rounded-md" />
+                    <div className="h-7 w-32 bg-stone-300 rounded-lg" />
+                    <div className="h-3 w-40 bg-stone-200 rounded-md" />
+                  </div>
                 </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-2xl bg-red-50/80 border border-red-100 flex flex-col justify-between">
+                    <span className="text-xs font-bold text-red-600 uppercase tracking-wider">
+                      Dư nợ hiện tại
+                    </span>
+                    <div className="mt-2">
+                      <span className="text-2xl font-black text-[#B5292F]">
+                        {formatPrice(currentDebt)}
+                      </span>
+                      <span className="text-xs font-bold text-[#B5292F]">đ</span>
+                    </div>
+                    <span className="text-[11px] text-stone-500 mt-1">Cần thanh toán vào kỳ chốt</span>
+                  </div>
 
-                <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-100 flex flex-col justify-between">
-                  <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
-                    Hạn mức khả dụng
-                  </span>
-                  <div className="mt-2">
-                    <span className="text-2xl font-black text-blue-800">
-                      {formatPrice(remainingAllowance)}
+                  <div className="p-4 rounded-2xl bg-blue-50/80 border border-blue-100 flex flex-col justify-between">
+                    <span className="text-xs font-bold text-blue-600 uppercase tracking-wider">
+                      Hạn mức khả dụng
                     </span>
-                    <span className="text-xs font-bold text-blue-800">đ</span>
+                    <div className="mt-2">
+                      <span className="text-2xl font-black text-blue-800">
+                        {formatPrice(remainingAllowance)}
+                      </span>
+                      <span className="text-xs font-bold text-blue-800">đ</span>
+                    </div>
+                    <span className="text-[11px] text-stone-500 mt-1">Có thể tiếp tục đặt món</span>
                   </div>
-                  <span className="text-[11px] text-stone-500 mt-1">Có thể tiếp tục đặt món</span>
-                </div>
 
-                <div className="p-4 rounded-2xl bg-stone-100/80 border border-stone-200 flex flex-col justify-between">
-                  <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
-                    Hạn mức tối đa
-                  </span>
-                  <div className="mt-2">
-                    <span className="text-2xl font-black text-stone-800">
-                      {formatPrice(debtLimit)}
+                  <div className="p-4 rounded-2xl bg-stone-100/80 border border-stone-200 flex flex-col justify-between">
+                    <span className="text-xs font-bold text-stone-600 uppercase tracking-wider">
+                      Hạn mức tối đa
                     </span>
-                    <span className="text-xs font-bold text-stone-800">đ</span>
+                    <div className="mt-2">
+                      <span className="text-2xl font-black text-stone-800">
+                        {formatPrice(debtLimit)}
+                      </span>
+                      <span className="text-xs font-bold text-stone-800">đ</span>
+                    </div>
+                    <span className="text-[11px] text-stone-500 mt-1">Hạn mức được cấp theo công ty</span>
                   </div>
-                  <span className="text-[11px] text-stone-500 mt-1">Hạn mức được cấp theo công ty</span>
                 </div>
-              </div>
+              )}
 
               {/* Progress bar */}
               <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/70 space-y-2">
@@ -500,7 +588,7 @@ export function CustomerManagementViews({
                             {!plan.userOrder && (
                               <button
                                 type="button"
-                                onClick={() => onPreOrder(plan.date, dishItem.id, dishItem.name)}
+                                onClick={() => handlePreOrder(plan.date, dishItem.id, dishItem.name)}
                                 disabled={orderingPlanDate === plan.date}
                                 className="px-2.5 py-1 rounded-lg bg-stone-900 hover:bg-[#B5292F] text-white text-[11px] font-bold transition-colors disabled:opacity-50 flex items-center gap-1 flex-shrink-0 cursor-pointer"
                               >
@@ -551,7 +639,7 @@ export function CustomerManagementViews({
             <div className="text-center p-4 bg-stone-50 rounded-2xl border border-stone-200/80 space-y-3">
               <div className="w-44 h-44 mx-auto bg-white p-2 rounded-2xl border border-stone-200 shadow-sm flex items-center justify-center">
                 <img
-                  src={`https://api.vietqr.io/image/970422-0888151618-compact2.jpg?amount=${currentDebt}&addInfo=THANH%20TOAN%20CONG%20NO&accountName=TIEM%20AN%20SMART`}
+                  src={BANK_CONFIG.getQrUrl(currentDebt, "THANH TOAN CONG NO")}
                   alt="VietQR Payment"
                   className="w-full h-full object-contain"
                 />
@@ -560,20 +648,24 @@ export function CustomerManagementViews({
               <div className="text-xs space-y-1">
                 <div className="flex items-center justify-between text-stone-500">
                   <span>Ngân hàng:</span>
-                  <strong className="text-stone-900 font-bold">MBBank (Quân Đội)</strong>
+                  <strong className="text-stone-900 font-bold">{BANK_CONFIG.bankFullName}</strong>
                 </div>
                 <div className="flex items-center justify-between text-stone-500">
                   <span>Số tài khoản:</span>
                   <div className="flex items-center gap-1">
-                    <strong className="text-stone-900 font-bold font-mono">0888151618</strong>
+                    <strong className="text-stone-900 font-bold font-mono">{BANK_CONFIG.accountNo}</strong>
                     <button
                       type="button"
-                      onClick={() => handleCopy("0888151618")}
+                      onClick={() => handleCopy(BANK_CONFIG.accountNo)}
                       className="p-1 text-stone-400 hover:text-stone-700"
                     >
                       {copiedBankInfo ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
+                </div>
+                <div className="flex items-center justify-between text-stone-500">
+                  <span>Chủ tài khoản:</span>
+                  <strong className="text-stone-900 font-bold">{BANK_CONFIG.accountName}</strong>
                 </div>
                 <div className="flex items-center justify-between text-stone-500">
                   <span>Số tiền:</span>

@@ -10,18 +10,21 @@ import {
   PackageOpen, 
   Grid 
 } from "lucide-react";
-import { CustomerDishItem } from "@/app/(customer)/customer/page";
-import { CartItem } from "@/components/customer/CustomerCartDrawer";
+import { CustomerDishItem, useCustomerStore } from "@/stores/useCustomerStore";
+import { useCartStore, CartItem } from "@/stores/useCartStore";
+import { useUiStore } from "@/stores/useUiStore";
 import { CustomerDishCard } from "@/components/customer/CustomerDishCard";
 import { CustomerDishDetailModal } from "@/components/customer/CustomerDishDetailModal";
+import { DishCardSkeleton } from "@/components/skeletons/CustomerSkeletons";
 
 interface CustomerCategoryFoodSectionsProps {
-  dishes: CustomerDishItem[];
-  activeCategory: string;
-  searchQuery: string;
-  cart: CartItem[];
-  onAddToCart: (dish: CustomerDishItem, e: React.MouseEvent) => void;
-  onUpdateQuantity: (dishId: string, delta: number) => void;
+  dishes?: CustomerDishItem[];
+  isLoadingDishes?: boolean;
+  activeCategory?: string;
+  searchQuery?: string;
+  cart?: CartItem[];
+  onAddToCart?: (dish: CustomerDishItem, e: React.MouseEvent) => void;
+  onUpdateQuantity?: (dishId: string, delta: number) => void;
   isLocked?: boolean;
 }
 
@@ -35,14 +38,31 @@ interface SectionDefinition {
 }
 
 export function CustomerCategoryFoodSections({
-  dishes,
-  activeCategory,
-  searchQuery,
-  cart,
-  onAddToCart,
-  onUpdateQuantity,
+  dishes: propDishes,
+  isLoadingDishes: propIsLoadingDishes,
+  activeCategory: propActiveCategory,
+  searchQuery: propSearchQuery,
+  cart: propCart,
+  onAddToCart: propOnAddToCart,
+  onUpdateQuantity: propOnUpdateQuantity,
   isLocked = false,
 }: CustomerCategoryFoodSectionsProps) {
+  const storeDishes = useCustomerStore((s) => s.todayDishes);
+  const storeIsLoadingDishes = useCustomerStore((s) => s.isLoadingDishes);
+  const storeActiveCategory = useUiStore((s) => s.categoryFilter);
+  const storeSearchQuery = useUiStore((s) => s.searchQuery);
+  const storeCart = useCartStore((s) => s.items);
+  const storeAddItem = useCartStore((s) => s.addItem);
+  const storeUpdateQuantity = useCartStore((s) => s.updateQuantity);
+
+  const dishes = propDishes !== undefined ? propDishes : storeDishes;
+  const isLoadingDishes = propIsLoadingDishes !== undefined ? propIsLoadingDishes : storeIsLoadingDishes;
+  const activeCategory = propActiveCategory !== undefined ? propActiveCategory : storeActiveCategory;
+  const searchQuery = propSearchQuery !== undefined ? propSearchQuery : storeSearchQuery;
+  const cart = propCart !== undefined ? propCart : storeCart;
+  const onAddToCart = propOnAddToCart || ((d, e) => storeAddItem({ id: d.id, name: d.name, price: d.price, imageUrl: d.imageUrl }, 1));
+  const onUpdateQuantity = propOnUpdateQuantity || storeUpdateQuantity;
+
   const [selectedDishDetail, setSelectedDishDetail] = useState<CustomerDishItem | null>(null);
 
   // Helper to get cart quantity for a dish
@@ -112,6 +132,19 @@ export function CustomerCategoryFoodSections({
 
   // Selected dish modal quantity
   const modalDishQuantity = selectedDishDetail ? getDishQuantity(selectedDishDetail.id) : 0;
+
+  // Render when loading
+  if (isLoadingDishes) {
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <DishCardSkeleton key={idx} />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   // Render when searching
   if (query) {
