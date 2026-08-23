@@ -25,8 +25,8 @@ interface UserProfilePopoverProps {
 export function UserProfilePopover({ isOpen, onClose, userProfile, debt, debtLimit }: UserProfilePopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   
-  const activeDebt = userProfile ? userProfile.currentDebt : (debt ?? 0);
-  const activeLimit = userProfile ? userProfile.debtLimit : (debtLimit ?? 300000);
+  const activeDebt = debt !== undefined ? debt : (userProfile ? userProfile.currentDebt : 0);
+  const activeLimit = debtLimit !== undefined ? debtLimit : (userProfile ? userProfile.debtLimit : 300000);
   const debtRatio = activeLimit > 0 ? Math.min(100, Math.round((activeDebt / activeLimit) * 100)) : 0;
 
   const fullName = userProfile?.fullName || "Khách hàng";

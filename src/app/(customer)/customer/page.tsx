@@ -102,6 +102,7 @@ export default function CustomerPage() {
     isLoadingWeeklyPlans,
     orderingPlanDate,
     fetchInitialData,
+    refreshAllCustomerData,
     fetchOrders: loadOrders,
     fetchDebtDetails: loadDebtDetails,
     fetchPaymentRequests: loadPaymentRequests,
@@ -109,6 +110,7 @@ export default function CustomerPage() {
     cancelOrder,
     submitDebtPayment,
     preOrderWeeklyPlan,
+    saveProfileSettings,
   } = useCustomerStore();
 
   const {
@@ -175,10 +177,35 @@ export default function CustomerPage() {
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  // Tải dữ liệu toàn bộ khi load trang
+  // 1. Tải dữ liệu ban đầu khi load trang
   useEffect(() => {
     fetchInitialData();
   }, [fetchInitialData]);
+
+  // 2. Tự động làm mới dữ liệu ngầm khi chuyển tab
+  useEffect(() => {
+    refreshAllCustomerData({ silent: true });
+  }, [activeTab, refreshAllCustomerData]);
+
+  // 3. Tự động đồng bộ ngầm khi focus lại trang hoặc định kỳ 15 giây
+  useEffect(() => {
+    const handleSync = () => {
+      if (document.visibilityState === "visible") {
+        refreshAllCustomerData({ silent: true });
+      }
+    };
+
+    window.addEventListener("focus", handleSync);
+    document.addEventListener("visibilitychange", handleSync);
+
+    const syncTimer = setInterval(handleSync, 15000);
+
+    return () => {
+      window.removeEventListener("focus", handleSync);
+      document.removeEventListener("visibilitychange", handleSync);
+      clearInterval(syncTimer);
+    };
+  }, [refreshAllCustomerData]);
 
   // Cập nhật Profile form khi profile tải xong
   useEffect(() => {
@@ -186,6 +213,15 @@ export default function CustomerPage() {
       if (userProfile.fullName) setProfileName(userProfile.fullName);
       if (userProfile.phone) setProfilePhone(userProfile.phone);
       if (userProfile.companyName) setProfileCompany(userProfile.companyName);
+      if (userProfile.preferences?.favoriteTags) {
+        const favs = userProfile.preferences.favoriteTags;
+        setPreferences({
+          lowCal: favs.includes("lowCal") || favs.includes("ít_calo"),
+          highProtein: favs.includes("highProtein") || favs.includes("giàu_đạm"),
+          vegan: favs.includes("vegan") || favs.includes("món_chay"),
+          lowCarb: favs.includes("lowCarb") || favs.includes("low_carb"),
+        });
+      }
     }
   }, [userProfile]);
 
@@ -521,8 +557,8 @@ export default function CustomerPage() {
                   isOpen={showProfilePopover}
                   onClose={() => setShowProfilePopover(false)}
                   userProfile={userProfile}
-                  debt={userProfile ? userProfile.currentDebt : currentDebt}
-                  debtLimit={userProfile ? userProfile.debtLimit : debtLimit}
+                  debt={currentDebt}
+                  debtLimit={debtLimit}
                 />
               </div>
             </div>
@@ -934,7 +970,7 @@ export default function CustomerPage() {
                     )}
                   </h3>
                   <button
-                    onClick={loadPaymentRequests}
+                    onClick={() => loadPaymentRequests()}
                     className="text-xs text-primary font-bold hover:underline cursor-pointer"
                   >
                     Làm mới
@@ -995,7 +1031,7 @@ export default function CustomerPage() {
                 <div className="flex justify-between items-center">
                   <h3 className="text-sm font-bold text-on-surface uppercase tracking-wider">Lịch sử biến động số dư nợ (Sổ cái)</h3>
                   <button
-                    onClick={loadDebtDetails}
+                    onClick={() => loadDebtDetails()}
                     className="text-xs text-primary font-bold hover:underline cursor-pointer"
                   >
                     Làm mới
@@ -1108,13 +1144,30 @@ export default function CustomerPage() {
 
               <div className="pt-4 border-t border-outline-variant/15 flex justify-end">
                 <button
-                  onClick={() => {
+                  onClick={async () => {
                     setSavingSettings(true);
-                    setTimeout(() => {
+                    try {
+                      const activePrefKeys = Object.entries(preferences)
+                        .filter(([_, v]) => v)
+                        .map(([k]) => k);
+
+                      const res = await saveProfileSettings({
+                        fullName: profileName.trim() || undefined,
+                        phone: profilePhone.trim() || undefined,
+                        favoriteTags: activePrefKeys,
+                      });
+
+                      if (res.success) {
+                        toast.success("Cập nhật thành công!", "Đã cập nhật hồ sơ cá nhân và khẩu vị thành công.");
+                      } else {
+                        toast.error("Lỗi cập nhật!", res.error || "Không thể lưu thông tin.");
+                      }
+                    } catch (err: unknown) {
+                      const errorMsg = err instanceof Error ? err.message : "Đã có lỗi xảy ra";
+                      toast.error("Lỗi cập nhật!", errorMsg);
+                    } finally {
                       setSavingSettings(false);
-                      setSuccessToast("Đã cập nhật hồ sơ cá nhân và khẩu vị thành công!");
-                      setTimeout(() => setSuccessToast(""), 3000);
-                    }, 1200);
+                    }
                   }}
                   disabled={savingSettings}
                   className="w-full sm:w-auto bg-primary text-white hover:brightness-105 transition-all py-3 px-8 rounded-xl text-xs font-bold shadow-lg shadow-primary/10 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
@@ -1477,13 +1530,12 @@ export default function CustomerPage() {
                       }
                       setPayingAccrued(true);
                       try {
-                        const res = await requestDebtPaymentAction({
-                          amount: effectiveAmount,
-                          note: `Khách hàng ${profileName} gửi xác nhận chuyển khoản VietQR`
-                        });
+                        const res = await submitDebtPayment(
+                          effectiveAmount,
+                          `Khách hàng ${profileName} gửi xác nhận chuyển khoản VietQR`
+                        );
                         if (res.success) {
                           toast.success("Đã gửi yêu cầu xác nhận!", "Admin sẽ kiểm tra giao dịch và xác nhận gạch nợ trên hệ thống trong ít phút.");
-                          await loadPaymentRequests();
                           setShowPaymentModal(false);
                         } else {
                           toast.error("Gửi yêu cầu thất bại!", res.error);

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
+import { getCurrentUserProfile, updateUserProfile, UserProfile } from "@/app/actions/auth";
 import {
   getDailyMenuAction,
   getWeeklyMenuPlansAction,
@@ -79,13 +79,14 @@ interface CustomerState {
 
   // Fetch Actions
   fetchInitialData: () => Promise<void>;
-  fetchProfile: () => Promise<void>;
-  fetchTodayMenu: () => Promise<void>;
-  fetchCutoffStatus: () => Promise<DailyCutoffStatusDto | null>;
-  fetchOrders: () => Promise<void>;
-  fetchDebtDetails: () => Promise<void>;
-  fetchPaymentRequests: () => Promise<void>;
-  fetchWeeklyPlans: () => Promise<void>;
+  refreshAllCustomerData: (options?: { silent?: boolean }) => Promise<void>;
+  fetchProfile: (silent?: boolean) => Promise<void>;
+  fetchTodayMenu: (silent?: boolean) => Promise<void>;
+  fetchCutoffStatus: (silent?: boolean) => Promise<DailyCutoffStatusDto | null>;
+  fetchOrders: (silent?: boolean) => Promise<void>;
+  fetchDebtDetails: (silent?: boolean) => Promise<void>;
+  fetchPaymentRequests: (silent?: boolean) => Promise<void>;
+  fetchWeeklyPlans: (silent?: boolean) => Promise<void>;
 
   // Mutation Actions
   checkoutOrder: (
@@ -105,6 +106,13 @@ interface CustomerState {
     dishId: string,
     dishName: string
   ) => Promise<{ success: boolean; error?: string }>;
+  saveProfileSettings: (data: {
+    fullName?: string;
+    phone?: string;
+    favoriteTags?: string[];
+    dislikedTags?: string[];
+    note?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
 }
 
 export const useCustomerStore = create<CustomerState>((set, get) => ({
@@ -134,8 +142,10 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
   isLoadingWeeklyPlans: false,
   orderingPlanDate: null,
 
-  fetchProfile: async () => {
-    set({ isLoadingProfile: true });
+  fetchProfile: async (silent = false) => {
+    if (!silent && !get().userProfile) {
+      set({ isLoadingProfile: true });
+    }
     try {
       const profile = await getCurrentUserProfile();
       if (profile) {
@@ -148,12 +158,14 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     } catch (err) {
       console.error("fetchProfile error:", err);
     } finally {
-      set({ isLoadingProfile: false });
+      if (!silent) set({ isLoadingProfile: false });
     }
   },
 
-  fetchCutoffStatus: async () => {
-    set({ isLoadingCutoff: true });
+  fetchCutoffStatus: async (silent = false) => {
+    if (!silent && !get().cutoffStatus) {
+      set({ isLoadingCutoff: true });
+    }
     try {
       const todayKey = getTodayKey();
       const status = await getDailyCutoffStatusAction(todayKey);
@@ -168,12 +180,14 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       console.error("fetchCutoffStatus error:", err);
       return null;
     } finally {
-      set({ isLoadingCutoff: false });
+      if (!silent) set({ isLoadingCutoff: false });
     }
   },
 
-  fetchTodayMenu: async () => {
-    set({ isLoadingDishes: true });
+  fetchTodayMenu: async (silent = false) => {
+    if (!silent && get().todayDishes.length === 0) {
+      set({ isLoadingDishes: true });
+    }
     try {
       const todayKey = getTodayKey();
       const items = await getDailyMenuAction(todayKey);
@@ -206,12 +220,14 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       console.error("fetchTodayMenu error:", err);
       set({ todayDishes: [] });
     } finally {
-      set({ isLoadingDishes: false });
+      if (!silent) set({ isLoadingDishes: false });
     }
   },
 
-  fetchOrders: async () => {
-    set({ isLoadingOrders: true });
+  fetchOrders: async (silent = false) => {
+    if (!silent && get().userOrders.length === 0) {
+      set({ isLoadingOrders: true });
+    }
     try {
       const res = await getCustomerOrdersAction();
       if (res.success && res.data) {
@@ -220,30 +236,41 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     } catch (err) {
       console.error("fetchOrders error:", err);
     } finally {
-      set({ isLoadingOrders: false });
+      if (!silent) set({ isLoadingOrders: false });
     }
   },
 
-  fetchDebtDetails: async () => {
-    set({ isLoadingTransactions: true });
+  fetchDebtDetails: async (silent = false) => {
+    if (!silent && get().transactions.length === 0) {
+      set({ isLoadingTransactions: true });
+    }
     try {
       const res = await getCustomerDebtDetailsAction();
       if (res.success && res.data) {
-        set({
+        set((state) => ({
           currentDebt: res.data.currentDebt,
           debtLimit: res.data.debtLimit,
           transactions: res.data.transactions,
-        });
+          userProfile: state.userProfile
+            ? {
+                ...state.userProfile,
+                currentDebt: res.data.currentDebt,
+                debtLimit: res.data.debtLimit,
+              }
+            : null,
+        }));
       }
     } catch (err) {
       console.error("fetchDebtDetails error:", err);
     } finally {
-      set({ isLoadingTransactions: false });
+      if (!silent) set({ isLoadingTransactions: false });
     }
   },
 
-  fetchPaymentRequests: async () => {
-    set({ isLoadingPaymentRequests: true });
+  fetchPaymentRequests: async (silent = false) => {
+    if (!silent && get().paymentRequests.length === 0) {
+      set({ isLoadingPaymentRequests: true });
+    }
     try {
       const res = await getCustomerPaymentRequestsAction();
       if (res.success && res.data) {
@@ -252,12 +279,14 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     } catch (err) {
       console.error("fetchPaymentRequests error:", err);
     } finally {
-      set({ isLoadingPaymentRequests: false });
+      if (!silent) set({ isLoadingPaymentRequests: false });
     }
   },
 
-  fetchWeeklyPlans: async () => {
-    set({ isLoadingWeeklyPlans: true });
+  fetchWeeklyPlans: async (silent = false) => {
+    if (!silent && get().weeklyPlans.length === 0) {
+      set({ isLoadingWeeklyPlans: true });
+    }
     try {
       const plans = await getWeeklyMenuPlansAction();
       if (plans) {
@@ -266,7 +295,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     } catch (err) {
       console.error("fetchWeeklyPlans error:", err);
     } finally {
-      set({ isLoadingWeeklyPlans: false });
+      if (!silent) set({ isLoadingWeeklyPlans: false });
     }
   },
 
@@ -282,6 +311,19 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     ]);
   },
 
+  refreshAllCustomerData: async (options?: { silent?: boolean }) => {
+    const silent = options?.silent ?? true;
+    await Promise.allSettled([
+      get().fetchProfile(silent),
+      get().fetchTodayMenu(silent),
+      get().fetchCutoffStatus(silent),
+      get().fetchOrders(silent),
+      get().fetchDebtDetails(silent),
+      get().fetchPaymentRequests(silent),
+      get().fetchWeeklyPlans(silent),
+    ]);
+  },
+
   checkoutOrder: async (items, note) => {
     try {
       const todayKey = getTodayKey();
@@ -292,13 +334,22 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       });
 
       if (res.success) {
-        set({ currentDebt: res.data.newDebt });
+        set((state) => ({
+          currentDebt: res.data.newDebt,
+          userProfile: state.userProfile
+            ? { ...state.userProfile, currentDebt: res.data.newDebt }
+            : null,
+        }));
         // Clear cart in cart store
         useCartStore.getState().clearCart();
         // Immediately refresh orders, debt transactions and weekly plans in background without page reload
-        get().fetchOrders();
-        get().fetchDebtDetails();
-        get().fetchWeeklyPlans();
+        await Promise.allSettled([
+          get().fetchOrders(true),
+          get().fetchDebtDetails(true),
+          get().fetchWeeklyPlans(true),
+          get().fetchProfile(true),
+          get().fetchTodayMenu(true),
+        ]);
         return { success: true, orderCode: res.data.orderCode };
       } else {
         return { success: false, error: res.error || "Không thể đặt cơm" };
@@ -314,16 +365,22 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     try {
       const res = await cancelOrderAction({ orderId });
       if (res.success) {
-        set({ currentDebt: res.data.newDebt });
-        // Optimistically update order in memory
         set((state) => ({
+          currentDebt: res.data.newDebt,
+          userProfile: state.userProfile
+            ? { ...state.userProfile, currentDebt: res.data.newDebt }
+            : null,
           userOrders: state.userOrders.map((o) =>
             o.id === orderId ? { ...o, status: "CANCELLED" } : o
           ),
         }));
-        get().fetchOrders();
-        get().fetchDebtDetails();
-        get().fetchWeeklyPlans();
+        await Promise.allSettled([
+          get().fetchOrders(true),
+          get().fetchDebtDetails(true),
+          get().fetchWeeklyPlans(true),
+          get().fetchProfile(true),
+          get().fetchTodayMenu(true),
+        ]);
         return { success: true };
       } else {
         return { success: false, error: res.error || "Không thể hủy đơn" };
@@ -340,7 +397,11 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     try {
       const res = await requestDebtPaymentAction({ amount, note });
       if (res.success) {
-        get().fetchPaymentRequests();
+        await Promise.allSettled([
+          get().fetchPaymentRequests(true),
+          get().fetchDebtDetails(true),
+          get().fetchProfile(true),
+        ]);
         return { success: true };
       } else {
         return {
@@ -363,10 +424,18 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         note: `Đặt trước suất ăn: ${dishName}`,
       });
       if (res.success) {
-        set({ currentDebt: res.data.newDebt });
-        get().fetchOrders();
-        get().fetchDebtDetails();
-        get().fetchWeeklyPlans();
+        set((state) => ({
+          currentDebt: res.data.newDebt,
+          userProfile: state.userProfile
+            ? { ...state.userProfile, currentDebt: res.data.newDebt }
+            : null,
+        }));
+        await Promise.allSettled([
+          get().fetchOrders(true),
+          get().fetchDebtDetails(true),
+          get().fetchWeeklyPlans(true),
+          get().fetchProfile(true),
+        ]);
         return { success: true };
       } else {
         return { success: false, error: res.error || "Không thể đặt trước" };
@@ -376,6 +445,21 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       return { success: false, error: errorMsg };
     } finally {
       set({ orderingPlanDate: null });
+    }
+  },
+
+  saveProfileSettings: async (data) => {
+    try {
+      const res = await updateUserProfile(data);
+      if (res.success) {
+        await get().fetchProfile(true);
+        return { success: true };
+      } else {
+        return { success: false, error: res.error || "Không thể lưu hồ sơ" };
+      }
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : "Đã có lỗi xảy ra";
+      return { success: false, error: errorMsg };
     }
   },
 }));

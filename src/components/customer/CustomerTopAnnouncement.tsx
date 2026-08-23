@@ -4,13 +4,15 @@ import { useState, useEffect } from "react";
 import { Clock, AlertTriangle, Sparkles, X, Megaphone } from "lucide-react";
 
 interface CustomerTopAnnouncementProps {
-  timeRemaining: string;
+  timeRemaining?: string;
   isLocked: boolean;
+  lockMessage?: string;
 }
 
 export function CustomerTopAnnouncement({
   timeRemaining,
   isLocked,
+  lockMessage,
 }: CustomerTopAnnouncementProps) {
   const [isDismissed, setIsDismissed] = useState(false);
 
@@ -55,7 +57,7 @@ export function CustomerTopAnnouncement({
 
           {isLocked ? (
             <span className="text-stone-200 text-xs sm:text-sm">
-              Đã qua <strong className="text-amber-300 font-bold">10:00 AM</strong> - Hệ thống đã khóa sổ nhận đơn giao trưa hôm nay. Quý khách vui lòng chọn món cho các ngày tiếp theo trong mục Kế hoạch tuần!
+              <strong className="text-amber-300 font-bold">Đã khóa sổ</strong> - {lockMessage || "Hệ thống đã khóa sổ nhận đơn giao trưa hôm nay. Quý khách vui lòng chọn món cho các ngày tiếp theo trong mục Kế hoạch tuần!"}
             </span>
           ) : (
             <span className="text-amber-50 text-xs sm:text-sm">

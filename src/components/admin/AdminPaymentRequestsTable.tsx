@@ -53,9 +53,12 @@ export function AdminPaymentRequestsTable() {
   const [showDirectCashModal, setShowDirectCashModal] = useState(false);
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
-  const loadRequests = async (isManualRefresh = false) => {
-    if (isManualRefresh) setIsRefreshing(true);
-    else setIsLoading(true);
+  const loadRequests = async (silent = false, isManualRefresh = false) => {
+    if (isManualRefresh) {
+      setIsRefreshing(true);
+    } else if (!silent || !summaryData) {
+      setIsLoading(true);
+    }
 
     try {
       const res = await getAdminPaymentRequestsAction({
@@ -70,15 +73,35 @@ export function AdminPaymentRequestsTable() {
       }
     } catch (err) {
       console.error("Error loading payment requests:", err);
-      toast.error("Lỗi", "Không thể tải danh sách yêu cầu thanh toán.");
+      if (!silent) toast.error("Lỗi", "Không thể tải danh sách yêu cầu thanh toán.");
     } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
+      if (!silent || !summaryData) setIsLoading(false);
+      if (isManualRefresh) setIsRefreshing(false);
     }
   };
 
   useEffect(() => {
     loadRequests();
+  }, [filterStatus, searchQuery]);
+
+  // Live Sync ngầm khi focus lại trang hoặc định kỳ 15 giây
+  useEffect(() => {
+    const handleSync = () => {
+      if (document.visibilityState === "visible") {
+        loadRequests(true, false);
+      }
+    };
+
+    window.addEventListener("focus", handleSync);
+    document.addEventListener("visibilitychange", handleSync);
+
+    const syncTimer = setInterval(handleSync, 15000);
+
+    return () => {
+      window.removeEventListener("focus", handleSync);
+      document.removeEventListener("visibilitychange", handleSync);
+      clearInterval(syncTimer);
+    };
   }, [filterStatus, searchQuery]);
 
   const handleCopy = (text: string, label: string) => {

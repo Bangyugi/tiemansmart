@@ -191,27 +191,7 @@ async function main() {
     }
   }
 
-  // 5. Seed Daily Menu for Today
-  const today = new Date().toISOString().split('T')[0]
-  console.log(`📅 Seeding Daily Menu for ${today}...`)
-  for (const dish of createdDishes) {
-    await prisma.dailyMenuItem.upsert({
-      where: {
-        date_dishId: {
-          date: today,
-          dishId: dish.id,
-        },
-      },
-      update: {},
-      create: {
-        date: today,
-        dishId: dish.id,
-        maxQuantity: 50,
-      },
-    })
-  }
-
-  // 6. Seed Baseline Admin User
+  // 5. Seed Baseline Admin User
   console.log('👤 Seeding Baseline Admin User...')
   const defaultCompany = createdCompanies[0]
   if (defaultCompany) {

@@ -51,9 +51,31 @@ export default function AdminOrderDispatcherPage() {
     setTimeout(() => setToastMsg(null), 4000);
   };
 
+  // 1. Nạp dữ liệu khi đổi ngày
   useEffect(() => {
     loadDailySummary(selectedDate);
     fetchCutoffStatus(selectedDate);
+  }, [selectedDate, loadDailySummary, fetchCutoffStatus]);
+
+  // 2. Tự động đồng bộ ngầm khi focus lại trang hoặc định kỳ 15 giây
+  useEffect(() => {
+    const handleSync = () => {
+      if (document.visibilityState === "visible") {
+        loadDailySummary(selectedDate, true);
+        fetchCutoffStatus(selectedDate, true);
+      }
+    };
+
+    window.addEventListener("focus", handleSync);
+    document.addEventListener("visibilitychange", handleSync);
+
+    const syncTimer = setInterval(handleSync, 15000);
+
+    return () => {
+      window.removeEventListener("focus", handleSync);
+      document.removeEventListener("visibilitychange", handleSync);
+      clearInterval(syncTimer);
+    };
   }, [selectedDate, loadDailySummary, fetchCutoffStatus]);
 
   // Lọc theo món ăn (Tab Kitchen)

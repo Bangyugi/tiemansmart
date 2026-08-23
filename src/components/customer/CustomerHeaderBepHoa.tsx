@@ -15,21 +15,24 @@ import {
   Sparkles,
   ShieldCheck
 } from "lucide-react";
-import { UserProfile } from "@/app/actions/auth";
+import { UserProfile, signOutAction } from "@/app/actions/auth";
+import { useCustomerStore } from "@/stores/useCustomerStore";
+import { useCartStore } from "@/stores/useCartStore";
+import { useUiStore } from "@/stores/useUiStore";
 
 interface CustomerHeaderBepHoaProps {
-  userProfile: UserProfile | null;
-  cartCount: number;
-  cartTotal: number;
+  userProfile?: UserProfile | null;
+  cartCount?: number;
+  cartTotal?: number;
   bounceCart?: boolean;
-  onOpenCart: () => void;
-  onOpenOrders: () => void;
-  onOpenWallet: () => void;
-  onOpenPlans: () => void;
+  onOpenCart?: () => void;
+  onOpenOrders?: () => void;
+  onOpenWallet?: () => void;
+  onOpenPlans?: () => void;
   onOpenMobileMenu?: () => void;
-  onSignOut: () => Promise<void>;
-  selectedLocation: string;
-  onSelectLocation: (loc: string) => void;
+  onSignOut?: () => Promise<void>;
+  selectedLocation?: string;
+  onSelectLocation?: (loc: string) => void;
 }
 
 const LOCATIONS = [
@@ -54,9 +57,49 @@ export function CustomerHeaderBepHoa({
   onOpenWallet,
   onOpenPlans,
   onSignOut,
-  selectedLocation,
+  selectedLocation = "Trụ sở Hà Nội (Cầu Giấy)",
   onSelectLocation,
 }: CustomerHeaderBepHoaProps) {
+  const storeProfile = useCustomerStore((s) => s.userProfile);
+  const storeCartCount = useCartStore((s) => s.getTotalItems());
+  const storeCartTotal = useCartStore((s) => s.getSubtotal());
+  const setCartOpen = useUiStore((s) => s.setCartOpen);
+  const setActiveManagementView = useUiStore((s) => s.setActiveManagementView);
+
+  const profile = userProfile !== undefined ? userProfile : storeProfile;
+  const count = cartCount !== undefined ? cartCount : storeCartCount;
+  const total = cartTotal !== undefined ? cartTotal : storeCartTotal;
+
+  const handleOpenCart = () => {
+    if (onOpenCart) onOpenCart();
+    else setCartOpen(true);
+  };
+  const handleOpenOrders = () => {
+    if (onOpenOrders) onOpenOrders();
+    else setActiveManagementView("orders");
+  };
+  const handleOpenWallet = () => {
+    if (onOpenWallet) onOpenWallet();
+    else setActiveManagementView("wallet");
+  };
+  const handleOpenPlans = () => {
+    if (onOpenPlans) onOpenPlans();
+    else setActiveManagementView("plans");
+  };
+  const handleSignOut = async () => {
+    if (onSignOut) {
+      await onSignOut();
+    } else {
+      await signOutAction();
+    }
+  };
+
+  const [currentLocation, setCurrentLocation] = useState(selectedLocation);
+  const handleSelectLocation = (loc: string) => {
+    setCurrentLocation(loc);
+    if (onSelectLocation) onSelectLocation(loc);
+  };
+
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -110,7 +153,7 @@ export function CustomerHeaderBepHoa({
                 className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-100/80 hover:bg-stone-200/70 text-stone-700 text-xs font-semibold transition-colors border border-stone-200/60"
               >
                 <MapPin className="w-3.5 h-3.5 text-[#B5292F]" />
-                <span className="max-w-[170px] truncate">{selectedLocation}</span>
+                <span className="max-w-[170px] truncate">{currentLocation}</span>
                 <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
               </button>
 
@@ -124,17 +167,17 @@ export function CustomerHeaderBepHoa({
                       key={loc}
                       type="button"
                       onClick={() => {
-                        onSelectLocation(loc);
+                        handleSelectLocation(loc);
                         setShowLocationDropdown(false);
                       }}
                       className={`w-full text-left px-3 py-2 text-xs font-medium transition-colors flex items-center justify-between ${
-                        selectedLocation === loc
+                        currentLocation === loc
                           ? "bg-red-50 text-[#B5292F] font-bold"
                           : "text-stone-700 hover:bg-stone-50"
                       }`}
                     >
                       <span className="truncate">{loc}</span>
-                      {selectedLocation === loc && (
+                      {currentLocation === loc && (
                         <span className="w-1.5 h-1.5 rounded-full bg-[#B5292F]" />
                       )}
                     </button>
@@ -165,7 +208,7 @@ export function CustomerHeaderBepHoa({
             <div className="hidden sm:flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={onOpenPlans}
+                onClick={handleOpenPlans}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100/90 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
                 title="Lên thực đơn cả tuần"
               >
@@ -175,7 +218,7 @@ export function CustomerHeaderBepHoa({
 
               <button
                 type="button"
-                onClick={onOpenOrders}
+                onClick={handleOpenOrders}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100/90 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
                 title="Theo dõi đơn cơm"
               >
@@ -185,7 +228,7 @@ export function CustomerHeaderBepHoa({
 
               <button
                 type="button"
-                onClick={onOpenWallet}
+                onClick={handleOpenWallet}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100/90 hover:bg-stone-200 text-stone-700 text-xs font-bold transition-colors cursor-pointer"
                 title="Hạn mức & Công nợ công ty"
               >
@@ -197,23 +240,23 @@ export function CustomerHeaderBepHoa({
             {/* CART BUTTON */}
             <button
               type="button"
-              onClick={onOpenCart}
+              onClick={handleOpenCart}
               className={`relative flex items-center gap-2.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-2xl bg-[#B5292F] hover:bg-[#9E2227] text-white font-bold transition-all shadow-md shadow-[#B5292F]/25 hover:shadow-lg cursor-pointer ${
                 bounceCart ? "scale-110 ring-4 ring-red-300 transition-all duration-300" : "hover:scale-[1.02]"
               }`}
             >
               <div className="relative">
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
-                {cartCount > 0 && (
+                {count > 0 && (
                   <span className="absolute -top-2 -right-2 bg-amber-400 text-stone-950 text-[10px] font-black w-4 h-4 rounded-full flex items-center justify-center shadow-md animate-in zoom-in-75 duration-200">
-                    {cartCount > 99 ? "99+" : cartCount}
+                    {count > 99 ? "99+" : count}
                   </span>
                 )}
               </div>
               <div className="flex flex-col text-left leading-tight">
                 <span className="text-[10px] text-red-200 font-bold uppercase hidden sm:block">Giỏ hàng</span>
                 <span className="text-xs sm:text-sm font-black tracking-tight">
-                  {cartCount > 0 ? `${formatPrice(cartTotal)}đ` : "0đ"}
+                  {count > 0 ? `${formatPrice(total)}đ` : "0đ"}
                 </span>
               </div>
             </button>
@@ -226,14 +269,14 @@ export function CustomerHeaderBepHoa({
                 className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-2 rounded-2xl hover:bg-stone-100 text-stone-700 transition-colors border border-stone-200/80"
               >
                 <div className="w-8 h-8 rounded-xl bg-stone-900 text-white font-black text-xs flex items-center justify-center uppercase shadow-sm">
-                  {userProfile?.fullName ? userProfile.fullName.charAt(0) : "U"}
+                  {profile?.fullName ? profile.fullName.charAt(0) : "U"}
                 </div>
                 <div className="hidden lg:flex flex-col text-left">
                   <span className="text-xs font-bold text-stone-900 truncate max-w-[100px]">
-                    {userProfile?.fullName || "Khách hàng"}
+                    {profile?.fullName || "Khách hàng"}
                   </span>
                   <span className="text-[10px] text-stone-400 font-medium truncate max-w-[100px]">
-                    {userProfile?.companyName || "Tiệm Ăn Smart"}
+                    {profile?.companyName || "Tiệm Ăn Smart"}
                   </span>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-stone-400 hidden sm:block" />
@@ -244,15 +287,15 @@ export function CustomerHeaderBepHoa({
                   {/* User info header */}
                   <div className="px-4 py-2 border-b border-stone-100">
                     <p className="text-xs font-extrabold text-stone-900 truncate">
-                      {userProfile?.fullName || "Khách hàng"}
+                      {profile?.fullName || "Khách hàng"}
                     </p>
                     <p className="text-[11px] text-stone-500 truncate mt-0.5">
-                      {userProfile?.email || "customer@tiemansmart.vn"}
+                      {profile?.email || "customer@tiemansmart.vn"}
                     </p>
-                    {userProfile?.companyName && (
+                    {profile?.companyName && (
                       <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[10px] font-bold">
                         <ShieldCheck className="w-3 h-3 text-[#629050]" />
-                        {userProfile.companyName}
+                        {profile.companyName}
                       </span>
                     )}
                   </div>
@@ -263,9 +306,9 @@ export function CustomerHeaderBepHoa({
                       type="button"
                       onClick={() => {
                         setShowUserMenu(false);
-                        onOpenOrders();
+                        handleOpenOrders();
                       }}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <Receipt className="w-4 h-4 text-amber-600" />
                       <span>Đơn cơm của tôi</span>
@@ -275,9 +318,9 @@ export function CustomerHeaderBepHoa({
                       type="button"
                       onClick={() => {
                         setShowUserMenu(false);
-                        onOpenWallet();
+                        handleOpenWallet();
                       }}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <Wallet className="w-4 h-4 text-blue-600" />
                       <span>Hạn mức & Công nợ</span>
@@ -287,9 +330,9 @@ export function CustomerHeaderBepHoa({
                       type="button"
                       onClick={() => {
                         setShowUserMenu(false);
-                        onOpenPlans();
+                        handleOpenPlans();
                       }}
-                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors"
+                      className="w-full text-left px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 hover:text-[#B5292F] flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <CalendarDays className="w-4 h-4 text-[#629050]" />
                       <span>Kế hoạch đặt cơm tuần</span>
@@ -302,9 +345,9 @@ export function CustomerHeaderBepHoa({
                       type="button"
                       onClick={async () => {
                         setShowUserMenu(false);
-                        await onSignOut();
+                        await handleSignOut();
                       }}
-                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl flex items-center gap-2.5 transition-colors"
+                      className="w-full text-left px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>Đăng xuất tài khoản</span>

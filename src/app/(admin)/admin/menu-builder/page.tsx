@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   Calendar,
-  Sparkles,
+  Wand2,
   Plus,
   Search,
   Trash2,
@@ -81,6 +81,7 @@ export default function AdminMenuBuilderPage() {
     cutoffStatus,
     isLoadingCutoff,
     isTogglingCutoff,
+    isLoadingDailyMenu,
     fetchCutoffStatus,
     toggleCutoff,
     fetchCategories,
@@ -145,6 +146,28 @@ export default function AdminMenuBuilderPage() {
       fetchCutoffStatus(selectedDate);
     }
   }, [selectedDate, loadingInitial, fetchDailyMenu, fetchCutoffStatus]);
+
+  // Live Sync ngầm khi focus lại trang hoặc định kỳ 15 giây
+  useEffect(() => {
+    const handleSync = () => {
+      if (document.visibilityState === "visible" && selectedDate) {
+        fetchDailyMenu(selectedDate, true);
+        fetchCutoffStatus(selectedDate, true);
+        fetchLibraryDishes(undefined, true);
+      }
+    };
+
+    window.addEventListener("focus", handleSync);
+    document.addEventListener("visibilitychange", handleSync);
+
+    const syncTimer = setInterval(handleSync, 15000);
+
+    return () => {
+      window.removeEventListener("focus", handleSync);
+      document.removeEventListener("visibilitychange", handleSync);
+      clearInterval(syncTimer);
+    };
+  }, [selectedDate, fetchDailyMenu, fetchCutoffStatus, fetchLibraryDishes]);
 
   const handleToggleCutoff = async (lock: boolean) => {
     const res = await toggleCutoff(selectedDate, lock);
@@ -246,6 +269,8 @@ export default function AdminMenuBuilderPage() {
     } else {
       addDishLocal(savedDish);
     }
+    fetchLibraryDishes(undefined, true);
+    if (selectedDate) fetchDailyMenu(selectedDate, true);
 
     showToast(
       editingDish
@@ -263,6 +288,8 @@ export default function AdminMenuBuilderPage() {
         removeDishLocal(dishId);
         setDeleteModalOpen(false);
         setDeletingDish(null);
+        fetchLibraryDishes(undefined, true);
+        if (selectedDate) fetchDailyMenu(selectedDate, true);
         showToast(res.message || 'Đã xóa món ăn thành công.');
       } else {
         showToast(res.error || 'Không thể xóa món ăn.');
@@ -347,7 +374,7 @@ export default function AdminMenuBuilderPage() {
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4 text-orange-800 animate-pulse" />
+                <Wand2 className="w-4 h-4 text-orange-800 animate-pulse" />
                 AI gợi ý món
               </>
             )}
@@ -405,12 +432,16 @@ export default function AdminMenuBuilderPage() {
               <Calendar className="w-4 h-4 text-primary" />
               <span className="text-xs font-bold text-on-surface">
                 Thực đơn {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel}) —{' '}
-                <span className="text-primary font-black">{menuDishes.length} món</span>
+                {loadingInitial || isLoadingDailyMenu || loadingDailyMenu ? (
+                  <span className="text-outline text-[11px] font-medium animate-pulse">Đang tải...</span>
+                ) : (
+                  <span className="text-primary font-black">{menuDishes.length} món</span>
+                )}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              {menuDishes.length > 0 && (
+              {menuDishes.length > 0 && !loadingInitial && !isLoadingDailyMenu && !loadingDailyMenu && (
                 <button
                   onClick={() => setMenuDishes([])}
                   className="text-[10px] font-bold text-error-custom hover:underline cursor-pointer"
@@ -422,20 +453,23 @@ export default function AdminMenuBuilderPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-            {loadingDailyMenu || aiOptimizing ? (
-              Array.from({ length: 3 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="bg-white border border-outline-variant/20 rounded-3xl overflow-hidden h-[330px] flex flex-col justify-between p-4"
-                >
-                  <div className="h-40 bg-surface-container-low animate-pulse rounded-2xl" />
-                  <div className="space-y-2 mt-4 flex-1">
-                    <div className="h-4 bg-surface-container-low animate-pulse rounded w-3/4" />
-                    <div className="h-3 bg-surface-container-low animate-pulse rounded w-1/2" />
-                  </div>
-                  <div className="h-8 bg-surface-container-low animate-pulse rounded-xl mt-auto" />
+            {loadingInitial || isLoadingDailyMenu || loadingDailyMenu || aiOptimizing ? (
+              <div className="col-span-full bg-white border border-outline-variant/20 rounded-3xl py-24 px-6 text-center flex flex-col items-center justify-center gap-4 shadow-xs min-h-[340px]">
+                <div className="relative flex items-center justify-center">
+                  <div className="w-12 h-12 rounded-full border-3 border-primary/20 border-t-primary animate-spin" />
+                  <Loader2 className="w-5 h-5 text-primary animate-spin absolute" />
                 </div>
-              ))
+                <div className="space-y-1 text-center">
+                  <p className="text-sm font-bold text-on-surface">
+                    {aiOptimizing ? "AI đang tối ưu hóa thực đơn..." : "Đang tải thực đơn ngày..."}
+                  </p>
+                  <p className="text-xs text-on-surface-variant">
+                    {aiOptimizing 
+                      ? "Đang cân bằng tỷ lệ calo & dinh dưỡng"
+                      : `Đang nạp danh sách món ăn cho ${selectedDateObj?.dayLabel} (${selectedDateObj?.dateLabel})`}
+                  </p>
+                </div>
+              </div>
             ) : menuDishes.length > 0 ? (
               menuDishes.map((dish) => (
                 <div
@@ -542,7 +576,7 @@ export default function AdminMenuBuilderPage() {
                     disabled={aiOptimizing || libraryDishes.length === 0}
                     className="flex items-center gap-1.5 px-4 py-2 bg-secondary-container text-on-secondary-container font-bold text-xs rounded-xl hover:brightness-105 transition-all cursor-pointer shadow-sm disabled:opacity-50"
                   >
-                    <Sparkles className="w-4 h-4 text-orange-800" />
+                    <Wand2 className="w-4 h-4 text-orange-800" />
                     AI gợi ý 4 món nhanh
                   </button>
                 </div>
@@ -553,9 +587,15 @@ export default function AdminMenuBuilderPage() {
           {/* PUBLISH TO SYSTEM BUTTON & STATUS TOOLBAR */}
           <div className="pt-2 flex flex-col sm:flex-row justify-between items-center gap-3 bg-white p-4 rounded-2xl border border-outline-variant/20 shadow-sm">
             <div className="text-xs text-on-surface-variant font-medium flex items-center gap-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${menuDishes.length > 0 ? 'bg-primary' : 'bg-outline/40'}`} />
+              <span className={`w-2.5 h-2.5 rounded-full ${loadingInitial || isLoadingDailyMenu || loadingDailyMenu ? 'bg-amber-400 animate-pulse' : menuDishes.length > 0 ? 'bg-primary' : 'bg-outline/40'}`} />
               <span>
-                Trạng thái: <strong className="text-on-surface font-bold">{menuDishes.length} món</strong> cho {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel})
+                Trạng thái:{' '}
+                {loadingInitial || isLoadingDailyMenu || loadingDailyMenu ? (
+                  <strong className="text-outline font-medium">Đang tải...</strong>
+                ) : (
+                  <strong className="text-on-surface font-bold">{menuDishes.length} món</strong>
+                )}{' '}
+                cho {selectedDateObj?.dayLabel} ({selectedDateObj?.dateLabel})
               </span>
             </div>
             <button
@@ -588,7 +628,7 @@ export default function AdminMenuBuilderPage() {
             <div className="absolute top-0 right-0 w-28 h-28 bg-primary/5 rounded-bl-full -mr-8 -mt-8 pointer-events-none" />
 
             <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="w-5 h-5 text-primary animate-pulse" />
+              <Wand2 className="w-5 h-5 text-primary animate-pulse" />
               <h3 className="text-xs font-bold text-on-surface uppercase tracking-wider">
                 AI Smart Optimizer
               </h3>

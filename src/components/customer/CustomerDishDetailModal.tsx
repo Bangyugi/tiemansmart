@@ -113,7 +113,7 @@ export function CustomerDishDetailModal({
             {isLocked ? (
               <div className="w-full text-center py-2.5 bg-stone-100 text-stone-500 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5">
                 <AlertCircle className="w-4 h-4" />
-                <span>Đã qua 10:00 AM - Hết giờ đặt món hôm nay</span>
+                <span>Hệ thống đã khóa sổ nhận đơn hôm nay</span>
               </div>
             ) : cartQuantity > 0 ? (
               <div className="w-full flex items-center justify-between bg-stone-100 p-1.5 rounded-2xl">

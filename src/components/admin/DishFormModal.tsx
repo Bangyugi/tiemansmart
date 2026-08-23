@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { X, Upload, Link as LinkIcon, Image as ImageIcon, Loader2, Sparkles, AlertCircle } from 'lucide-react';
+import { X, Upload, Link as LinkIcon, Image as ImageIcon, Loader2, Wand2, AlertCircle } from 'lucide-react';
 import { DishItemDTO, DishInputPayload, uploadDishImageAction, createDishAction, updateDishAction } from '@/app/actions/dishes';
 
 interface Category {
@@ -189,7 +189,7 @@ export function DishFormModal({
         <div className="flex justify-between items-center px-6 py-5 border-b border-outline-variant/15 bg-surface-container-low/50">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
-              <Sparkles className="w-5 h-5" />
+              <Wand2 className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-base font-bold text-on-surface">

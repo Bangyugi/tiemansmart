@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { 
-  Sparkles, 
+  Wand2, 
   ChefHat, 
   TrendingUp, 
   ArrowUpRight, 
@@ -76,7 +76,7 @@ export function SmartKitchenInsightsWidget() {
       <div className="relative z-10 flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-600 to-primary text-white flex items-center justify-center shadow-sm">
-            <Sparkles className="w-4.5 h-4.5" />
+            <Wand2 className="w-4.5 h-4.5" />
           </div>
           <div>
             <div className="flex items-center gap-2">

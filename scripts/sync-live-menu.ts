@@ -34,43 +34,7 @@ async function sync() {
   const dishes = allDishes.filter((d) => !d.name.includes('Test') && !d.name.startsWith('__'));
   console.log(`\n📦 Total valid active dishes in DB: ${dishes.length}`);
 
-  const today = new Date();
-  console.log('📅 Publishing daily menu for next 7 days...');
-
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() + i);
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    const dateKey = `${yyyy}-${mm}-${dd}`;
-
-    let addedCount = 0;
-    for (const dish of dishes) {
-      await prisma.dailyMenuItem.upsert({
-        where: {
-          date_dishId: {
-            date: dateKey,
-            dishId: dish.id,
-          },
-        },
-        update: {
-          isCutOff: false,
-          maxQuantity: 100,
-        },
-        create: {
-          date: dateKey,
-          dishId: dish.id,
-          maxQuantity: 100,
-          isCutOff: false,
-        },
-      });
-      addedCount++;
-    }
-    console.log(`  ✅ [${dateKey}] Published ${addedCount} dishes into daily menu.`);
-  }
-
-  console.log('\n🎉 Synchronization finished successfully!');
+  console.log('✨ Dishes cleaned and activated. Daily menu is kept empty for admin to configure.');
 }
 
 sync()

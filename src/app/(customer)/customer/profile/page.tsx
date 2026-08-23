@@ -34,6 +34,7 @@ import {
 } from "@/app/actions/auth";
 import { ProfileHeroSkeleton, FormFieldsSkeleton, NutritionStatsSkeleton } from "@/components/skeletons/CustomerSkeletons";
 import { toast } from "@/lib/toast";
+import { useCustomerStore } from "@/stores/useCustomerStore";
 
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -143,6 +144,7 @@ function ProfileContent() {
     const res = await updateUserProfile({ fullName, phone });
     if (res.success) {
       toast.success("Cập nhật thành công!", "Đã cập nhật thông tin cá nhân & giao hàng.");
+      await useCustomerStore.getState().fetchProfile(true);
     } else {
       toast.error("Lưu thông tin thất bại", res.error || "Không thể lưu thông tin cá nhân.");
     }
@@ -158,6 +160,7 @@ function ProfileContent() {
     });
     if (res.success) {
       toast.success("Lưu khẩu vị thành công!", "Đã lưu cài đặt khẩu vị & ghi chú nhà bếp.");
+      await useCustomerStore.getState().fetchProfile(true);
     } else {
       toast.error("Lưu khẩu vị thất bại", res.error || "Không thể lưu cài đặt khẩu vị.");
     }
@@ -191,6 +194,7 @@ function ProfileContent() {
       if (res.success && res.avatarUrl) {
         setUserProfile((prev) => (prev ? { ...prev, avatarUrl: res.avatarUrl } : null));
         toast.success("Tải ảnh thành công!", "Ảnh đại diện mới đã được cập nhật.");
+        await useCustomerStore.getState().fetchProfile(true);
       } else {
         toast.error("Tải ảnh thất bại!", res.error || "Không thể cập nhật ảnh đại diện.");
       }

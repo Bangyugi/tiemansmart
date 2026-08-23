@@ -16,28 +16,26 @@ import {
   Utensils
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { BANK_CONFIG } from "@/lib/bankConfig";
+import { useCartStore, CartItem } from "@/stores/useCartStore";
+import { useCustomerStore } from "@/stores/useCustomerStore";
+import { useUiStore } from "@/stores/useUiStore";
 
-export interface CartItem {
-  id: string;
-  name: string;
-  price: number;
-  quantity: number;
-  imageUrl: string;
-}
+export type { CartItem };
 
 interface CustomerCartDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
-  cart: CartItem[];
-  onUpdateQuantity: (dishId: string, delta: number) => void;
-  onRemoveItem: (dishId: string) => void;
-  onClearCart: () => void;
-  orderNote: string;
-  onOrderNoteChange: (note: string) => void;
-  currentDebt: number;
-  debtLimit: number;
+  isOpen?: boolean;
+  onClose?: () => void;
+  cart?: CartItem[];
+  onUpdateQuantity?: (dishId: string, delta: number) => void;
+  onRemoveItem?: (dishId: string) => void;
+  onClearCart?: () => void;
+  orderNote?: string;
+  onOrderNoteChange?: (note: string) => void;
+  currentDebt?: number;
+  debtLimit?: number;
   isLocked?: boolean;
-  onCheckout: () => Promise<void>;
+  onCheckout?: () => Promise<void>;
   isLoadingCheckout?: boolean;
 }
 
@@ -46,20 +44,47 @@ const formatPrice = (price: number) => {
 };
 
 export function CustomerCartDrawer({
-  isOpen,
-  onClose,
-  cart,
-  onUpdateQuantity,
-  onRemoveItem,
-  onClearCart,
-  orderNote,
-  onOrderNoteChange,
-  currentDebt,
-  debtLimit,
+  isOpen: propIsOpen,
+  onClose: propOnClose,
+  cart: propCart,
+  onUpdateQuantity: propOnUpdateQuantity,
+  onRemoveItem: propOnRemoveItem,
+  onClearCart: propOnClearCart,
+  orderNote: propOrderNote,
+  onOrderNoteChange: propOnOrderNoteChange,
+  currentDebt: propCurrentDebt,
+  debtLimit: propDebtLimit,
   isLocked = false,
-  onCheckout,
-  isLoadingCheckout = false
+  onCheckout: propOnCheckout,
+  isLoadingCheckout: propIsLoadingCheckout,
 }: CustomerCartDrawerProps) {
+  const storeIsOpen = useUiStore((s) => s.isCartOpen);
+  const storeSetCartOpen = useUiStore((s) => s.setCartOpen);
+  const storeCart = useCartStore((s) => s.items);
+  const storeUpdateQuantity = useCartStore((s) => s.updateQuantity);
+  const storeRemoveItem = useCartStore((s) => s.removeItem);
+  const storeClearCart = useCartStore((s) => s.clearCart);
+  const storeOrderNote = useCartStore((s) => s.orderNote);
+  const storeSetOrderNote = useCartStore((s) => s.setOrderNote);
+
+  const storeCurrentDebt = useCustomerStore((s) => s.currentDebt);
+  const storeDebtLimit = useCustomerStore((s) => s.debtLimit);
+  const storeCheckoutOrder = useCustomerStore((s) => s.checkoutOrder);
+
+  const isOpen = propIsOpen !== undefined ? propIsOpen : storeIsOpen;
+  const onClose = propOnClose || (() => storeSetCartOpen(false));
+  const cart = propCart !== undefined ? propCart : storeCart;
+  const onUpdateQuantity = propOnUpdateQuantity || storeUpdateQuantity;
+  const onRemoveItem = propOnRemoveItem || storeRemoveItem;
+  const onClearCart = propOnClearCart || storeClearCart;
+  const orderNote = propOrderNote !== undefined ? propOrderNote : storeOrderNote;
+  const onOrderNoteChange = propOnOrderNoteChange || storeSetOrderNote;
+  const currentDebt = propCurrentDebt !== undefined ? propCurrentDebt : storeCurrentDebt;
+  const debtLimit = propDebtLimit !== undefined ? propDebtLimit : storeDebtLimit;
+
+  const [internalLoadingCheckout, setInternalLoadingCheckout] = useState(false);
+  const isLoadingCheckout = propIsLoadingCheckout !== undefined ? propIsLoadingCheckout : internalLoadingCheckout;
+
   const [paymentMethod, setPaymentMethod] = useState<"DEBT" | "VIETQR">("DEBT");
   const [showQRModal, setShowQRModal] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -68,16 +93,8 @@ export function CustomerCartDrawer({
   const projectedDebt = currentDebt + cartSubtotal;
   const isDebtLimitExceeded = projectedDebt > debtLimit;
 
-  // VietQR config
-  const bankConfig = {
-    bankId: "MB",
-    accountNo: "0888151618",
-    accountName: "TIEM AN SMART",
-    template: "compact2"
-  };
-
   const transferContent = `TAS COM ${Math.floor(1000 + Math.random() * 9000)}`;
-  const qrUrl = `https://img.vietqr.io/image/${bankConfig.bankId}-${bankConfig.accountNo}-${bankConfig.template}.png?amount=${cartSubtotal}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(bankConfig.accountName)}`;
+  const qrUrl = BANK_CONFIG.getQrUrl(cartSubtotal, transferContent);
 
   const handleCopy = (text: string, fieldName: string) => {
     try {
@@ -90,12 +107,47 @@ export function CustomerCartDrawer({
     }
   };
 
+  const executeCheckout = async () => {
+    if (propOnCheckout) {
+      await propOnCheckout();
+      return;
+    }
+
+    setInternalLoadingCheckout(true);
+    try {
+      const itemsPayload = cart.map((c) => ({ dishId: c.id, quantity: c.quantity }));
+      const res = await storeCheckoutOrder(itemsPayload, orderNote);
+      if (res.success) {
+        toast.success("Đặt cơm thành công!", `Mã đơn #${res.orderCode} đã được gửi trực tiếp tới nhà bếp.`);
+        onClose();
+      } else {
+        toast.error("Không thể đặt cơm!", res.error);
+      }
+    } finally {
+      setInternalLoadingCheckout(false);
+    }
+  };
+
   const handleConfirmOrder = async () => {
+    if (isLocked) {
+      toast.warning("Hạn chót đặt cơm!", "Hệ thống đã khóa sổ nhận đơn hôm nay.");
+      return;
+    }
+    if (cart.length === 0) {
+      toast.error("Giỏ hàng trống!", "Vui lòng chọn ít nhất một món ăn trước khi đặt đơn.");
+      return;
+    }
+    if (paymentMethod === "DEBT" && isDebtLimitExceeded) {
+      toast.error("Vượt hạn mức nợ!", `Tổng nợ mới vượt quá hạn mức ${formatPrice(debtLimit)}đ. Vui lòng thanh toán bớt nợ trước khi tiếp tục.`);
+      return;
+    }
+
     if (paymentMethod === "VIETQR") {
       setShowQRModal(true);
-    } else {
-      await onCheckout();
+      return;
     }
+
+    await executeCheckout();
   };
 
   if (!isOpen) return null;
@@ -337,7 +389,7 @@ export function CustomerCartDrawer({
                       <span>Đang gửi đơn tới bếp...</span>
                     </>
                   ) : isLocked ? (
-                    <span>Đã qua 10:00 AM - Hết giờ đặt hôm nay</span>
+                    <span>Hệ thống đã khóa sổ nhận đơn hôm nay</span>
                   ) : paymentMethod === "VIETQR" ? (
                     <>
                       <QrCode className="w-4 h-4" />
@@ -385,20 +437,24 @@ export function CustomerCartDrawer({
             <div className="space-y-1.5 text-xs text-left bg-stone-50 p-3.5 rounded-xl border border-stone-200/80">
               <div className="flex justify-between items-center">
                 <span className="text-stone-500">Ngân hàng:</span>
-                <strong className="text-stone-900 font-bold">MB Bank</strong>
+                <strong className="text-stone-900 font-bold">{BANK_CONFIG.bankFullName}</strong>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-stone-500">Số tài khoản:</span>
                 <div className="flex items-center gap-1">
-                  <strong className="text-stone-900 font-bold font-mono">{bankConfig.accountNo}</strong>
+                  <strong className="text-stone-900 font-bold font-mono">{BANK_CONFIG.accountNo}</strong>
                   <button 
                     type="button"
-                    onClick={() => handleCopy(bankConfig.accountNo, "Số tài khoản")}
+                    onClick={() => handleCopy(BANK_CONFIG.accountNo, "Số tài khoản")}
                     className="text-[#B5292F] hover:text-[#9E2227]"
                   >
                     <Copy className="w-3 h-3" />
                   </button>
                 </div>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-stone-500">Chủ tài khoản:</span>
+                <strong className="text-stone-900 font-bold">{BANK_CONFIG.accountName}</strong>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-stone-500">Số tiền:</span>
@@ -424,9 +480,9 @@ export function CustomerCartDrawer({
               disabled={isLoadingCheckout}
               onClick={async () => {
                 setShowQRModal(false);
-                await onCheckout();
+                await executeCheckout();
               }}
-              className="w-full py-3 bg-[#629050] hover:bg-[#527a43] text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-1.5 transition-all"
+              className="w-full py-3 bg-[#629050] hover:bg-[#527a43] text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               {isLoadingCheckout ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               <span>Đã chuyển khoản - Gửi đơn ngay</span>

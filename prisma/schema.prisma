@@ -54,6 +54,12 @@ enum StatementStatus {
   OVERDUE      // Quá hạn thanh toán
 }
 
+enum PaymentRequestStatus {
+  PENDING      // Chờ Admin kiểm tra và duyệt
+  APPROVED     // Đã xác nhận nhận tiền thành công
+  REJECTED     // Đã từ chối (chưa nhận được tiền / sai thông tin)
+}
+
 // ==========================================
 // Module 1: Identity & Organization
 // ==========================================
@@ -99,12 +105,15 @@ model User {
   createdTxns       DebtTransaction[]  @relation("AdminCreatedTransactions")
   statusLogs        OrderStatusLog[]
   monthlyStatements MonthlyStatement[]
-  auditLogs         AuditLog[]
-  preference        UserPreference?
-  updatedSettings   SystemSetting[]
+  auditLogs               AuditLog[]
+  preference              UserPreference?
+  updatedSettings         SystemSetting[]
+  paymentRequests         PaymentRequest[]   @relation("UserPaymentRequests")
+  approvedPaymentRequests PaymentRequest[]   @relation("AdminApprovedRequests")
+  rejectedPaymentRequests PaymentRequest[]   @relation("AdminRejectedRequests")
   
-  createdAt         DateTime           @default(now())
-  updatedAt         DateTime           @updatedAt
+  createdAt               DateTime           @default(now())
+  updatedAt               DateTime           @updatedAt
 
   @@index([companyId])
   @@index([phone])
@@ -266,15 +275,48 @@ model DebtTransaction {
   
   amount      Decimal          // Âm (-) khi phát sinh nợ đơn hàng, Dương (+) khi thanh toán
   type        TransactionType
-  note        String?          // Ghi chú (Ví dụ: Chuyển khoản QR Techcombank)
-  createdById String?
-  createdBy   User?            @relation("AdminCreatedTransactions", fields: [createdById], references: [id])
+  note            String?          // Ghi chú (Ví dụ: Chuyển khoản QR Techcombank)
+  createdById     String?
+  createdBy       User?            @relation("AdminCreatedTransactions", fields: [createdById], references: [id])
+  paymentRequest  PaymentRequest?
   
-  createdAt   DateTime         @default(now())
+  createdAt       DateTime         @default(now())
 
   @@index([userId, createdAt])
   @@index([orderId])
   @@index([statementId])
+}
+
+/// Yêu cầu xác nhận thanh toán nợ từ khách hàng
+model PaymentRequest {
+  id                String               @id @default(uuid())
+  requestCode       String               @unique // Cú pháp: PAY-YYYYMMDD-XXXX
+  userId            String
+  user              User                 @relation("UserPaymentRequests", fields: [userId], references: [id])
+  amount            Decimal              // Số tiền thanh toán
+  transferContent   String               // Cú pháp chuyển khoản đối chiếu: "TT <PHONE> <REQUEST_CODE>"
+  note              String?              // Ghi chú thêm
+  status            PaymentRequestStatus @default(PENDING)
+  
+  // Thông tin duyệt / từ chối
+  approvedAt        DateTime?
+  approvedById      String?
+  approvedBy        User?                @relation("AdminApprovedRequests", fields: [approvedById], references: [id])
+  
+  rejectedReason    String?
+  rejectedAt        DateTime?
+  rejectedById      String?
+  rejectedBy        User?                @relation("AdminRejectedRequests", fields: [rejectedById], references: [id])
+  
+  // Liên kết giao dịch nợ (sau khi duyệt)
+  debtTransactionId String?              @unique
+  debtTransaction   DebtTransaction?     @relation(fields: [debtTransactionId], references: [id])
+  
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([userId, status])
+  @@index([status, createdAt])
 }
 
 /// Báo cáo chốt nợ định kỳ hàng tháng (Kế toán đối soát)

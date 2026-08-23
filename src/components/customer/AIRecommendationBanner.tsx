@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Sparkles, Plus, Check, Flame, Award, HeartHandshake } from 'lucide-react';
+import { Wand2, Plus, Check, Flame, Award, HeartHandshake } from 'lucide-react';
 import { PersonalizedDishRecommendationDto } from '@/app/actions/ai';
 import { CustomerDishItem } from '@/app/(customer)/customer/page';
 
@@ -82,7 +82,7 @@ export function AIRecommendationBanner({
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 mb-3.5">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-400 to-primary text-white flex items-center justify-center shadow-sm">
-            <Sparkles className="w-4 h-4 fill-white/20" />
+            <Wand2 className="w-4 h-4 fill-white/20" />
           </div>
           <div>
             <div className="flex items-center gap-2">

@@ -11,7 +11,7 @@ import {
   Calendar, 
   Plus, 
   Clock, 
-  Sparkles, 
+  Wand2, 
   ChevronRight, 
   ArrowRight,
   RefreshCw,
@@ -32,9 +32,12 @@ export default function AdminDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const loadMetrics = async (period: DashboardPeriod, isManualRefresh = false) => {
-    if (isManualRefresh) setIsRefreshing(true);
-    else setIsLoading(true);
+  const loadMetrics = async (period: DashboardPeriod, isSilent = false, isManualRefresh = false) => {
+    if (isManualRefresh) {
+      setIsRefreshing(true);
+    } else if (!isSilent || !metrics) {
+      setIsLoading(true);
+    }
 
     try {
       const res = await getAdminDashboardMetricsAction(period);
@@ -44,13 +47,33 @@ export default function AdminDashboardPage() {
     } catch (error) {
       console.error("Lỗi khi tải dữ liệu Admin Dashboard:", error);
     } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
+      if (!isSilent || !metrics) setIsLoading(false);
+      if (isManualRefresh) setIsRefreshing(false);
     }
   };
 
   useEffect(() => {
     loadMetrics(filterPeriod);
+  }, [filterPeriod]);
+
+  // Live Sync ngầm khi focus lại trang hoặc định kỳ 15 giây
+  useEffect(() => {
+    const handleSync = () => {
+      if (document.visibilityState === "visible") {
+        loadMetrics(filterPeriod, true, false);
+      }
+    };
+
+    window.addEventListener("focus", handleSync);
+    document.addEventListener("visibilitychange", handleSync);
+
+    const syncTimer = setInterval(handleSync, 15000);
+
+    return () => {
+      window.removeEventListener("focus", handleSync);
+      document.removeEventListener("visibilitychange", handleSync);
+      clearInterval(syncTimer);
+    };
   }, [filterPeriod]);
 
   const stats = [
@@ -250,7 +273,7 @@ export default function AdminDashboardPage() {
           
           <div>
             <div className="flex items-center gap-2 mb-2 text-primary">
-              <Sparkles className="w-5 h-5 fill-primary/10" />
+              <Wand2 className="w-5 h-5 fill-primary/10" />
               <span className="text-xs font-bold uppercase tracking-wider">Hệ Thống Vận Hành Thông Minh</span>
             </div>
             <h3 className="text-lg font-bold text-on-surface">Quản lý thực đơn, điều phối & đối soát công nợ</h3>

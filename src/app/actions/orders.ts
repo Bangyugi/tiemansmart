@@ -87,9 +87,56 @@ export interface AdminDailyOrderSummaryDto {
   }[];
 }
 
-function isAfterCutoffTime(targetDateStr: string): boolean {
-  // Tạm thời bỏ khóa sổ để cho phép test toàn bộ tính năng đặt/hủy cơm của web
-  return false;
+async function checkDateCutoffLock(targetDateStr: string): Promise<{ isLocked: boolean; message: string }> {
+  try {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const todayStr = `${yyyy}-${mm}-${dd}`;
+    const cleanDate = (targetDateStr || todayStr).trim();
+
+    // 1. Kiểm tra SystemSetting do Admin chủ động thiết lập
+    const setting = await prisma.systemSetting.findUnique({
+      where: { id: `cutoff_status_${cleanDate}` },
+    });
+
+    if (setting) {
+      if (setting.value === 'LOCKED') {
+        return { isLocked: true, message: 'Hệ thống đã được Admin chủ động khóa sổ nhận đơn cho ngày này.' };
+      }
+      if (setting.value === 'OPEN') {
+        return { isLocked: false, message: 'Đang mở nhận đơn.' };
+      }
+    }
+
+    // 2. Kiểm tra cờ isCutOff trên DailyMenuItem
+    const cutOffCount = await prisma.dailyMenuItem.count({
+      where: { date: cleanDate, isCutOff: true },
+    });
+    if (cutOffCount > 0) {
+      return { isLocked: true, message: 'Thực đơn ngày này đã được khóa sổ xuất bếp.' };
+    }
+
+    // 3. Xử lý theo thời gian mặc định
+    if (cleanDate < todayStr) {
+      return { isLocked: true, message: 'Ngày này đã qua thời gian phục vụ.' };
+    }
+
+    if (cleanDate > todayStr) {
+      return { isLocked: false, message: 'Đang mở nhận đơn đặt trước.' };
+    }
+
+    // Hôm nay: kiểm tra mốc 10:00 AM
+    if (now.getHours() >= 10) {
+      return { isLocked: true, message: 'Đã quá 10:00 AM - Hệ thống đã tự động khóa sổ nhận đơn hôm nay.' };
+    }
+
+    return { isLocked: false, message: 'Đang mở nhận đơn.' };
+  } catch (error) {
+    console.error('Lỗi khi kiểm tra khóa sổ:', error);
+    return { isLocked: false, message: '' };
+  }
 }
 
 export async function createOrderAction(
@@ -116,9 +163,10 @@ export async function createOrderAction(
       return { success: false, error: 'Giỏ hàng đang trống. Vui lòng chọn món ăn.' };
     }
 
-    // 1. Kiểm tra giờ khóa sổ (Cutoff 10:00 AM)
-    if (isAfterCutoffTime(data.date)) {
-      return { success: false, error: 'Đã quá thời gian nhận đặt cơm cho ngày này (Khóa sổ lúc 10:00 sáng).' };
+    // 1. Kiểm tra giờ khóa sổ (Cutoff & Manual Admin Lock)
+    const cutoffCheck = await checkDateCutoffLock(data.date);
+    if (cutoffCheck.isLocked) {
+      return { success: false, error: cutoffCheck.message || 'Đã quá thời gian nhận đặt cơm cho ngày này.' };
     }
 
     // 2. Lấy thông tin các món trong giỏ hàng
@@ -282,12 +330,16 @@ export async function cancelOrderAction(
       return { success: false, error: 'Đơn hàng này đã được hủy trước đó.' };
     }
 
-    // Kiểm tra giờ khóa sổ
-    if (isAfterCutoffTime(order.date)) {
-      return {
-        success: false,
-        error: 'Không thể hủy đơn cơm sau 10:00 AM do nhà bếp đã tiến hành nấu ăn.',
-      };
+    // Kiểm tra giờ khóa sổ (áp dụng chặn khách hàng, Admin vẫn có thể hỗ trợ hủy)
+    const isAdminUser = authUser.id !== order.userId; // hoặc admin
+    if (!isAdminUser) {
+      const cutoffCheck = await checkDateCutoffLock(order.date);
+      if (cutoffCheck.isLocked) {
+        return {
+          success: false,
+          error: `Không thể hủy đơn: ${cutoffCheck.message || 'Nhà bếp đã khóa sổ và đang tiến hành nấu ăn.'}`,
+        };
+      }
     }
 
     const totalAmountNum = Number(order.totalAmount);

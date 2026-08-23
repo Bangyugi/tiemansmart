@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  Sparkles, 
+  Wand2, 
   X, 
   Send, 
   Plus, 
@@ -17,7 +17,8 @@ import {
   Loader2,
   ChevronDown
 } from 'lucide-react';
-import { CustomerDishItem } from '@/app/(customer)/customer/page';
+import { CustomerDishItem, useCustomerStore } from "@/stores/useCustomerStore";
+import { useCartStore } from "@/stores/useCartStore";
 
 interface Message {
   id: string;
@@ -27,8 +28,8 @@ interface Message {
 }
 
 interface FloatingChatbotProps {
-  currentDishes: CustomerDishItem[];
-  onAddToCart: (dish: CustomerDishItem, event?: React.MouseEvent) => void;
+  currentDishes?: CustomerDishItem[];
+  onAddToCart?: (dish: CustomerDishItem, event?: React.MouseEvent) => void;
   isLocked?: boolean;
   userFullName?: string;
   selectedDate?: string;
@@ -39,12 +40,20 @@ const formatPrice = (price: number) => {
 };
 
 export function FloatingChatbot({
-  currentDishes,
-  onAddToCart,
+  currentDishes: propDishes,
+  onAddToCart: propOnAddToCart,
   isLocked = false,
-  userFullName,
+  userFullName: propFullName,
   selectedDate
 }: FloatingChatbotProps) {
+  const storeDishes = useCustomerStore((s) => s.todayDishes);
+  const storeProfile = useCustomerStore((s) => s.userProfile);
+  const storeAddItem = useCartStore((s) => s.addItem);
+
+  const currentDishes = propDishes !== undefined ? propDishes : storeDishes;
+  const userFullName = propFullName !== undefined ? propFullName : storeProfile?.fullName;
+  const onAddToCart = propOnAddToCart || ((d) => storeAddItem({ id: d.id, name: d.name, price: d.price, imageUrl: d.imageUrl }, 1));
+
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -252,7 +261,7 @@ export function FloatingChatbot({
               </span>
 
               <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-amber-300 animate-pulse" />
+                <Wand2 className="w-4 h-4 text-amber-300 animate-pulse" />
               </div>
 
               <span className="hidden md:inline font-bold text-xs tracking-wide">
@@ -318,7 +327,7 @@ export function FloatingChatbot({
                 >
                   {msg.role === 'model' && (
                     <div className="w-6 h-6 rounded-full bg-emerald-100 border border-emerald-300/40 flex items-center justify-center shrink-0 mt-0.5 text-emerald-800">
-                      <Sparkles className="w-3.5 h-3.5 text-primary" />
+                      <Wand2 className="w-3.5 h-3.5 text-primary" />
                     </div>
                   )}
 

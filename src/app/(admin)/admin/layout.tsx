@@ -4,17 +4,17 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
-import { 
-  LayoutDashboard, 
-  UtensilsCrossed, 
-  Receipt, 
-  Wallet2, 
-  BarChart3, 
-  MessageSquare, 
-  LogOut, 
-  Menu, 
-  X, 
-  Bell, 
+import {
+  LayoutDashboard,
+  UtensilsCrossed,
+  Receipt,
+  Wallet2,
+  BarChart3,
+  MessageSquare,
+  LogOut,
+  Menu,
+  X,
+  Bell,
   Leaf,
   User,
   Lock,
@@ -80,14 +80,14 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
   const menuItems = [
     { name: "Tổng quan", href: "/admin", icon: LayoutDashboard },
-    { name: "Thực đơn AI", href: "/admin/menu-builder", icon: UtensilsCrossed },
+    { name: "Thực đơn", href: "/admin/menu-builder", icon: UtensilsCrossed },
     { name: "Điều phối đơn", href: "/admin/order-dispatcher", icon: Receipt },
     { name: "Tài chính & Thu nợ", href: "/admin/financial-reporting", icon: BarChart3 },
   ];
 
   return (
     <div className="min-h-screen bg-background-custom font-sans antialiased text-on-surface">
-      
+
       {/* HEADER FOR MOBILE */}
       <header className="md:hidden w-full flex justify-between items-center px-4 py-4 bg-white/80 dark:bg-on-background/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
         <div className="flex items-center gap-2">
@@ -96,13 +96,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           </div>
           <span className="font-bold text-primary tracking-tight text-base">Tiệm Ăn Smart</span>
         </div>
-        
+
         <div className="flex items-center gap-2">
           <button className="p-2 text-primary hover:bg-surface-container-low rounded-full transition-colors relative">
             <Bell className="w-5 h-5" />
             <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-error-custom rounded-full animate-ping" />
           </button>
-          <button 
+          <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 text-on-surface hover:bg-surface-container-low rounded-full transition-colors"
           >
@@ -114,7 +114,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       {/* MOBILE FULL-SCREEN NAVIGATION OVERLAY */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -130,11 +130,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3.5 px-5 py-4 rounded-xl transition-all font-semibold ${
-                      isActive 
-                        ? "bg-primary text-on-primary shadow-lg shadow-primary/10" 
+                    className={`flex items-center gap-3.5 px-5 py-4 rounded-xl transition-all font-semibold ${isActive
+                        ? "bg-primary text-on-primary shadow-lg shadow-primary/10"
                         : "text-on-surface-variant hover:bg-surface-container-low"
-                    }`}
+                      }`}
                   >
                     <Icon className="w-5 h-5" />
                     <span className="text-sm">{item.name}</span>
@@ -171,11 +170,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 type="button"
                 onClick={handleToggleCutoff}
                 disabled={isTogglingCutoff || isLoadingCutoff}
-                className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-                  isLocked
+                className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isLocked
                     ? "bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30"
                     : "bg-amber-700 hover:bg-amber-800 text-white shadow-amber-700/20 active:scale-98"
-                }`}
+                  }`}
               >
                 {isTogglingCutoff ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -200,8 +198,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               ) : (
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
-                    <img 
-                      alt="Admin Avatar" 
+                    <img
+                      alt="Admin Avatar"
                       src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
                       className="w-full h-full object-cover"
                     />
@@ -212,7 +210,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                   </div>
                 </div>
               )}
-              <button 
+              <button
                 type="button"
                 onClick={async () => {
                   await signOutAction();
@@ -248,11 +246,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-                  isActive 
-                    ? "bg-primary text-on-primary font-bold shadow-md shadow-primary/10" 
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${isActive
+                    ? "bg-primary text-on-primary font-bold shadow-md shadow-primary/10"
                     : "text-on-surface-variant hover:bg-surface-container-low hover:translate-x-1"
-                }`}
+                  }`}
               >
                 <Icon className="w-5 h-5" />
                 <span className="text-sm font-semibold">{item.name}</span>
@@ -290,11 +287,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             type="button"
             onClick={handleToggleCutoff}
             disabled={isTogglingCutoff || isLoadingCutoff}
-            className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-              isLocked
+            className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isLocked
                 ? "bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30 hover:border-emerald-600/50"
                 : "bg-amber-700 hover:bg-amber-800 text-white shadow-amber-700/20 active:scale-98"
-            }`}
+              }`}
           >
             {isTogglingCutoff ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -319,8 +315,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           ) : (
             <div className="flex items-center gap-3 px-2">
               <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
-                <img 
-                  alt="Admin Avatar" 
+                <img
+                  alt="Admin Avatar"
                   src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
                   className="w-full h-full object-cover"
                 />
@@ -335,8 +331,8 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </div>
             </div>
           )}
-          
-          <button 
+
+          <button
             type="button"
             onClick={async () => {
               await signOutAction();
@@ -359,11 +355,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center py-1 px-3.5 rounded-xl transition-all duration-200 ${
-                isActive 
-                  ? "bg-primary-container/15 text-primary scale-105 font-bold" 
+              className={`flex flex-col items-center justify-center py-1 px-3.5 rounded-xl transition-all duration-200 ${isActive
+                  ? "bg-primary-container/15 text-primary scale-105 font-bold"
                   : "text-on-surface-variant"
-              }`}
+                }`}
             >
               <Icon className="w-5 h-5" />
               <span className="text-[10px] mt-1 font-semibold">{item.name.split(" ")[0]}</span>

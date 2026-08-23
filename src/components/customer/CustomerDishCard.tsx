@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { Plus, Minus, Flame, Eye, Sparkles, Check } from "lucide-react";
-import { CustomerDishItem } from "@/app/(customer)/customer/page";
+import { CustomerDishItem } from "@/stores/useCustomerStore";
+import { useCartStore } from "@/stores/useCartStore";
 
 interface CustomerDishCardProps {
   dish: CustomerDishItem;
-  cartQuantity: number;
-  onAddToCart: (dish: CustomerDishItem, e: React.MouseEvent) => void;
-  onUpdateQuantity: (dishId: string, delta: number) => void;
+  cartQuantity?: number;
+  onAddToCart?: (dish: CustomerDishItem, e: React.MouseEvent) => void;
+  onUpdateQuantity?: (dishId: string, delta: number) => void;
   onOpenDetail: (dish: CustomerDishItem) => void;
   isLocked?: boolean;
 }
@@ -19,12 +20,20 @@ const formatPrice = (price: number) => {
 
 export function CustomerDishCard({
   dish,
-  cartQuantity,
-  onAddToCart,
-  onUpdateQuantity,
+  cartQuantity: propCartQuantity,
+  onAddToCart: propOnAddToCart,
+  onUpdateQuantity: propOnUpdateQuantity,
   onOpenDetail,
   isLocked = false
 }: CustomerDishCardProps) {
+  const storeCartItem = useCartStore((s) => s.items.find((i) => i.id === dish.id));
+  const storeAddItem = useCartStore((s) => s.addItem);
+  const storeUpdateQuantity = useCartStore((s) => s.updateQuantity);
+
+  const cartQuantity = propCartQuantity !== undefined ? propCartQuantity : (storeCartItem?.quantity || 0);
+  const onAddToCart = propOnAddToCart || ((d, e) => storeAddItem({ id: d.id, name: d.name, price: d.price, imageUrl: d.imageUrl }, 1));
+  const onUpdateQuantity = propOnUpdateQuantity || storeUpdateQuantity;
+
   const [isHovered, setIsHovered] = useState(false);
 
   // Calculate mock original price for discount badge effect if applicable

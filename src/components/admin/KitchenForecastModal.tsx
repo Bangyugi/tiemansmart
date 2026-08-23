@@ -3,7 +3,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  Sparkles, 
+  Wand2, 
   X, 
   ChefHat, 
   TrendingUp, 
@@ -90,7 +90,7 @@ export function KitchenForecastModal({
               <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
                 <div className="relative">
                   <div className="w-12 h-12 rounded-full border-4 border-emerald-100 border-t-primary animate-spin" />
-                  <Sparkles className="w-5 h-5 text-amber-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+                  <Wand2 className="w-5 h-5 text-amber-400 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse" />
                 </div>
                 <p className="font-bold text-sm text-slate-700 mt-2">
                   Google Gemini đang phân tích dữ liệu bán hàng...

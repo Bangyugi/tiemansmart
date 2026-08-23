@@ -41,8 +41,8 @@ export default function AdminFinancialReportingPage() {
   const [exporting, setExporting] = useState(false);
   const [successToast, setSuccessToast] = useState("");
 
-  const loadFinancialReport = async (monthYear: string) => {
-    setIsLoading(true);
+  const loadFinancialReport = async (monthYear: string, isSilent = false) => {
+    if (!isSilent && !reportData) setIsLoading(true);
     try {
       const res = await getAdminFinancialReportAction(monthYear);
       if (res.success && res.data) {
@@ -51,12 +51,32 @@ export default function AdminFinancialReportingPage() {
     } catch (err) {
       console.error("Lỗi khi tải báo cáo tài chính:", err);
     } finally {
-      setIsLoading(false);
+      if (!isSilent) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     loadFinancialReport(selectedMonth);
+  }, [selectedMonth]);
+
+  // Live Sync ngầm khi focus lại trang hoặc định kỳ 15 giây
+  useEffect(() => {
+    const handleSync = () => {
+      if (document.visibilityState === "visible") {
+        loadFinancialReport(selectedMonth, true);
+      }
+    };
+
+    window.addEventListener("focus", handleSync);
+    document.addEventListener("visibilitychange", handleSync);
+
+    const syncTimer = setInterval(handleSync, 15000);
+
+    return () => {
+      window.removeEventListener("focus", handleSync);
+      document.removeEventListener("visibilitychange", handleSync);
+      clearInterval(syncTimer);
+    };
   }, [selectedMonth]);
 
   const showToast = (message: string) => {
