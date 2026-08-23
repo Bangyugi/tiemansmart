@@ -410,50 +410,10 @@ export default function AdminMenuBuilderPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Cutoff Status Indicator & Button */}
-              {isLoadingCutoff ? (
-                <div className="flex items-center gap-1.5 text-[11px] text-outline font-semibold px-2 py-1">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>Đang kiểm tra...</span>
-                </div>
-              ) : cutoffStatus?.isLocked ? (
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-800 border border-amber-500/20 text-[11px] font-bold">
-                    <Lock className="w-3 h-3 text-amber-700" />
-                    <span>Đã khóa sổ</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleCutoff(false)}
-                    disabled={isTogglingCutoff}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30 text-[11px] font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                  >
-                    {isTogglingCutoff ? <Loader2 className="w-3 h-3 animate-spin" /> : <Unlock className="w-3 h-3" />}
-                    <span>Mở lại</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-800 border border-emerald-500/20 text-[11px] font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Đang mở</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleCutoff(true)}
-                    disabled={isTogglingCutoff}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-[11px] font-bold transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                  >
-                    {isTogglingCutoff ? <Loader2 className="w-3 h-3 animate-spin" /> : <Lock className="w-3 h-3" />}
-                    <span>Khóa sổ</span>
-                  </button>
-                </div>
-              )}
-
               {menuDishes.length > 0 && (
                 <button
                   onClick={() => setMenuDishes([])}
-                  className="text-[10px] font-bold text-error-custom hover:underline ml-2 cursor-pointer"
+                  className="text-[10px] font-bold text-error-custom hover:underline cursor-pointer"
                 >
                   Xóa tất cả
                 </button>

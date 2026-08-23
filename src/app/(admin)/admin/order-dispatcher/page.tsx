@@ -46,9 +46,6 @@ export default function AdminOrderDispatcherPage() {
   const [filterCompany, setFilterCompany] = useState("all");
   const [searchDish, setSearchDish] = useState("");
   const [toastMsg, setToastMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
-  const [confirmCutoffModal, setConfirmCutoffModal] = useState(false);
-  const [targetLockState, setTargetLockState] = useState<boolean>(true);
-
   const showToast = (text: string, type: "success" | "error" = "success") => {
     setToastMsg({ text, type });
     setTimeout(() => setToastMsg(null), 4000);
@@ -58,22 +55,6 @@ export default function AdminOrderDispatcherPage() {
     loadDailySummary(selectedDate);
     fetchCutoffStatus(selectedDate);
   }, [selectedDate, loadDailySummary, fetchCutoffStatus]);
-
-  const handleRequestToggle = (lock: boolean) => {
-    setTargetLockState(lock);
-    setConfirmCutoffModal(true);
-  };
-
-  const handleExecuteToggle = async () => {
-    setConfirmCutoffModal(false);
-    const res = await toggleCutoff(selectedDate, targetLockState);
-    if (res.success) {
-      showToast(res.message || (targetLockState ? "Đã khóa sổ nhận đơn thành công!" : "Đã mở lại nhận đơn thành công!"), "success");
-      loadDailySummary(selectedDate);
-    } else {
-      showToast(res.error || "Không thể thay đổi trạng thái khóa sổ.", "error");
-    }
-  };
 
   // Lọc theo món ăn (Tab Kitchen)
   const filteredDishes = (summaryData?.dishesSummary || []).filter((d) =>
@@ -108,56 +89,6 @@ export default function AdminOrderDispatcherPage() {
         </div>
       )}
 
-      {/* CONFIRMATION MODAL */}
-      {confirmCutoffModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-outline-variant/20 space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold shrink-0 ${
-                  targetLockState ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700"
-                }`}
-              >
-                {targetLockState ? <Lock className="w-6 h-6" /> : <Unlock className="w-6 h-6" />}
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-on-surface">
-                  {targetLockState ? "Xác nhận Khóa sổ nhận đơn?" : "Xác nhận Mở lại nhận đơn?"}
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-0.5">Ngày phục vụ: <strong>{selectedDate}</strong></p>
-              </div>
-            </div>
-
-            <p className="text-xs text-on-surface-variant bg-surface-container-low p-3.5 rounded-xl border border-outline-variant/20 leading-relaxed">
-              {targetLockState
-                ? "Sau khi khóa sổ, khách hàng sẽ không thể đặt món mới hoặc hủy đơn cho ngày này. Nhà bếp có thể an tâm tổng hợp số lượng để nấu."
-                : "Sau khi mở lại, khách hàng sẽ có thể tiếp tục thêm món vào giỏ và đặt đơn cơm cho ngày này."}
-            </p>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmCutoffModal(false)}
-                className="px-4 py-2.5 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer"
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteToggle}
-                className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white shadow-md transition-all cursor-pointer ${
-                  targetLockState
-                    ? "bg-amber-600 hover:bg-amber-700 shadow-amber-600/20"
-                    : "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
-                }`}
-              >
-                {targetLockState ? "Xác nhận Khóa sổ ngay" : "Xác nhận Mở lại nhận đơn"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      
       {/* HEADER SECTION */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white p-6 rounded-2xl border border-outline-variant/20 shadow-sm">
         <div>
@@ -172,61 +103,8 @@ export default function AdminOrderDispatcherPage() {
           </div>
         </div>
         
-        {/* Controls: Date Picker, Cutoff Toggle & Refresh */}
+        {/* Controls: Date Picker & Refresh */}
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-          {/* Cutoff Status Badge & Quick Action */}
-          <div className="flex items-center gap-2 bg-surface-container-low p-1.5 rounded-xl border border-outline-variant/30">
-            {isLoadingCutoff ? (
-              <div className="px-3 py-1.5 flex items-center gap-2 text-xs text-outline font-semibold">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Kiểm tra trạng thái...</span>
-              </div>
-            ) : isLocked ? (
-              <>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 text-amber-800 border border-amber-500/20 text-xs font-bold">
-                  <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  <Lock className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Đã khóa sổ</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleRequestToggle(false)}
-                  disabled={isTogglingCutoff}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30 text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                  title="Mở lại cho phép khách tiếp tục đặt cơm"
-                >
-                  {isTogglingCutoff ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-700" />
-                  ) : (
-                    <Unlock className="w-3.5 h-3.5 text-emerald-700" />
-                  )}
-                  <span>Mở lại nhận đơn</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-800 border border-emerald-500/20 text-xs font-bold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Đang nhận đơn</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleRequestToggle(true)}
-                  disabled={isTogglingCutoff}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold transition-all shadow-xs shadow-amber-700/20 active:scale-95 cursor-pointer disabled:opacity-50"
-                  title="Khóa sổ ngay để chốt số lượng cho nhà bếp"
-                >
-                  {isTogglingCutoff ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
-                  ) : (
-                    <Lock className="w-3.5 h-3.5 text-white" />
-                  )}
-                  <span>Khóa sổ ngay</span>
-                </button>
-              </>
-            )}
-          </div>
 
           <DatePicker
             value={selectedDate}

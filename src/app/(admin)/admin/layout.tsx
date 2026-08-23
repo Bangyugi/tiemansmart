@@ -16,9 +16,15 @@ import {
   X, 
   Bell, 
   Leaf,
-  User 
+  User,
+  Lock,
+  Unlock,
+  Clock,
+  Loader2
 } from "lucide-react";
 import { signOutAction, getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
+import { useAdminStore } from "@/stores/useAdminStore";
+import { toast } from "@/lib/toast";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -29,6 +35,35 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminProfile, setAdminProfile] = useState<UserProfile | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+
+  // Cutoff state from Zustand
+  const {
+    cutoffStatus,
+    isLoadingCutoff,
+    isTogglingCutoff,
+    selectedDate,
+    fetchCutoffStatus,
+    toggleCutoff,
+  } = useAdminStore();
+
+  const isLocked = cutoffStatus?.isLocked || false;
+
+  useEffect(() => {
+    fetchCutoffStatus(selectedDate);
+  }, [selectedDate, fetchCutoffStatus]);
+
+  const handleToggleCutoff = async () => {
+    const nextState = !isLocked;
+    const res = await toggleCutoff(selectedDate, nextState);
+    if (res.success) {
+      toast.success(
+        nextState ? "Đã khóa sổ nhận đơn!" : "Đã mở lại nhận đơn!",
+        res.message
+      );
+    } else {
+      toast.error("Lỗi cập nhật khóa sổ", res.error);
+    }
+  };
 
   useEffect(() => {
     async function loadAdmin() {
@@ -108,7 +143,52 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               })}
             </div>
 
-            <div className="border-t border-outline-variant/30 pt-6 space-y-4">
+            {/* CUTOFF CONTROL WIDGET (MOBILE) */}
+            <div className="p-3.5 bg-surface-container-low rounded-2xl border border-outline-variant/20 space-y-2.5 my-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <span className="text-[11px] font-bold text-on-surface uppercase tracking-wider truncate">
+                    Khóa sổ nhận đơn
+                  </span>
+                </div>
+                {isLoadingCutoff ? (
+                  <span className="w-2 h-2 rounded-full bg-outline animate-ping shrink-0" />
+                ) : isLocked ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                    Đã khóa
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-800 border border-emerald-500/30 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Đang mở
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleToggleCutoff}
+                disabled={isTogglingCutoff || isLoadingCutoff}
+                className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+                  isLocked
+                    ? "bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30"
+                    : "bg-amber-700 hover:bg-amber-800 text-white shadow-amber-700/20 active:scale-98"
+                }`}
+              >
+                {isTogglingCutoff ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : isLocked ? (
+                  <Unlock className="w-3.5 h-3.5 text-emerald-700" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5 text-white" />
+                )}
+                <span>{isLocked ? "Mở lại nhận đơn" : "Khóa sổ ngay"}</span>
+              </button>
+            </div>
+
+            <div className="border-t border-outline-variant/30 pt-4 space-y-4">
               {isLoadingProfile ? (
                 <div className="flex items-center gap-3 animate-pulse">
                   <div className="w-10 h-10 rounded-full bg-surface-container-high shrink-0" />
@@ -179,6 +259,52 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </Link>
             );
           })}
+        </div>
+
+        {/* CUTOFF CONTROL WIDGET (ABOVE USER INFO) */}
+        <div className="p-3.5 bg-surface-container-low/80 hover:bg-surface-container-low rounded-2xl border border-outline-variant/20 transition-all space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="text-[11px] font-bold text-on-surface uppercase tracking-wider truncate">
+                Khóa sổ nhận đơn
+              </span>
+            </div>
+
+            {isLoadingCutoff ? (
+              <span className="w-2 h-2 rounded-full bg-outline animate-ping shrink-0" />
+            ) : isLocked ? (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                Đã khóa
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-800 border border-emerald-500/30 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Đang mở
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleCutoff}
+            disabled={isTogglingCutoff || isLoadingCutoff}
+            className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${
+              isLocked
+                ? "bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-600/30 hover:border-emerald-600/50"
+                : "bg-amber-700 hover:bg-amber-800 text-white shadow-amber-700/20 active:scale-98"
+            }`}
+          >
+            {isTogglingCutoff ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : isLocked ? (
+              <Unlock className="w-3.5 h-3.5 text-emerald-700" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-white" />
+            )}
+            <span>{isLocked ? "Mở lại nhận đơn" : "Khóa sổ ngay"}</span>
+          </button>
         </div>
 
         <div className="mt-auto pt-4 border-t border-outline-variant/30 mb-4 space-y-4">
