@@ -74,3 +74,121 @@ export function FormFieldsSkeleton() {
     </div>
   );
 }
+
+export function AllowanceCardSkeleton() {
+  return (
+    <div className="bento-card flex flex-col justify-between p-5 border border-outline-variant/20 animate-pulse bg-white">
+      <div className="flex justify-between items-center mb-3">
+        <div className="h-3.5 w-36 bg-surface-container-high rounded-md" />
+        <div className="w-5 h-5 bg-surface-container-high rounded-md" />
+      </div>
+
+      <div className="space-y-2.5 mt-auto">
+        <div className="flex justify-between items-baseline">
+          <div className="h-7 w-24 bg-surface-container-high rounded-lg" />
+          <div className="h-3.5 w-28 bg-surface-container-high rounded-md" />
+        </div>
+
+        <div className="w-full h-2 bg-surface-container-high rounded-full overflow-hidden" />
+
+        <div className="flex justify-between items-center">
+          <div className="h-3 w-28 bg-surface-container-high rounded-md" />
+          <div className="h-3 w-16 bg-surface-container-high rounded-md" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CutoffStatusSkeleton() {
+  return (
+    <div className="bento-card flex flex-col justify-center p-5 border border-outline-variant/20 animate-pulse bg-surface-container-low/60 space-y-2.5">
+      <div className="flex items-center gap-2">
+        <div className="w-4 h-4 bg-surface-container-high rounded-full" />
+        <div className="h-3.5 w-44 bg-surface-container-high rounded-md" />
+      </div>
+      <div className="h-9 w-32 bg-surface-container-high rounded-lg" />
+      <div className="h-3.5 w-full bg-surface-container-high rounded-md" />
+    </div>
+  );
+}
+
+export function WalletSummarySkeleton() {
+  return (
+    <div className="bento-card bg-gradient-to-br from-primary/80 to-primary-container p-6 rounded-2xl text-white shadow-lg border border-primary-container flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5 relative overflow-hidden animate-pulse">
+      <div className="space-y-2 z-10 w-full sm:w-auto">
+        <div className="h-3 w-36 bg-white/30 rounded-md" />
+        <div className="h-8 w-44 bg-white/40 rounded-lg" />
+        <div className="h-3.5 w-56 bg-white/30 rounded-md" />
+        <div className="w-full sm:w-64 bg-white/20 rounded-full h-2 mt-3" />
+      </div>
+      <div className="h-11 w-40 bg-white/30 rounded-xl" />
+    </div>
+  );
+}
+
+export function DishCardSkeleton() {
+  return (
+    <div className="bento-card p-0 flex flex-col overflow-hidden border border-surface-container bg-white animate-pulse">
+      <div className="h-44 w-full bg-surface-container-high" />
+      <div className="p-4.5 space-y-3 flex-1 flex flex-col justify-between">
+        <div className="space-y-2">
+          <div className="flex justify-between items-start">
+            <div className="h-4.5 bg-surface-container-high rounded-md w-3/5" />
+            <div className="h-4.5 bg-surface-container-high rounded-md w-1/4" />
+          </div>
+          <div className="h-3 bg-surface-container-high rounded-md w-full" />
+          <div className="h-3 bg-surface-container-high rounded-md w-4/5" />
+        </div>
+        <div className="h-10 bg-surface-container-high rounded-xl mt-4" />
+      </div>
+    </div>
+  );
+}
+
+export function MetricCardSkeleton() {
+  return (
+    <div className="bento-card bg-white p-5 rounded-2xl border border-outline-variant/20 shadow-sm flex items-center gap-4 animate-pulse">
+      <div className="w-12 h-12 rounded-2xl bg-surface-container-high shrink-0" />
+      <div className="space-y-2 flex-1">
+        <div className="h-3 w-28 bg-surface-container-high rounded-md" />
+        <div className="h-7 w-32 bg-surface-container-high rounded-lg" />
+      </div>
+    </div>
+  );
+}
+
+export function SidebarDishSkeleton() {
+  return (
+    <div className="flex items-center gap-3 p-2.5 rounded-2xl border border-outline-variant/15 bg-white animate-pulse">
+      <div className="w-12 h-12 rounded-xl bg-surface-container-high shrink-0" />
+      <div className="flex-grow space-y-2 min-w-0">
+        <div className="h-3.5 w-3/4 bg-surface-container-high rounded-md" />
+        <div className="h-3 w-1/2 bg-surface-container-high rounded-md" />
+      </div>
+      <div className="w-7 h-7 rounded-lg bg-surface-container-high shrink-0" />
+    </div>
+  );
+}
+
+export function NutritionStatsSkeleton() {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 animate-pulse">
+      <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-2">
+        <div className="h-3.5 w-28 bg-surface-container-high rounded-md" />
+        <div className="h-7 w-20 bg-surface-container-high rounded-lg" />
+        <div className="h-3 w-32 bg-surface-container-high rounded-md" />
+      </div>
+      <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-2">
+        <div className="h-3.5 w-28 bg-surface-container-high rounded-md" />
+        <div className="h-7 w-20 bg-surface-container-high rounded-lg" />
+        <div className="h-3 w-32 bg-surface-container-high rounded-md" />
+      </div>
+      <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-2">
+        <div className="h-3.5 w-28 bg-surface-container-high rounded-md" />
+        <div className="h-7 w-20 bg-surface-container-high rounded-lg" />
+        <div className="h-3 w-32 bg-surface-container-high rounded-md" />
+      </div>
+    </div>
+  );
+}
