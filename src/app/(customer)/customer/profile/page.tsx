@@ -32,7 +32,7 @@ import {
   uploadUserAvatarAction,
   UserProfile,
 } from "@/app/actions/auth";
-import { ProfileHeroSkeleton, FormFieldsSkeleton } from "@/components/skeletons/CustomerSkeletons";
+import { ProfileHeroSkeleton, FormFieldsSkeleton, NutritionStatsSkeleton } from "@/components/skeletons/CustomerSkeletons";
 import { toast } from "@/lib/toast";
 
 const formatPrice = (price: number) => {
@@ -575,52 +575,64 @@ function ProfileContent() {
             </div>
 
             {/* Credit Limit Bento Card */}
-            <div className="bg-gradient-to-r from-primary/10 via-surface-container-low to-surface-container p-6 rounded-2xl border border-outline-variant/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-              <div>
-                <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Công nợ hiện tại</span>
-                <h2 className="text-3xl font-black text-primary mt-1">{formatPrice(currentDebt)}đ</h2>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Hạn mức cho phép: <span className="font-bold">{formatPrice(debtLimit)}đ</span> (Đã dùng {Math.round((currentDebt / debtLimit) * 100)}%)
-                </p>
+            {loadingProfile ? (
+              <div className="bg-gradient-to-r from-primary/10 via-surface-container-low to-surface-container p-6 rounded-2xl border border-outline-variant/30 animate-pulse space-y-2">
+                <div className="h-3.5 w-32 bg-surface-container-high rounded-md" />
+                <div className="h-8 w-44 bg-surface-container-high rounded-lg" />
+                <div className="h-3.5 w-60 bg-surface-container-high rounded-md" />
               </div>
+            ) : (
+              <div className="bg-gradient-to-r from-primary/10 via-surface-container-low to-surface-container p-6 rounded-2xl border border-outline-variant/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                  <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Công nợ hiện tại</span>
+                  <h2 className="text-3xl font-black text-primary mt-1">{formatPrice(currentDebt)}đ</h2>
+                  <p className="text-xs text-on-surface-variant mt-1">
+                    Hạn mức cho phép: <span className="font-bold">{formatPrice(debtLimit)}đ</span> (Đã dùng {Math.round((currentDebt / debtLimit) * 100)}%)
+                  </p>
+                </div>
 
-              <Link
-                href="/customer"
-                className="flex items-center gap-2 bg-primary text-on-primary font-bold px-5 py-3 rounded-xl shadow-md hover:bg-primary/90 transition-colors cursor-pointer text-xs"
-              >
-                <CreditCard className="w-4 h-4" /> Mở thanh toán VietQR
-              </Link>
-            </div>
+                <Link
+                  href="/customer"
+                  className="flex items-center gap-2 bg-primary text-on-primary font-bold px-5 py-3 rounded-xl shadow-md hover:bg-primary/90 transition-colors cursor-pointer text-xs"
+                >
+                  <CreditCard className="w-4 h-4" /> Mở thanh toán VietQR
+                </Link>
+              </div>
+            )}
 
             {/* Nutrition Stats Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-1">
-                <div className="flex justify-between items-center text-primary">
-                  <span className="text-xs font-bold text-on-surface-variant">Số suất ăn tháng này</span>
-                  <Calendar className="w-4 h-4" />
+            {loadingProfile ? (
+              <NutritionStatsSkeleton />
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-1">
+                  <div className="flex justify-between items-center text-primary">
+                    <span className="text-xs font-bold text-on-surface-variant">Số suất ăn tháng này</span>
+                    <Calendar className="w-4 h-4" />
+                  </div>
+                  <p className="text-2xl font-bold text-on-surface">18 bữa</p>
+                  <p className="text-[10px] text-outline">Đúng tiến độ đặt hàng</p>
                 </div>
-                <p className="text-2xl font-bold text-on-surface">18 bữa</p>
-                <p className="text-[10px] text-outline">Đúng tiến độ đặt hàng</p>
-              </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-1">
-                <div className="flex justify-between items-center text-amber-500">
-                  <span className="text-xs font-bold text-on-surface-variant">Calo trung bình/ngày</span>
-                  <Flame className="w-4 h-4" />
+                <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-1">
+                  <div className="flex justify-between items-center text-amber-500">
+                    <span className="text-xs font-bold text-on-surface-variant">Calo trung bình/ngày</span>
+                    <Flame className="w-4 h-4" />
+                  </div>
+                  <p className="text-2xl font-bold text-on-surface">450 kcal</p>
+                  <p className="text-[10px] text-outline">Đạt mục tiêu ăn uống lành mạnh</p>
                 </div>
-                <p className="text-2xl font-bold text-on-surface">450 kcal</p>
-                <p className="text-[10px] text-outline">Đạt mục tiêu ăn uống lành mạnh</p>
-              </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-1">
-                <div className="flex justify-between items-center text-emerald-600">
-                  <span className="text-xs font-bold text-on-surface-variant">Protein trung bình</span>
-                  <Sparkles className="w-4 h-4" />
+                <div className="bg-white p-4 rounded-2xl border border-outline-variant/20 space-y-1">
+                  <div className="flex justify-between items-center text-emerald-600">
+                    <span className="text-xs font-bold text-on-surface-variant">Protein trung bình</span>
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <p className="text-2xl font-bold text-on-surface">32 g/bữa</p>
+                  <p className="text-[10px] text-outline">Giàu đạm cho dân văn phòng</p>
                 </div>
-                <p className="text-2xl font-bold text-on-surface">32 g/bữa</p>
-                <p className="text-[10px] text-outline">Giàu đạm cho dân văn phòng</p>
               </div>
-            </div>
+            )}
           </div>
         )}
 
