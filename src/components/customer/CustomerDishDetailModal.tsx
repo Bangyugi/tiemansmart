@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { X, Flame, Plus, Minus, Check, ShoppingBag, Heart, AlertCircle } from "lucide-react";
-import { CustomerDishItem } from "@/app/(customer)/customer/page";
+import { X, Flame, Plus, Minus, Check, ShoppingBag, Sparkles, AlertCircle } from "lucide-react";
+import { CustomerDishItem } from "@/stores/useCustomerStore";
 
 interface CustomerDishDetailModalProps {
   dish: CustomerDishItem | null;
@@ -44,13 +44,13 @@ export function CustomerDishDetailModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center transition-colors"
+          className="absolute top-3 right-3 z-20 w-8 h-8 rounded-full bg-black/40 hover:bg-black/70 text-white flex items-center justify-center transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Left: Big Dish Image */}
-        <div className="w-full md:w-1/2 relative bg-stone-100 min-h-[240px] md:min-h-[380px]">
+        <div className="w-full md:w-1/2 relative bg-stone-100 min-h-[220px] md:min-h-[380px]">
           <img
             src={dish.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80"}
             alt={dish.name}
@@ -58,7 +58,7 @@ export function CustomerDishDetailModal({
           />
           {dish.calories > 0 && (
             <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-md text-amber-300 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 shadow-md">
-              <Flame className="w-3.5 h-3.5 text-amber-400" />
+              <Flame className="w-3.5 h-3.5 text-secondary fill-secondary" />
               <span>{dish.calories} kcal / khẩu phần</span>
             </div>
           )}
@@ -67,7 +67,7 @@ export function CustomerDishDetailModal({
         {/* Right: Details & Action */}
         <div className="w-full md:w-1/2 p-6 flex flex-col justify-between overflow-y-auto">
           <div className="space-y-3">
-            <span className="text-xs font-bold text-[#B5292F] uppercase tracking-wider bg-red-50 px-2.5 py-1 rounded-md inline-block">
+            <span className="text-xs font-bold text-primary uppercase tracking-wider bg-emerald-50 px-2.5 py-1 rounded-md inline-block">
               {dish.categoryName || "Thực đơn hôm nay"}
             </span>
 
@@ -76,14 +76,14 @@ export function CustomerDishDetailModal({
             </h2>
 
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-black text-[#B5292F]">
+              <span className="text-2xl font-black text-primary">
                 {formatPrice(dish.price)}
               </span>
-              <span className="text-sm font-bold text-[#B5292F]">đ</span>
+              <span className="text-sm font-bold text-primary">đ</span>
             </div>
 
             <p className="text-xs sm:text-sm text-stone-600 leading-relaxed pt-2 border-t border-stone-100">
-              {dish.description || "Món ăn được chuẩn bị từ nguồn nguyên liệu tươi ngon nhất trong ngày, tuân thủ nghiêm ngặt tiêu chuẩn vệ sinh an toàn thực phẩm của Bếp Tiệm Ăn Smart."}
+              {dish.description || "Món ăn được chuẩn bị từ nguồn nguyên liệu tươi ngon nhất trong ngày, tuân thủ nghiêm ngặt tiêu chuẩn vệ sinh an toàn thực phẩm của Tiệm Ăn Smart."}
             </p>
 
             {/* Nutrition facts pill grid */}
@@ -119,20 +119,20 @@ export function CustomerDishDetailModal({
               <div className="w-full flex items-center justify-between bg-stone-100 p-1.5 rounded-2xl">
                 <div className="flex items-center gap-2 pl-2">
                   <span className="text-xs font-bold text-stone-700">Đã chọn:</span>
-                  <span className="text-sm font-black text-[#B5292F]">{cartQuantity} phần</span>
+                  <span className="text-sm font-black text-primary">{cartQuantity} phần</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => onUpdateQuantity(dish.id, -1)}
-                    className="w-8 h-8 rounded-xl bg-white hover:bg-red-50 hover:text-[#B5292F] text-stone-700 font-bold flex items-center justify-center shadow-sm"
+                    className="w-8 h-8 rounded-xl bg-white hover:bg-emerald-50 hover:text-primary text-stone-700 font-bold flex items-center justify-center shadow-xs cursor-pointer"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onUpdateQuantity(dish.id, 1)}
-                    className="w-8 h-8 rounded-xl bg-[#B5292F] text-white hover:bg-[#9E2227] font-bold flex items-center justify-center shadow-sm"
+                    className="w-8 h-8 rounded-xl bg-primary text-white hover:brightness-110 font-bold flex items-center justify-center shadow-xs cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -142,7 +142,7 @@ export function CustomerDishDetailModal({
               <button
                 type="button"
                 onClick={(e) => onAddToCart(dish, e)}
-                className="w-full py-3 rounded-2xl bg-[#B5292F] hover:bg-[#9E2227] text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#B5292F]/30 hover:scale-[1.02] transition-all cursor-pointer"
+                className="w-full py-3 rounded-2xl bg-primary hover:brightness-105 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-primary/25 transition-all cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>Thêm vào giỏ hàng • {formatPrice(dish.price)}đ</span>

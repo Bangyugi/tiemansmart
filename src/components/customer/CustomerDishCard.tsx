@@ -43,7 +43,7 @@ export function CustomerDishCard({
 
   return (
     <div 
-      className="group relative flex flex-col bg-white rounded-2xl border border-stone-200/80 hover:border-[#B5292F]/40 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
+      className="group relative flex flex-col bg-white rounded-2xl border border-stone-200/80 hover:border-primary/40 shadow-xs hover:shadow-xl transition-all duration-300 overflow-hidden"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -55,31 +55,31 @@ export function CustomerDishCard({
         <img
           src={dish.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80"}
           alt={dish.name}
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
 
         {/* Gradient Overlay on Hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-3">
-          <span className="text-[11px] text-white font-medium flex items-center gap-1 bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-            <Eye className="w-3 h-3" /> Xem chi tiết
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-between p-3">
+          <span className="text-[11px] text-white font-medium flex items-center gap-1 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-full">
+            <Eye className="w-3.5 h-3.5" /> Xem chi tiết
           </span>
         </div>
 
         {/* BADGES */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 z-10">
           {hasDiscount && discountPercent > 0 && (
-            <span className="px-2 py-0.5 rounded-md bg-[#B5292F] text-white text-[10px] font-black uppercase tracking-wider shadow-md">
+            <span className="px-2 py-0.5 rounded-md bg-secondary text-white text-[10px] font-black uppercase tracking-wider shadow-sm">
               -{discountPercent}%
             </span>
           )}
-          {dish.tags?.includes("bestseller") && (
+          {dish.tags?.some(t => t.toLowerCase().includes("bestseller") || t.toLowerCase().includes("bán chạy")) && (
             <span className="px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-extrabold uppercase shadow-sm">
               Bán chạy
             </span>
           )}
-          {dish.tags?.includes("healthy") && (
-            <span className="px-2 py-0.5 rounded-md bg-[#629050] text-white text-[10px] font-extrabold uppercase shadow-sm">
+          {dish.tags?.some(t => t.toLowerCase().includes("healthy") || t.toLowerCase().includes("chay") || t.toLowerCase().includes("ít calo")) && (
+            <span className="px-2 py-0.5 rounded-md bg-primary text-white text-[10px] font-extrabold uppercase shadow-sm">
               Healthy
             </span>
           )}
@@ -88,7 +88,7 @@ export function CustomerDishCard({
         {/* Calories Pill */}
         {dish.calories > 0 && (
           <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-sm text-stone-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
-            <Flame className="w-3 h-3 text-amber-500" />
+            <Flame className="w-3 h-3 text-secondary fill-secondary" />
             <span>{dish.calories} kcal</span>
           </div>
         )}
@@ -99,13 +99,13 @@ export function CustomerDishCard({
         <div>
           {/* Category Tag */}
           <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block mb-1">
-            {dish.categoryName || "Món ngon Tiệm Ăn"}
+            {dish.categoryName || "Thực đơn hôm nay"}
           </span>
 
           {/* Dish Name */}
           <h3 
             onClick={() => onOpenDetail(dish)}
-            className="font-bold text-stone-900 text-sm sm:text-base leading-snug line-clamp-2 hover:text-[#B5292F] transition-colors cursor-pointer"
+            className="font-bold text-stone-900 text-sm sm:text-base leading-snug line-clamp-2 hover:text-primary transition-colors cursor-pointer"
             title={dish.name}
           >
             {dish.name}
@@ -129,10 +129,10 @@ export function CustomerDishCard({
               </span>
             )}
             <div className="flex items-baseline gap-0.5">
-              <span className="text-base sm:text-lg font-black text-[#B5292F]">
+              <span className="text-base sm:text-lg font-black text-primary">
                 {formatPrice(dish.price)}
               </span>
-              <span className="text-xs font-bold text-[#B5292F]">đ</span>
+              <span className="text-xs font-bold text-primary">đ</span>
             </div>
           </div>
 
@@ -140,14 +140,14 @@ export function CustomerDishCard({
           <div>
             {isLocked ? (
               <span className="text-[11px] font-semibold text-stone-400 px-2 py-1 bg-stone-100 rounded-lg">
-                Hết giờ
+                Đã khóa
               </span>
             ) : cartQuantity > 0 ? (
               <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
                 <button
                   type="button"
                   onClick={() => onUpdateQuantity(dish.id, -1)}
-                  className="w-6 h-6 rounded-lg bg-white hover:bg-red-50 hover:text-[#B5292F] text-stone-700 font-bold flex items-center justify-center transition-colors shadow-sm"
+                  className="w-6 h-6 rounded-lg bg-white hover:bg-emerald-50 hover:text-primary text-stone-700 font-bold flex items-center justify-center transition-colors shadow-xs cursor-pointer"
                   title="Giảm số lượng"
                 >
                   <Minus className="w-3 h-3" />
@@ -158,7 +158,7 @@ export function CustomerDishCard({
                 <button
                   type="button"
                   onClick={() => onUpdateQuantity(dish.id, 1)}
-                  className="w-6 h-6 rounded-lg bg-[#B5292F] text-white hover:bg-[#9E2227] font-bold flex items-center justify-center transition-colors shadow-sm"
+                  className="w-6 h-6 rounded-lg bg-primary text-white hover:brightness-110 font-bold flex items-center justify-center transition-colors shadow-xs cursor-pointer"
                   title="Tăng số lượng"
                 >
                   <Plus className="w-3 h-3" />
@@ -168,7 +168,7 @@ export function CustomerDishCard({
               <button
                 type="button"
                 onClick={(e) => onAddToCart(dish, e)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-[#B5292F] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md hover:scale-105 active:scale-95 cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:brightness-105 text-white text-xs font-bold transition-all shadow-md shadow-primary/20 active:scale-95 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Chọn món</span>

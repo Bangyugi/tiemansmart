@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ChevronLeft, ChevronRight, Sparkles, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, ArrowRight, Utensils } from "lucide-react";
 
 export interface HeroBannerItem {
   id: string;
@@ -20,9 +20,9 @@ interface CustomerHeroBannerSliderProps {
 const DEFAULT_BANNERS: HeroBannerItem[] = [
   {
     id: "banner-1",
-    title: "Thực Đơn Cơm Trưa Bếp Hoa Hôm Nay",
+    title: "Thực Đơn Cơm Trưa Tiệm Ăn Smart Hôm Nay",
     subtitle: "Sườn nướng mật ong, cá kho tộ, canh chua cá lăng chuẩn vị quê nhà",
-    tag: "🔥 ĐẶC SẢN BẾP HOA",
+    tag: "🔥 ĐẶC SẢN HÔM NAY",
     imageUrl: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80",
     linkAction: "mon-viet",
   },
@@ -75,20 +75,20 @@ export function CustomerHeroBannerSlider({
     >
       {/* Background Blur Reflection */}
       <div 
-        className="absolute inset-0 bg-cover bg-center rounded-3xl blur-2xl opacity-35 transform scale-95 transition-all duration-700 pointer-events-none"
+        className="absolute inset-0 bg-cover bg-center rounded-3xl blur-2xl opacity-30 transform scale-95 transition-all duration-700 pointer-events-none"
         style={{ backgroundImage: `url(${currentBanner.imageUrl})` }}
       />
 
       {/* Main Banner Slide Container */}
       <div 
         onClick={() => onBannerClick && onBannerClick(currentBanner)}
-        className="relative overflow-hidden rounded-3xl bg-stone-900 border border-stone-800/80 shadow-2xl h-[220px] sm:h-[300px] md:h-[360px] cursor-pointer flex items-center"
+        className="relative overflow-hidden rounded-3xl bg-stone-950 border border-stone-800/80 shadow-2xl h-[220px] sm:h-[300px] md:h-[360px] cursor-pointer flex items-center"
       >
         {/* Background Image */}
         <img
           src={currentBanner.imageUrl}
           alt={currentBanner.title}
-          className="absolute inset-0 w-full h-full object-cover opacity-60 transition-transform duration-700 group-hover:scale-105"
+          className="absolute inset-0 w-full h-full object-cover opacity-65 transition-transform duration-700 group-hover:scale-105"
         />
 
         {/* Gradient Overlay */}
@@ -97,38 +97,41 @@ export function CustomerHeroBannerSlider({
         {/* Banner Content */}
         <div className="relative z-10 p-6 sm:p-10 md:p-14 max-w-xl space-y-2 sm:space-y-3">
           {currentBanner.tag && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B5292F] text-white text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-md">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-white text-[10px] sm:text-xs font-black uppercase tracking-wider shadow-md">
               <Sparkles className="w-3 h-3 text-amber-300" />
               {currentBanner.tag}
             </span>
           )}
 
-          <h1 className="text-xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight drop-shadow-md">
+          <h2 className="text-xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight sm:leading-snug drop-shadow-md">
             {currentBanner.title}
-          </h1>
+          </h2>
 
           {currentBanner.subtitle && (
-            <p className="text-xs sm:text-sm md:text-base text-stone-300 font-medium line-clamp-2 leading-relaxed max-w-md">
+            <p className="text-stone-300 text-xs sm:text-sm md:text-base font-medium line-clamp-2 leading-relaxed drop-shadow">
               {currentBanner.subtitle}
             </p>
           )}
 
-          <div className="pt-2">
-            <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-stone-900 font-extrabold text-xs sm:text-sm hover:bg-[#B5292F] hover:text-white transition-all shadow-lg group-hover:translate-x-1 duration-200">
+          <div className="pt-2 sm:pt-4">
+            <button
+              type="button"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-primary hover:brightness-110 text-white text-xs sm:text-sm font-bold shadow-lg shadow-primary/30 transition-all hover:scale-105 active:scale-95"
+            >
               <span>Xem thực đơn ngay</span>
               <ArrowRight className="w-4 h-4" />
-            </span>
+            </button>
           </div>
         </div>
 
-        {/* Prev / Next Controls */}
+        {/* Prev / Next Nav Buttons */}
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
             prevSlide();
           }}
-          className="absolute left-3 sm:left-4 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/40 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20 hover:scale-110"
+          className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/40 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 border border-white/10 z-20 cursor-pointer"
           title="Slide trước"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -140,14 +143,14 @@ export function CustomerHeroBannerSlider({
             e.stopPropagation();
             nextSlide();
           }}
-          className="absolute right-3 sm:right-4 z-20 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/40 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 border border-white/20 hover:scale-110"
-          title="Slide kế tiếp"
+          className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/40 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 border border-white/10 z-20 cursor-pointer"
+          title="Slide tiếp"
         >
           <ChevronRight className="w-5 h-5" />
         </button>
 
-        {/* Pagination Dots */}
-        <div className="absolute bottom-4 right-6 sm:right-8 z-20 flex items-center gap-1.5">
+        {/* Slide Indicators / Dots */}
+        <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-8 flex items-center gap-1.5 z-20">
           {banners.map((_, idx) => (
             <button
               key={idx}
@@ -156,14 +159,15 @@ export function CustomerHeroBannerSlider({
                 e.stopPropagation();
                 setCurrentIndex(idx);
               }}
-              className={`h-2 rounded-full transition-all duration-300 ${
-                idx === currentIndex ? "w-6 bg-[#B5292F]" : "w-2 bg-white/40 hover:bg-white/70"
+              className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                currentIndex === idx
+                  ? "w-7 bg-primary"
+                  : "w-2 bg-white/40 hover:bg-white/70"
               }`}
-              title={`Slide ${idx + 1}`}
+              title={`Tới slide ${idx + 1}`}
             />
           ))}
         </div>
-
       </div>
     </div>
   );
