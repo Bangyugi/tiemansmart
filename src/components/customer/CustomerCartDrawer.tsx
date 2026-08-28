@@ -130,7 +130,7 @@ export function CustomerCartDrawer({
 
   const handleConfirmOrder = async () => {
     if (isLocked) {
-      toast.warning("Hạn chót đặt cơm!", "Hệ thống đã khóa sổ nhận đơn hôm nay.");
+      toast.warning("Hạn chót đặt cơm!", "Hệ thống đã khóa sổ nhận đơn hôm nay lúc 10:00 sáng.");
       return;
     }
     if (cart.length === 0) {
@@ -167,12 +167,12 @@ export function CustomerCartDrawer({
             {/* 1. DRAWER HEADER */}
             <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/90">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#B5292F] text-white flex items-center justify-center shadow-md">
+                <div className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center shadow-md shadow-primary/25">
                   <ShoppingBag className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base text-stone-900 leading-tight">
-                    Giỏ Hàng Của Bạn
+                    Giỏ Cơm Của Bạn
                   </h3>
                   <span className="text-xs text-stone-500 font-medium">
                     {cart.reduce((sum, item) => sum + item.quantity, 0)} suất ăn đã chọn
@@ -185,7 +185,7 @@ export function CustomerCartDrawer({
                   <button
                     type="button"
                     onClick={onClearCart}
-                    className="text-xs text-stone-400 hover:text-red-600 font-semibold px-2 py-1 transition-colors"
+                    className="text-xs text-stone-400 hover:text-red-600 font-semibold px-2 py-1 transition-colors cursor-pointer"
                   >
                     Xóa tất cả
                   </button>
@@ -193,7 +193,7 @@ export function CustomerCartDrawer({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 transition-colors"
+                  className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-200/60 transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -204,17 +204,17 @@ export function CustomerCartDrawer({
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {cart.length === 0 ? (
                 <div className="py-16 text-center space-y-3">
-                  <div className="w-16 h-16 rounded-full bg-stone-100 flex items-center justify-center mx-auto text-stone-400">
+                  <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto text-primary">
                     <Utensils className="w-8 h-8" />
                   </div>
-                  <h4 className="font-bold text-stone-800 text-sm">Giỏ hàng của bạn đang trống</h4>
+                  <h4 className="font-bold text-stone-800 text-sm">Giỏ cơm của bạn đang trống</h4>
                   <p className="text-xs text-stone-500 max-w-xs mx-auto">
                     Hãy lựa chọn các món ăn thơm ngon, dinh dưỡng trong thực đơn hôm nay nhé!
                   </p>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="mt-2 px-4 py-2 bg-[#B5292F] text-white text-xs font-bold rounded-xl shadow-md hover:bg-[#9E2227] transition-all"
+                    className="mt-2 px-4 py-2 bg-primary text-white text-xs font-bold rounded-xl shadow-md hover:brightness-105 transition-all cursor-pointer"
                   >
                     Khám phá thực đơn
                   </button>
@@ -237,7 +237,7 @@ export function CustomerCartDrawer({
                           <h4 className="font-bold text-xs sm:text-sm text-stone-900 truncate">
                             {item.name}
                           </h4>
-                          <span className="text-xs font-black text-[#B5292F] block mt-0.5">
+                          <span className="text-xs font-black text-primary block mt-0.5">
                             {formatPrice(item.price)}đ
                           </span>
                         </div>
@@ -247,7 +247,7 @@ export function CustomerCartDrawer({
                           <button
                             type="button"
                             onClick={() => onUpdateQuantity(item.id, -1)}
-                            className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-red-50 hover:text-[#B5292F] text-stone-700 flex items-center justify-center font-bold transition-colors"
+                            className="w-6 h-6 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-primary text-stone-700 flex items-center justify-center font-bold transition-colors cursor-pointer"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -257,7 +257,7 @@ export function CustomerCartDrawer({
                           <button
                             type="button"
                             onClick={() => onUpdateQuantity(item.id, 1)}
-                            className="w-6 h-6 rounded-lg bg-[#B5292F] text-white hover:bg-[#9E2227] flex items-center justify-center font-bold transition-colors"
+                            className="w-6 h-6 rounded-lg bg-primary text-white hover:brightness-110 flex items-center justify-center font-bold transition-colors cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
                           </button>
@@ -267,7 +267,7 @@ export function CustomerCartDrawer({
                         <button
                           type="button"
                           onClick={() => onRemoveItem(item.id)}
-                          className="p-1 text-stone-300 hover:text-red-500 transition-colors"
+                          className="p-1 text-stone-300 hover:text-red-500 transition-colors cursor-pointer"
                           title="Xóa món"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -286,7 +286,7 @@ export function CustomerCartDrawer({
                       value={orderNote}
                       onChange={(e) => onOrderNoteChange(e.target.value)}
                       placeholder="VD: Không lấy hành, nước sốt để riêng, ít cơm..."
-                      className="w-full text-xs p-3 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:border-[#B5292F] focus:ring-1 focus:ring-[#B5292F] transition-all resize-none"
+                      className="w-full text-xs p-3 rounded-xl bg-stone-50 border border-stone-200 text-stone-800 placeholder-stone-400 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"
                     />
                   </div>
 
@@ -299,15 +299,15 @@ export function CustomerCartDrawer({
                       <button
                         type="button"
                         onClick={() => setPaymentMethod("DEBT")}
-                        className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                        className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                           paymentMethod === "DEBT"
-                            ? "border-[#B5292F] bg-red-50/60 ring-1 ring-[#B5292F]"
+                            ? "border-primary bg-emerald-50/60 ring-1 ring-primary"
                             : "border-stone-200 bg-stone-50 hover:bg-stone-100"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <Wallet className="w-4 h-4 text-[#629050]" />
-                          {paymentMethod === "DEBT" && <Check className="w-3.5 h-3.5 text-[#B5292F]" />}
+                          <Wallet className="w-4 h-4 text-primary" />
+                          {paymentMethod === "DEBT" && <Check className="w-3.5 h-3.5 text-primary" />}
                         </div>
                         <span className="font-bold text-xs text-stone-900">Ghi nợ công ty</span>
                         <span className="text-[10px] text-stone-500 mt-0.5">Trừ vào công nợ tháng</span>
@@ -316,15 +316,15 @@ export function CustomerCartDrawer({
                       <button
                         type="button"
                         onClick={() => setPaymentMethod("VIETQR")}
-                        className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all ${
+                        className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                           paymentMethod === "VIETQR"
-                            ? "border-[#B5292F] bg-red-50/60 ring-1 ring-[#B5292F]"
+                            ? "border-primary bg-emerald-50/60 ring-1 ring-primary"
                             : "border-stone-200 bg-stone-50 hover:bg-stone-100"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <QrCode className="w-4 h-4 text-[#B5292F]" />
-                          {paymentMethod === "VIETQR" && <Check className="w-3.5 h-3.5 text-[#B5292F]" />}
+                          <QrCode className="w-4 h-4 text-secondary" />
+                          {paymentMethod === "VIETQR" && <Check className="w-3.5 h-3.5 text-primary" />}
                         </div>
                         <span className="font-bold text-xs text-stone-900">Quét VietQR</span>
                         <span className="text-[10px] text-stone-500 mt-0.5">Chuyển khoản ngay</span>
@@ -368,7 +368,7 @@ export function CustomerCartDrawer({
               <div className="p-4 sm:p-5 border-t border-stone-200 bg-stone-50 space-y-3">
                 <div className="flex items-center justify-between text-stone-600 text-xs">
                   <span>Tổng tiền món ({cart.reduce((s, i) => s + i.quantity, 0)} món):</span>
-                  <span className="text-base font-black text-[#B5292F]">
+                  <span className="text-base font-black text-primary">
                     {formatPrice(cartSubtotal)}đ
                   </span>
                 </div>
@@ -380,7 +380,7 @@ export function CustomerCartDrawer({
                   className={`w-full py-3.5 rounded-2xl font-black text-sm text-white flex items-center justify-center gap-2 shadow-lg transition-all ${
                     isLocked || (paymentMethod === "DEBT" && isDebtLimitExceeded)
                       ? "bg-stone-300 cursor-not-allowed text-stone-500 shadow-none"
-                      : "bg-[#B5292F] hover:bg-[#9E2227] shadow-[#B5292F]/30 hover:scale-[1.01] active:scale-98 cursor-pointer"
+                      : "bg-primary hover:brightness-105 shadow-primary/25 hover:scale-[1.01] active:scale-98 cursor-pointer"
                   }`}
                 >
                   {isLoadingCheckout ? (
@@ -418,7 +418,7 @@ export function CustomerCartDrawer({
               <button 
                 type="button" 
                 onClick={() => setShowQRModal(false)}
-                className="p-1 rounded-full text-stone-400 hover:text-stone-700"
+                className="p-1 rounded-full text-stone-400 hover:text-stone-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -444,9 +444,9 @@ export function CustomerCartDrawer({
                 <div className="flex items-center gap-1">
                   <strong className="text-stone-900 font-bold font-mono">{BANK_CONFIG.accountNo}</strong>
                   <button 
-                    type="button"
+                    type="button" 
                     onClick={() => handleCopy(BANK_CONFIG.accountNo, "Số tài khoản")}
-                    className="text-[#B5292F] hover:text-[#9E2227]"
+                    className="text-primary hover:brightness-110 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
                   </button>
@@ -458,16 +458,16 @@ export function CustomerCartDrawer({
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-stone-500">Số tiền:</span>
-                <strong className="text-[#B5292F] font-black">{formatPrice(cartSubtotal)}đ</strong>
+                <strong className="text-primary font-black">{formatPrice(cartSubtotal)}đ</strong>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-stone-500">Nội dung CK:</span>
                 <div className="flex items-center gap-1">
                   <strong className="text-stone-900 font-bold font-mono">{transferContent}</strong>
                   <button 
-                    type="button"
+                    type="button" 
                     onClick={() => handleCopy(transferContent, "Nội dung chuyển khoản")}
-                    className="text-[#B5292F] hover:text-[#9E2227]"
+                    className="text-primary hover:brightness-110 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
                   </button>
@@ -482,7 +482,7 @@ export function CustomerCartDrawer({
                 setShowQRModal(false);
                 await executeCheckout();
               }}
-              className="w-full py-3 bg-[#629050] hover:bg-[#527a43] text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              className="w-full py-3 bg-primary hover:brightness-105 text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
               {isLoadingCheckout ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               <span>Đã chuyển khoản - Gửi đơn ngay</span>
