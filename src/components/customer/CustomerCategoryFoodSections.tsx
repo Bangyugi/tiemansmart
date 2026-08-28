@@ -83,8 +83,10 @@ export function CustomerCategoryFoodSections({
       icon: Flame,
       color: "text-secondary",
       filter: (d) =>
-        d.tags?.some(t => t.toLowerCase().includes("bestseller") || t.toLowerCase().includes("bán chạy") || t.toLowerCase().includes("discount") || t.toLowerCase().includes("sale")) ||
-        d.price >= 55000,
+        d.tags?.some(t => {
+          const norm = t.toLowerCase();
+          return norm.includes("bestseller") || norm.includes("bán chạy") || norm.includes("bán_chạy") || norm.includes("đặc_biệt") || norm.includes("đặc sắc");
+        }) || d.price >= 45000,
     },
     {
       id: "combo",
@@ -92,7 +94,7 @@ export function CustomerCategoryFoodSections({
       subtitle: "Suất ăn trọn gói cân bằng dinh dưỡng, no lâu, đầy năng lượng",
       icon: Utensils,
       color: "text-primary",
-      filter: (d) => d.category === "combo" || d.tags?.some(t => t.toLowerCase().includes("combo")),
+      filter: (d) => d.category === "combo" || d.tags?.some(t => t.toLowerCase().includes("combo") || t.toLowerCase().includes("cơm_trưa")),
     },
     {
       id: "mon-viet",
@@ -100,23 +102,26 @@ export function CustomerCategoryFoodSections({
       subtitle: "Cơm niêu, sườn nướng, cá kho, canh tươi nấu chuẩn phong vị quê nhà",
       icon: Sparkles,
       color: "text-primary",
-      filter: (d) => d.category === "mon-viet" || (!d.category && d.category !== "combo" && d.category !== "healthy" && d.category !== "do-uong" && d.category !== "vegan"),
+      filter: (d) => d.category === "mon-viet" || d.category === "com-van-phong" || (!d.category && d.category !== "healthy" && d.category !== "do-uong" && d.category !== "vegan"),
     },
     {
       id: "healthy",
       title: "Healthy & Ăn Kiêng (Eat Clean)",
-      subtitle: "Salad ức gà sốt mè, cá hồi áp chảo, cơm gạo lứt tính sẵn calo",
+      subtitle: "Món thanh đạm, ít dầu mỡ, giàu đạm và tính sẵn calo",
       icon: Salad,
       color: "text-emerald-600",
-      filter: (d) => d.category === "healthy" || d.tags?.some(t => t.toLowerCase().includes("healthy") || t.toLowerCase().includes("ít calo") || t.toLowerCase().includes("eat clean")),
+      filter: (d) => d.category === "healthy" || d.tags?.some(t => {
+        const norm = t.toLowerCase();
+        return norm.includes("healthy") || norm.includes("ít calo") || norm.includes("eat clean") || norm.includes("thanh_đạm") || norm.includes("ít_dầu_mỡ") || norm.includes("giàu_protein");
+      }),
     },
     {
       id: "vegan",
-      title: "Món Chay Thanh Tịnh",
-      subtitle: "Thực đơn thuần chay thanh đạm, giàu chất xơ và vitamin",
+      title: "Món Chay & Thanh Đạm",
+      subtitle: "Thực đơn thuần chay thanh tịnh, món đậu thanh mát",
       icon: Leaf,
       color: "text-emerald-700",
-      filter: (d) => d.category === "vegan" || d.tags?.some(t => t.toLowerCase().includes("chay")),
+      filter: (d) => d.category === "vegan" || d.tags?.some(t => t.toLowerCase().includes("chay") || t.toLowerCase().includes("món_chay")) || d.name.toLowerCase().includes("đậu"),
     },
     {
       id: "do-uong",
@@ -124,7 +129,7 @@ export function CustomerCategoryFoodSections({
       subtitle: "Nước ép trái cây tươi nguyên chất, trà thảo mộc mát lành",
       icon: Coffee,
       color: "text-amber-700",
-      filter: (d) => d.category === "do-uong" || d.tags?.some(t => t.toLowerCase().includes("nước") || t.toLowerCase().includes("tráng miệng")),
+      filter: (d) => d.category === "do-uong" || d.tags?.some(t => t.toLowerCase().includes("nước") || t.toLowerCase().includes("tráng miệng") || t.toLowerCase().includes("trà")) || d.name.toLowerCase().includes("trà") || d.name.toLowerCase().includes("nước"),
     },
   ];
 

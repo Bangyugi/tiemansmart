@@ -51,7 +51,10 @@ function safeRevalidatePath(path: string, type?: 'page' | 'layout') {
 }
 
 // 1. Lấy danh sách thực đơn của ngày cụ thể (YYYY-MM-DD)
-export async function getDailyMenuAction(date: string): Promise<DailyMenuItemDTO[]> {
+export async function getDailyMenuAction(
+  date: string,
+  options?: { fallbackToAvailableDishes?: boolean }
+): Promise<DailyMenuItemDTO[]> {
   try {
     if (!date) return [];
 
@@ -67,39 +70,88 @@ export async function getDailyMenuAction(date: string): Promise<DailyMenuItemDTO
       orderBy: { createdAt: 'asc' },
     });
 
-    return items.map((item) => ({
-      id: item.id,
-      date: item.date,
-      dishId: item.dishId,
-      maxQuantity: item.maxQuantity,
-      soldQuantity: item.soldQuantity,
-      isCutOff: item.isCutOff,
-      dish: {
-        id: item.dish.id,
-        categoryId: item.dish.categoryId,
-        name: item.dish.name,
-        description: item.dish.description,
-        price: Number(item.dish.price),
-        imageUrl: item.dish.imageUrl,
-        isAvailable: item.dish.isAvailable,
-        calories: item.dish.calories,
-        protein: item.dish.protein ? Number(item.dish.protein) : null,
-        carbs: item.dish.carbs ? Number(item.dish.carbs) : null,
-        fat: item.dish.fat ? Number(item.dish.fat) : null,
-        tags: item.dish.tags,
-        category: item.dish.category
-          ? {
-              id: item.dish.category.id,
-              name: item.dish.category.name,
-              slug: item.dish.category.slug,
-              displayOrder: item.dish.category.displayOrder,
-            }
-          : undefined,
-        createdAt: item.dish.createdAt,
-        updatedAt: item.dish.updatedAt,
-      },
-      createdAt: item.createdAt,
-    }));
+    if (items.length > 0) {
+      return items.map((item) => ({
+        id: item.id,
+        date: item.date,
+        dishId: item.dishId,
+        maxQuantity: item.maxQuantity,
+        soldQuantity: item.soldQuantity,
+        isCutOff: item.isCutOff,
+        dish: {
+          id: item.dish.id,
+          categoryId: item.dish.categoryId,
+          name: item.dish.name,
+          description: item.dish.description,
+          price: Number(item.dish.price),
+          imageUrl: item.dish.imageUrl,
+          isAvailable: item.dish.isAvailable,
+          calories: item.dish.calories,
+          protein: item.dish.protein ? Number(item.dish.protein) : null,
+          carbs: item.dish.carbs ? Number(item.dish.carbs) : null,
+          fat: item.dish.fat ? Number(item.dish.fat) : null,
+          tags: item.dish.tags,
+          category: item.dish.category
+            ? {
+                id: item.dish.category.id,
+                name: item.dish.category.name,
+                slug: item.dish.category.slug,
+                displayOrder: item.dish.category.displayOrder,
+              }
+            : undefined,
+          createdAt: item.dish.createdAt,
+          updatedAt: item.dish.updatedAt,
+        },
+        createdAt: item.createdAt,
+      }));
+    }
+
+    // Nếu chưa cấu hình thực đơn riêng cho ngày này, tự động hiển thị toàn bộ món ăn khả dụng của Tiệm
+    if (options?.fallbackToAvailableDishes !== false) {
+      const activeDishes = await prisma.dish.findMany({
+        where: { isAvailable: true },
+        include: {
+          category: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      return activeDishes.map((dish) => ({
+        id: `auto-${dish.id}`,
+        date,
+        dishId: dish.id,
+        maxQuantity: null,
+        soldQuantity: 0,
+        isCutOff: false,
+        dish: {
+          id: dish.id,
+          categoryId: dish.categoryId,
+          name: dish.name,
+          description: dish.description,
+          price: Number(dish.price),
+          imageUrl: dish.imageUrl,
+          isAvailable: dish.isAvailable,
+          calories: dish.calories,
+          protein: dish.protein ? Number(dish.protein) : null,
+          carbs: dish.carbs ? Number(dish.carbs) : null,
+          fat: dish.fat ? Number(dish.fat) : null,
+          tags: dish.tags,
+          category: dish.category
+            ? {
+                id: dish.category.id,
+                name: dish.category.name,
+                slug: dish.category.slug,
+                displayOrder: dish.category.displayOrder,
+              }
+            : undefined,
+          createdAt: dish.createdAt,
+          updatedAt: dish.updatedAt,
+        },
+        createdAt: dish.createdAt,
+      }));
+    }
+
+    return [];
   } catch (error) {
     console.error('[getDailyMenuAction] Error:', error);
     return [];
@@ -209,6 +261,38 @@ export async function getWeeklyMenuPlansAction(): Promise<WeeklyDayPlanDto[]> {
       orderBy: { createdAt: 'asc' },
     });
 
+    // Query active dishes as fallback
+    const allActiveDishes = await prisma.dish.findMany({
+      where: { isAvailable: true },
+      include: { category: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const defaultDishesDTO: DishItemDTO[] = allActiveDishes.map((dish) => ({
+      id: dish.id,
+      categoryId: dish.categoryId,
+      name: dish.name,
+      description: dish.description,
+      price: Number(dish.price),
+      imageUrl: dish.imageUrl,
+      isAvailable: dish.isAvailable,
+      calories: dish.calories,
+      protein: dish.protein ? Number(dish.protein) : null,
+      carbs: dish.carbs ? Number(dish.carbs) : null,
+      fat: dish.fat ? Number(dish.fat) : null,
+      tags: dish.tags,
+      category: dish.category
+        ? {
+            id: dish.category.id,
+            name: dish.category.name,
+            slug: dish.category.slug,
+            displayOrder: dish.category.displayOrder,
+          }
+        : undefined,
+      createdAt: dish.createdAt,
+      updatedAt: dish.updatedAt,
+    }));
+
     // Gom nhóm món theo ngày
     const dishesByDate = new Map<string, DishItemDTO[]>();
     for (const item of dailyItems) {
@@ -284,14 +368,18 @@ export async function getWeeklyMenuPlansAction(): Promise<WeeklyDayPlanDto[]> {
     }
 
     // 4. Ghép nối kết quả
-    return datesList.map((d) => ({
-      date: d.date,
-      dayLabel: d.dayLabel,
-      dateLabel: d.dateLabel,
-      isToday: d.isToday,
-      items: dishesByDate.get(d.date) || [],
-      userOrder: userOrdersByDate.get(d.date) || null,
-    }));
+    return datesList.map((d) => {
+      const scheduledDishes = dishesByDate.get(d.date);
+      const items = scheduledDishes && scheduledDishes.length > 0 ? scheduledDishes : defaultDishesDTO;
+      return {
+        date: d.date,
+        dayLabel: d.dayLabel,
+        dateLabel: d.dateLabel,
+        isToday: d.isToday,
+        items,
+        userOrder: userOrdersByDate.get(d.date) || null,
+      };
+    });
   } catch (error) {
     console.error('[getWeeklyMenuPlansAction] Error:', error);
     return [];
