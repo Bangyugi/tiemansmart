@@ -35,17 +35,17 @@ interface CustomerManagementViewsProps {
   onClose?: () => void;
   orders?: CustomerOrderDto[];
   isLoadingOrders?: boolean;
-  onCancelOrder?: (orderId: string, orderCode: string) => Promise<void>;
+  onCancelOrder?: (orderId: string, orderCode: string) => Promise<unknown> | void;
   cancellingOrderId?: string | null;
   isLocked?: boolean;
   currentDebt?: number;
   debtLimit?: number;
   transactions?: CustomerDebtDetailsDto["transactions"];
   isLoadingTransactions?: boolean;
-  onSubmitPayment?: (amount: number, note?: string) => Promise<void>;
+  onSubmitPayment?: (amount: number, note?: string) => Promise<unknown> | void;
   weeklyPlans?: WeeklyDayPlanDto[];
   isLoadingWeeklyPlans?: boolean;
-  onPreOrder?: (date: string, dishId: string, dishName: string) => Promise<void>;
+  onPreOrder?: (date: string, dishId: string, dishName: string) => Promise<unknown> | void;
   orderingPlanDate?: string | null;
   isEmbedded?: boolean; // When rendered directly inside main page tab
 }

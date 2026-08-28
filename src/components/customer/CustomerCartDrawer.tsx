@@ -35,7 +35,7 @@ interface CustomerCartDrawerProps {
   currentDebt?: number;
   debtLimit?: number;
   isLocked?: boolean;
-  onCheckout?: () => Promise<void>;
+  onCheckout?: () => Promise<unknown> | void;
   isLoadingCheckout?: boolean;
 }
 
