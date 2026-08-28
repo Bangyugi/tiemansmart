@@ -106,8 +106,8 @@ export async function getDailyMenuAction(
       }));
     }
 
-    // Nếu chưa cấu hình thực đơn riêng cho ngày này, tự động hiển thị toàn bộ món ăn khả dụng của Tiệm
-    if (options?.fallbackToAvailableDishes !== false) {
+    // Chỉ fallback nếu options.fallbackToAvailableDishes được chỉ định rõ là true
+    if (options?.fallbackToAvailableDishes === true) {
       const activeDishes = await prisma.dish.findMany({
         where: { isAvailable: true },
         include: {

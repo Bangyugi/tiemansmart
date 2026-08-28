@@ -219,7 +219,7 @@ export default function CustomerPage() {
               }}
             />
 
-            {/* FOOD CATEGORIES & GROUPED SECTIONS */}
+            {/* FOOD CATEGORIES & FILTERABLE DISH GRID */}
             <CustomerCategoryFoodSections
               dishes={dishes}
               isLoadingDishes={isLoadingDishes}
@@ -229,6 +229,7 @@ export default function CustomerPage() {
               onAddToCart={handleAddToCart}
               onUpdateQuantity={updateQuantity}
               isLocked={isLocked}
+              onViewWeeklyPlans={() => setActiveTab("plans")}
             />
           </div>
         )}
