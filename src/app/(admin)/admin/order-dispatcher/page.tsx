@@ -23,12 +23,16 @@ import {
 import DatePicker from "@/components/ui/DatePicker";
 
 import { useAdminStore } from "@/stores/useAdminStore";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
 export default function AdminOrderDispatcherPage() {
+  // Kích hoạt Realtime Sync cho trang Điều phối
+  useRealtimeSync({ enableAdmin: true });
+
   const {
     selectedDate,
     setSelectedDate,

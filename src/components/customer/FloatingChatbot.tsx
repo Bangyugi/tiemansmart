@@ -9,16 +9,14 @@ import {
   Plus, 
   Trash2, 
   Bot, 
-  User, 
-  ShoppingBag, 
   Flame, 
   Check, 
-  AlertCircle,
   Loader2,
   ChevronDown
 } from 'lucide-react';
 import { CustomerDishItem, useCustomerStore } from "@/stores/useCustomerStore";
 import { useCartStore } from "@/stores/useCartStore";
+import { useUiStore } from "@/stores/useUiStore";
 
 interface Message {
   id: string;
@@ -50,11 +48,26 @@ export function FloatingChatbot({
   const storeProfile = useCustomerStore((s) => s.userProfile);
   const storeAddItem = useCartStore((s) => s.addItem);
 
+  const isCartOpen = useUiStore((s) => s.isCartOpen);
+  const activeManagementView = useUiStore((s) => s.activeManagementView);
+  const storeAiChatOpen = useUiStore((s) => s.isAiChatOpen);
+  const setStoreAiChatOpen = useUiStore((s) => s.setAiChatOpen);
+
   const currentDishes = propDishes !== undefined ? propDishes : storeDishes;
   const userFullName = propFullName !== undefined ? propFullName : storeProfile?.fullName;
   const onAddToCart = propOnAddToCart || ((d) => storeAddItem({ id: d.id, name: d.name, price: d.price, imageUrl: d.imageUrl }, 1));
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(storeAiChatOpen);
+
+  useEffect(() => {
+    setIsOpen(storeAiChatOpen);
+  }, [storeAiChatOpen]);
+
+  const handleSetOpen = (open: boolean) => {
+    setIsOpen(open);
+    setStoreAiChatOpen(open);
+  };
+
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'welcome-msg',
@@ -241,16 +254,16 @@ export function FloatingChatbot({
   return (
     <>
       {/* 1. FLOATING ACTION BUTTON (Corner Trigger) */}
-      <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+      <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3">
         <AnimatePresence>
-          {!isOpen && (
+          {!isOpen && !isCartOpen && !activeManagementView && (
             <motion.button
               initial={{ scale: 0.8, opacity: 0, y: 10 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.8, opacity: 0, y: 10 }}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => setIsOpen(true)}
+              onClick={() => handleSetOpen(true)}
               className="relative group bg-gradient-to-r from-emerald-600 via-primary to-emerald-700 text-white p-3.5 md:px-5 md:py-3.5 rounded-full shadow-xl shadow-primary/25 border-2 border-white/80 flex items-center gap-2.5 cursor-pointer backdrop-blur-md"
               aria-label="Mở Trợ lý Cơm Trưa AI"
             >
@@ -280,7 +293,7 @@ export function FloatingChatbot({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 30, scale: 0.94 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-3 bottom-3 top-auto md:inset-auto md:bottom-6 md:right-6 w-auto md:w-[420px] h-[85vh] md:h-[620px] max-h-[92vh] bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-3xl shadow-2xl flex flex-col z-50 overflow-hidden font-sans"
+            className="fixed inset-x-3 bottom-3 top-auto md:inset-auto md:bottom-6 md:right-6 w-auto md:w-[420px] h-[85vh] md:h-[620px] max-h-[92vh] bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-3xl shadow-2xl flex flex-col z-[55] overflow-hidden font-sans"
           >
             {/* A. Header */}
             <div className="px-4 py-3.5 bg-gradient-to-r from-emerald-700 via-primary to-emerald-800 text-white flex items-center justify-between shadow-md shrink-0">
@@ -302,15 +315,19 @@ export function FloatingChatbot({
 
               <div className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={handleClearHistory}
                   title="Làm mới đoạn chat"
+                  aria-label="Làm mới đoạn hội thoại chat AI"
                   className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => setIsOpen(false)}
+                  type="button"
+                  onClick={() => handleSetOpen(false)}
                   title="Thu nhỏ"
+                  aria-label="Thu nhỏ cửa sổ trợ lý AI"
                   className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
                 >
                   <ChevronDown className="w-5 h-5" />
@@ -470,6 +487,7 @@ export function FloatingChatbot({
                 />
                 <button
                   type="submit"
+                  aria-label="Gửi câu hỏi cho trợ lý AI"
                   disabled={!inputValue.trim() || isStreaming}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-primary hover:bg-emerald-700 disabled:opacity-40 disabled:hover:bg-primary text-white flex items-center justify-center transition-all cursor-pointer shadow-sm"
                 >

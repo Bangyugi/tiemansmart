@@ -223,8 +223,14 @@ export function CustomerCategoryFoodSections({
   return (
     <div className="space-y-6">
       
-      {/* 1. FILTER BADGES STICKY BAR (Chỉ hiển thị khi có món) */}
-      {dishes.length > 0 && (
+      {/* 1. FILTER BADGES STICKY BAR */}
+      {isLoadingDishes ? (
+        <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 animate-pulse">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-9 w-28 bg-stone-200/80 rounded-xl sm:rounded-2xl shrink-0" />
+          ))}
+        </div>
+      ) : dishes.length > 0 ? (
         <div className="sticky top-28 sm:top-32 z-30 bg-background-custom/95 backdrop-blur-md py-2 -mx-2 px-2 sm:mx-0 sm:px-0 border-b border-stone-200/60">
           <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1">
             {filterBadges.map((badge) => {
@@ -255,10 +261,20 @@ export function CustomerCategoryFoodSections({
             })}
           </div>
         </div>
-      )}
+      ) : null}
 
       {/* 2. MAIN SECTION HEADER WITH STATS & RESET */}
-      {dishes.length > 0 && (
+      {isLoadingDishes ? (
+        <div className="flex items-center justify-between pb-2 border-b border-stone-200/60 animate-pulse">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-stone-200" />
+            <div className="space-y-1.5">
+              <div className="h-5 w-40 bg-stone-200 rounded-md" />
+              <div className="h-3 w-56 bg-stone-200 rounded-md" />
+            </div>
+          </div>
+        </div>
+      ) : dishes.length > 0 ? (
         <div className="flex items-center justify-between gap-3 pb-2 border-b border-stone-200/80">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-emerald-50 text-primary">
@@ -291,12 +307,12 @@ export function CustomerCategoryFoodSections({
             </button>
           )}
         </div>
-      )}
+      ) : null}
 
       {/* 3. DISHES GRID OR EMPTY STATES */}
       {isLoadingDishes ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-          {Array.from({ length: 6 }).map((_, idx) => (
+          {Array.from({ length: 8 }).map((_, idx) => (
             <DishCardSkeleton key={idx} />
           ))}
         </div>

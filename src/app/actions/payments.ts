@@ -310,18 +310,42 @@ export async function approvePaymentRequestAction(input: {
     }
 
     const amountNum = Number(paymentRequest.amount);
-    const userCurrentDebtNum = Number(paymentRequest.user.currentDebt);
-    const actualPayAmount = Math.min(amountNum, userCurrentDebtNum > 0 ? userCurrentDebtNum : amountNum);
-    const newDebt = Math.max(0, userCurrentDebtNum - actualPayAmount);
 
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Giảm nợ người dùng
-      await tx.user.update({
-        where: { id: paymentRequest.userId },
-        data: { currentDebt: newDebt },
+      // 1. Cập nhật trạng thái PENDING -> APPROVED có điều kiện để chống duyệt trùng
+      const reqUpdate = await tx.paymentRequest.updateMany({
+        where: {
+          id: paymentRequest.id,
+          status: PaymentRequestStatus.PENDING,
+        },
+        data: {
+          status: PaymentRequestStatus.APPROVED,
+          approvedAt: new Date(),
+          approvedById: adminUser.id,
+        },
       });
 
-      // 2. Tạo bản ghi giao dịch nợ DebtTransaction (loại PAYMENT)
+      if (reqUpdate.count === 0) {
+        throw new Error('Yêu cầu thanh toán này đã được xử lý bởi quản trị viên khác.');
+      }
+
+      // 2. Đọc công nợ người dùng mới nhất trong transaction
+      const freshUser = await tx.user.findUnique({
+        where: { id: paymentRequest.userId },
+        select: { currentDebt: true },
+      });
+
+      const userCurrentDebtNum = Number(freshUser?.currentDebt || 0);
+      const actualPayAmount = Math.min(amountNum, userCurrentDebtNum > 0 ? userCurrentDebtNum : amountNum);
+
+      // 3. Giảm nợ người dùng nguyên tử
+      const updatedUser = await tx.user.update({
+        where: { id: paymentRequest.userId },
+        data: { currentDebt: { decrement: actualPayAmount } },
+        select: { currentDebt: true },
+      });
+
+      // 4. Tạo bản ghi giao dịch nợ DebtTransaction (loại PAYMENT)
       const debtTx = await tx.debtTransaction.create({
         data: {
           userId: paymentRequest.userId,
@@ -332,18 +356,13 @@ export async function approvePaymentRequestAction(input: {
         },
       });
 
-      // 3. Cập nhật PaymentRequest = APPROVED
-      const updatedReq = await tx.paymentRequest.update({
+      // 5. Gán debtTransactionId vào PaymentRequest
+      await tx.paymentRequest.update({
         where: { id: paymentRequest.id },
-        data: {
-          status: PaymentRequestStatus.APPROVED,
-          approvedAt: new Date(),
-          approvedById: adminUser.id,
-          debtTransactionId: debtTx.id,
-        },
+        data: { debtTransactionId: debtTx.id },
       });
 
-      // 4. Ghi Audit Log
+      // 6. Ghi Audit Log
       await tx.auditLog.create({
         data: {
           userId: adminUser.id,
@@ -351,11 +370,15 @@ export async function approvePaymentRequestAction(input: {
           entity: 'PaymentRequest',
           entityId: paymentRequest.id,
           oldData: { status: 'PENDING', amount: amountNum, userDebt: userCurrentDebtNum },
-          newData: { status: 'APPROVED', approvedAmount: actualPayAmount, newDebt },
+          newData: { status: 'APPROVED', approvedAmount: actualPayAmount, newDebt: Number(updatedUser.currentDebt) },
         },
       });
 
-      return { updatedReq, newDebt };
+      return {
+        updatedReqId: paymentRequest.id,
+        newDebt: Number(updatedUser.currentDebt),
+        actualPayAmount,
+      };
     });
 
     revalidatePath('/customer');
@@ -365,15 +388,15 @@ export async function approvePaymentRequestAction(input: {
     return {
       success: true,
       data: {
-        requestId: result.updatedReq.id,
+        requestId: result.updatedReqId,
         newDebt: result.newDebt,
-        approvedAmount: actualPayAmount,
+        approvedAmount: result.actualPayAmount,
       },
-      message: `Đã duyệt thanh toán ${Math.round(actualPayAmount).toLocaleString('vi-VN')}đ cho khách hàng ${paymentRequest.user.fullName}!`,
+      message: `Đã duyệt thanh toán ${Math.round(result.actualPayAmount).toLocaleString('vi-VN')}đ cho khách hàng ${paymentRequest.user.fullName}!`,
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error('[approvePaymentRequestAction] Error:', error);
-    return { success: false, error: 'Đã xảy ra lỗi khi duyệt thanh toán. Vui lòng thử lại.' };
+    return { success: false, error: error?.message || 'Đã xảy ra lỗi khi duyệt thanh toán. Vui lòng thử lại.' };
   }
 }
 

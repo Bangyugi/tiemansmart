@@ -47,6 +47,8 @@ const formatPriceShort = (price: number) => {
 };
 
 import { useAdminStore } from '@/stores/useAdminStore';
+import { broadcastRealtimeEvent } from '@/lib/realtime';
+import { useRealtimeSync } from '@/hooks/useRealtimeSync';
 
 // Tạo danh sách 7 ngày làm việc liên tiếp tính từ hôm nay
 const getDatesList = () => {
@@ -93,6 +95,9 @@ export default function AdminMenuBuilderPage() {
     removeDishLocal,
     setDailyMenuDishesLocal: setMenuDishes,
   } = useAdminStore();
+
+  // Kích hoạt Realtime Sync tự động cho Admin
+  useRealtimeSync({ enableAdmin: true });
 
   // Loading states
   const [loadingInitial, setLoadingInitial] = useState(true);
@@ -272,6 +277,16 @@ export default function AdminMenuBuilderPage() {
     fetchLibraryDishes(undefined, true);
     if (selectedDate) fetchDailyMenu(selectedDate, true);
 
+    // Broadcast Realtime sự kiện thay đổi món ăn
+    broadcastRealtimeEvent({
+      type: "DISH_MUTATED",
+      payload: {
+        action: exists ? "UPDATE" : "CREATE",
+        dishId: savedDish.id,
+        dishName: savedDish.name,
+      },
+    });
+
     showToast(
       editingDish
         ? `Đã cập nhật món "${savedDish.name}" thành công!`
@@ -290,6 +305,16 @@ export default function AdminMenuBuilderPage() {
         setDeletingDish(null);
         fetchLibraryDishes(undefined, true);
         if (selectedDate) fetchDailyMenu(selectedDate, true);
+
+        // Broadcast Realtime sự kiện xóa món ăn
+        broadcastRealtimeEvent({
+          type: "DISH_MUTATED",
+          payload: {
+            action: "DELETE",
+            dishId,
+          },
+        });
+
         showToast(res.message || 'Đã xóa món ăn thành công.');
       } else {
         showToast(res.error || 'Không thể xóa món ăn.');
@@ -365,16 +390,16 @@ export default function AdminMenuBuilderPage() {
           <button
             onClick={handleAiSuggest}
             disabled={aiOptimizing || libraryDishes.length === 0}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-secondary-container text-on-secondary-container px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm relative overflow-hidden group hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-secondary-container text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm relative overflow-hidden group hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
           >
             {aiOptimizing ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin text-white" />
                 AI đang tính...
               </>
             ) : (
               <>
-                <Wand2 className="w-4 h-4 text-orange-800 animate-pulse" />
+                <Wand2 className="w-4 h-4 text-white animate-pulse" />
                 AI gợi ý món
               </>
             )}
@@ -574,9 +599,9 @@ export default function AdminMenuBuilderPage() {
                     type="button"
                     onClick={handleAiSuggest}
                     disabled={aiOptimizing || libraryDishes.length === 0}
-                    className="flex items-center gap-1.5 px-4 py-2 bg-secondary-container text-on-secondary-container font-bold text-xs rounded-xl hover:brightness-105 transition-all cursor-pointer shadow-sm disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-4 py-2 bg-secondary-container text-white font-bold text-xs rounded-xl hover:brightness-105 transition-all cursor-pointer shadow-sm disabled:opacity-50"
                   >
-                    <Wand2 className="w-4 h-4 text-orange-800" />
+                    <Wand2 className="w-4 h-4 text-white" />
                     AI gợi ý 4 món nhanh
                   </button>
                 </div>
@@ -758,70 +783,87 @@ export default function AdminMenuBuilderPage() {
                   <SidebarDishSkeleton key={i} />
                 ))
               ) : filteredLibrary.length > 0 ? (
-                filteredLibrary.map((dish) => (
-                  <div
-                    key={dish.id}
-                    className="flex items-center gap-3 p-2.5 rounded-2xl border border-outline-variant/15 hover:border-primary/40 hover:bg-surface-container-low/40 transition-all group bg-white"
-                  >
-                    {dish.imageUrl ? (
-                      <img
-                        src={dish.imageUrl}
-                        alt={dish.name}
-                        className="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0 border border-outline-variant/20"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-xl bg-slate-100 shrink-0 border border-outline-variant/20 flex items-center justify-center text-[10px] text-outline font-bold">
-                        No Pic
+                filteredLibrary.map((dish) => {
+                  const isAdded = menuDishes.some((d) => d.id === dish.id);
+                  return (
+                    <div
+                      key={dish.id}
+                      className={`flex items-center gap-3 p-2.5 rounded-2xl border transition-all group bg-white ${
+                        isAdded
+                          ? 'border-emerald-200/80 bg-emerald-50/25'
+                          : 'border-outline-variant/15 hover:border-primary/40 hover:bg-surface-container-low/40'
+                      }`}
+                    >
+                      {dish.imageUrl ? (
+                        <img
+                          src={dish.imageUrl}
+                          alt={dish.name}
+                          className="w-12 h-12 rounded-xl object-cover bg-slate-100 shrink-0 border border-outline-variant/20"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-slate-100 shrink-0 border border-outline-variant/20 flex items-center justify-center text-[10px] text-outline font-bold">
+                          No Pic
+                        </div>
+                      )}
+                      <div className="flex-grow min-w-0">
+                        <h4 className="text-xs font-bold text-on-surface truncate leading-tight group-hover:text-primary transition-colors">
+                          {dish.name}
+                        </h4>
+                        <p className="text-[10px] text-outline font-semibold mt-0.5">
+                          {formatPriceShort(dish.price)} • {dish.calories || 400} kcal
+                        </p>
                       </div>
-                    )}
-                    <div className="flex-grow min-w-0">
-                      <h4 className="text-xs font-bold text-on-surface truncate leading-tight group-hover:text-primary transition-colors">
-                        {dish.name}
-                      </h4>
-                      <p className="text-[10px] text-outline font-semibold mt-0.5">
-                        {formatPriceShort(dish.price)} • {dish.calories || 400} kcal
-                      </p>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {/* Edit Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingDish(dish);
+                            setFormModalOpen(true);
+                          }}
+                          className="w-7 h-7 rounded-lg text-outline hover:text-primary hover:bg-primary/10 flex items-center justify-center transition-all cursor-pointer"
+                          title="Chỉnh sửa món"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Delete Button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeletingDish(dish);
+                            setDeleteModalOpen(true);
+                          }}
+                          className="w-7 h-7 rounded-lg text-outline hover:text-error-custom hover:bg-error-container/20 flex items-center justify-center transition-all cursor-pointer"
+                          title="Xóa món khỏi thư viện"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Add to Daily Menu Button OR Added Indicator */}
+                        {isAdded ? (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-50 border border-emerald-300/60 text-emerald-700 text-[10px] font-bold rounded-lg ml-1 shrink-0 select-none shadow-2xs"
+                            title="Món này đã có trong thực đơn ngày đang chọn"
+                          >
+                            <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
+                            <span>Đã thêm</span>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => addToMenu(dish)}
+                            className="w-7 h-7 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-all cursor-pointer ml-1 shadow-2xs"
+                            title="Thêm vào thực đơn ngày đang chọn"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      {/* Edit Button */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingDish(dish);
-                          setFormModalOpen(true);
-                        }}
-                        className="w-7 h-7 rounded-lg text-outline hover:text-primary hover:bg-primary/10 flex items-center justify-center transition-all cursor-pointer"
-                        title="Chỉnh sửa món"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-
-                      {/* Delete Button */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeletingDish(dish);
-                          setDeleteModalOpen(true);
-                        }}
-                        className="w-7 h-7 rounded-lg text-outline hover:text-error-custom hover:bg-error-container/20 flex items-center justify-center transition-all cursor-pointer"
-                        title="Xóa món khỏi thư viện"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-
-                      {/* Add to Daily Menu Button */}
-                      <button
-                        type="button"
-                        onClick={() => addToMenu(dish)}
-                        className="w-7 h-7 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-white flex items-center justify-center transition-all cursor-pointer ml-1"
-                        title="Thêm vào thực đơn ngày đang chọn"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="py-14 text-center">
                   <p className="text-[11px] text-outline font-bold">

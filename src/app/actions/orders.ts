@@ -33,11 +33,12 @@ export interface CustomerOrderDto {
   createdAt: Date;
   items: {
     id: string;
-    dishId: string;
+    dishId?: string | null;
     dishName: string;
     price: number;
     quantity: number;
     imageUrl?: string | null;
+    categoryName?: string | null;
   }[];
 }
 
@@ -173,6 +174,7 @@ export async function createOrderAction(
     const dishIds = data.items.map((i) => i.dishId);
     const dishes = await prisma.dish.findMany({
       where: { id: { in: dishIds } },
+      include: { category: true },
     });
 
     if (dishes.length !== dishIds.length) {
@@ -228,7 +230,7 @@ export async function createOrderAction(
         },
       });
 
-      // 5.2 Tạo OrderItems & Cập nhật DailyMenuItem soldQuantity
+      // 5.2 Tạo OrderItems (Snapshot đầy đủ) & Cập nhật DailyMenuItem soldQuantity
       for (const item of data.items) {
         const dish = dishMap.get(item.dishId)!;
         await tx.orderItem.create({
@@ -237,7 +239,20 @@ export async function createOrderAction(
             dishId: dish.id,
             dishName: dish.name,
             price: dish.price,
+            imageUrl: dish.imageUrl,
+            categoryName: dish.category?.name || 'Món chính',
             quantity: item.quantity,
+            snapshot: {
+              name: dish.name,
+              price: Number(dish.price),
+              imageUrl: dish.imageUrl,
+              categoryName: dish.category?.name || 'Món chính',
+              calories: dish.calories,
+              protein: dish.protein ? Number(dish.protein) : null,
+              carbs: dish.carbs ? Number(dish.carbs) : null,
+              fat: dish.fat ? Number(dish.fat) : null,
+              tags: dish.tags,
+            },
           },
         });
 
@@ -250,10 +265,11 @@ export async function createOrderAction(
         });
       }
 
-      // 5.3 Cập nhật công nợ người dùng
-      await tx.user.update({
+      // 5.3 Cập nhật công nợ người dùng nguyên tử
+      const updatedUser = await tx.user.update({
         where: { id: user.id },
-        data: { currentDebt: newDebt },
+        data: { currentDebt: { increment: totalAmount } },
+        select: { currentDebt: true },
       });
 
       // 5.4 Tạo lịch sử giao dịch nợ DebtTransaction
@@ -267,18 +283,7 @@ export async function createOrderAction(
         },
       });
 
-      // 5.5 Ghi log trạng thái đơn hàng
-      await tx.orderStatusLog.create({
-        data: {
-          orderId: order.id,
-          fromStatus: OrderStatus.PENDING,
-          toStatus: OrderStatus.PENDING,
-          changedById: user.id,
-          note: 'Khách hàng tạo đơn hàng và ghi nợ tự động',
-        },
-      });
-
-      return order;
+      return { order, newDebt: Number(updatedUser.currentDebt) };
     });
 
     revalidatePath('/customer');
@@ -287,9 +292,9 @@ export async function createOrderAction(
     return {
       success: true,
       data: {
-        orderId: createdOrder.id,
-        orderCode: createdOrder.orderCode,
-        newDebt,
+        orderId: createdOrder.order.id,
+        orderCode: createdOrder.order.orderCode,
+        newDebt: createdOrder.newDebt,
       },
       message: 'Đặt cơm trưa thành công!',
     };
@@ -322,7 +327,14 @@ export async function cancelOrderAction(
       return { success: false, error: 'Không tìm thấy đơn hàng cần hủy.' };
     }
 
-    if (order.userId !== authUser.id && order.user.role !== 'ADMIN') {
+    const currentUser = await prisma.user.findUnique({
+      where: { id: authUser.id },
+      select: { id: true, role: true },
+    });
+
+    const isAdminUser = currentUser?.role === 'ADMIN' || currentUser?.role === 'STAFF';
+
+    if (order.userId !== authUser.id && !isAdminUser) {
       return { success: false, error: 'Bạn không có quyền hủy đơn hàng này.' };
     }
 
@@ -331,7 +343,6 @@ export async function cancelOrderAction(
     }
 
     // Kiểm tra giờ khóa sổ (áp dụng chặn khách hàng, Admin vẫn có thể hỗ trợ hủy)
-    const isAdminUser = authUser.id !== order.userId; // hoặc admin
     if (!isAdminUser) {
       const cutoffCheck = await checkDateCutoffLock(order.date);
       if (cutoffCheck.isLocked) {
@@ -343,34 +354,44 @@ export async function cancelOrderAction(
     }
 
     const totalAmountNum = Number(order.totalAmount);
-    const userCurrentDebtNum = Number(order.user.currentDebt);
-    const newDebt = Math.max(0, userCurrentDebtNum - totalAmountNum);
 
-    await prisma.$transaction(async (tx) => {
-      // 1. Cập nhật Order status = CANCELLED
-      await tx.order.update({
-        where: { id: order.id },
+    const txResult = await prisma.$transaction(async (tx) => {
+      // 1. Cập nhật trạng thái CANCELLED có điều kiện (chống double-cancellation)
+      const updateResult = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          status: { not: OrderStatus.CANCELLED },
+        },
         data: {
           status: OrderStatus.CANCELLED,
           cancelledAt: new Date(),
-          cancelledReason: data.reason || 'Khách hàng hủy trước 10:00 AM',
+          cancelledReason: data.reason || (isAdminUser ? 'Admin hỗ trợ hủy đơn' : 'Khách hàng hủy trước 10:00 AM'),
         },
       });
 
-      // 2. Giảm soldQuantity trong DailyMenuItem
-      for (const item of order.orderItems) {
-        await tx.dailyMenuItem.updateMany({
-          where: { date: order.date, dishId: item.dishId },
-          data: {
-            soldQuantity: { decrement: item.quantity },
-          },
-        });
+      if (updateResult.count === 0) {
+        throw new Error('Đơn hàng đã được hủy trước đó hoặc đang được xử lý.');
       }
 
-      // 3. Giảm currentDebt của User
-      await tx.user.update({
+      // 2. Giảm soldQuantity trong DailyMenuItem (nếu món còn liên kết)
+      for (const item of order.orderItems) {
+        if (item.dishId) {
+          await tx.dailyMenuItem.updateMany({
+            where: { date: order.date, dishId: item.dishId },
+            data: {
+              soldQuantity: { decrement: item.quantity },
+            },
+          });
+        }
+      }
+
+      // 3. Giảm currentDebt của User một cách nguyên tử
+      const updatedUser = await tx.user.update({
         where: { id: order.userId },
-        data: { currentDebt: newDebt },
+        data: {
+          currentDebt: { decrement: totalAmountNum },
+        },
+        select: { currentDebt: true },
       });
 
       // 4. Tạo bản ghi hoàn nợ trong DebtTransaction
@@ -391,9 +412,11 @@ export async function cancelOrderAction(
           fromStatus: order.status,
           toStatus: OrderStatus.CANCELLED,
           changedById: authUser.id,
-          note: data.reason || 'Khách hàng hủy trước giờ khóa sổ',
+          note: data.reason || (isAdminUser ? 'Admin hỗ trợ hủy đơn' : 'Khách hàng hủy trước giờ khóa sổ'),
         },
       });
+
+      return { newDebt: Number(updatedUser.currentDebt) };
     });
 
     revalidatePath('/customer');
@@ -403,7 +426,7 @@ export async function cancelOrderAction(
       success: true,
       data: {
         orderId: order.id,
-        newDebt,
+        newDebt: txResult.newDebt,
       },
       message: 'Hủy đơn hàng và hoàn tiền công nợ thành công!',
     };
@@ -446,11 +469,12 @@ export async function getCustomerOrdersAction(): Promise<ActionResult<CustomerOr
       createdAt: o.createdAt,
       items: o.orderItems.map((item) => ({
         id: item.id,
-        dishId: item.dishId,
+        dishId: item.dishId || null,
         dishName: item.dishName,
         price: Number(item.price),
         quantity: item.quantity,
-        imageUrl: item.dish?.imageUrl || null,
+        imageUrl: item.imageUrl || item.dish?.imageUrl || null,
+        categoryName: item.categoryName || 'Món chính',
       })),
     }));
 
@@ -524,6 +548,15 @@ export async function getAdminDailyOrderSummaryAction(
 
     if (!authUser) {
       return { success: false, error: 'Chưa đăng nhập.' };
+    }
+
+    const adminUser = await prisma.user.findUnique({
+      where: { id: authUser.id },
+      select: { role: true },
+    });
+
+    if (!adminUser || (adminUser.role !== 'ADMIN' && adminUser.role !== 'STAFF')) {
+      return { success: false, error: 'Bạn không có quyền xem danh sách điều phối đơn.' };
     }
 
     // Lấy tất cả các đơn hàng không bị hủy trong ngày
@@ -605,17 +638,18 @@ export async function getAdminDailyOrderSummaryAction(
         });
 
         // Dish summary grouping
-        if (!dishMap.has(item.dishId)) {
-          dishMap.set(item.dishId, {
-            dishId: item.dishId,
+        const dishKey = item.dishId || item.dishName;
+        if (!dishMap.has(dishKey)) {
+          dishMap.set(dishKey, {
+            dishId: item.dishId || '',
             dishName: item.dishName,
-            categoryName: item.dish?.category?.name || 'Món chính',
-            imageUrl: item.dish?.imageUrl || null,
+            categoryName: item.categoryName || item.dish?.category?.name || 'Món chính',
+            imageUrl: item.imageUrl || item.dish?.imageUrl || null,
             totalQuantity: 0,
             price: Number(item.price),
           });
         }
-        const dishSummary = dishMap.get(item.dishId)!;
+        const dishSummary = dishMap.get(dishKey)!;
         dishSummary.totalQuantity += item.quantity;
       }
 
@@ -678,23 +712,28 @@ export async function submitDebtPaymentAction(
       return { success: false, error: 'Số tiền thanh toán không hợp lệ.' };
     }
 
-    const currentDebtNum = Number(user.currentDebt);
-    if (currentDebtNum <= 0) {
-      return { success: false, error: 'Tài khoản của bạn hiện không có dư nợ cần thanh toán.' };
-    }
-
-    // Số nợ mới sau khi thanh toán
-    const actualPayAmount = Math.min(paymentAmount, currentDebtNum);
-    const newDebt = Math.max(0, currentDebtNum - actualPayAmount);
-
     const transaction = await prisma.$transaction(async (tx) => {
-      // 1. Cập nhật giảm nợ người dùng
-      await tx.user.update({
+      // 1. Đọc số nợ mới nhất trong transaction
+      const freshUser = await tx.user.findUnique({
         where: { id: user.id },
-        data: { currentDebt: newDebt },
+        select: { currentDebt: true },
       });
 
-      // 2. Tạo bản ghi giao dịch thanh toán
+      const currentDebtNum = Number(freshUser?.currentDebt || 0);
+      if (currentDebtNum <= 0) {
+        throw new Error('Tài khoản của bạn hiện không có dư nợ cần thanh toán.');
+      }
+
+      const actualPayAmount = Math.min(paymentAmount, currentDebtNum);
+
+      // 2. Cập nhật giảm nợ người dùng nguyên tử
+      const updatedUser = await tx.user.update({
+        where: { id: user.id },
+        data: { currentDebt: { decrement: actualPayAmount } },
+        select: { currentDebt: true },
+      });
+
+      // 3. Tạo bản ghi giao dịch thanh toán
       const txRecord = await tx.debtTransaction.create({
         data: {
           userId: user.id,
@@ -704,7 +743,11 @@ export async function submitDebtPaymentAction(
         },
       });
 
-      return txRecord;
+      return {
+        txRecord,
+        newDebt: Number(updatedUser.currentDebt),
+        actualPayAmount,
+      };
     });
 
     revalidatePath('/customer');
@@ -714,15 +757,15 @@ export async function submitDebtPaymentAction(
     return {
       success: true,
       data: {
-        transactionId: transaction.id,
-        newDebt,
-        paidAmount: actualPayAmount,
+        transactionId: transaction.txRecord.id,
+        newDebt: transaction.newDebt,
+        paidAmount: transaction.actualPayAmount,
       },
-      message: `Thanh toán thành công ${Math.round(actualPayAmount).toLocaleString('vi-VN')}đ! Số dư nợ đã được cập nhật.`,
+      message: `Thanh toán thành công ${Math.round(transaction.actualPayAmount).toLocaleString('vi-VN')}đ! Số dư nợ đã được cập nhật.`,
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error('[submitDebtPaymentAction] Error:', error);
-    return { success: false, error: 'Đã xảy ra lỗi khi xử lý thanh toán công nợ.' };
+    return { success: false, error: error?.message || 'Đã xảy ra lỗi khi xử lý thanh toán công nợ.' };
   }
 }
 

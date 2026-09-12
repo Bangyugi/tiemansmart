@@ -27,6 +27,7 @@ interface CustomerHeaderBepHoaProps {
   activeTab?: string;
   onChangeTab?: (tab: string) => void;
   userProfile?: UserProfile | null;
+  isLoadingProfile?: boolean;
   cartCount?: number;
   cartTotal?: number;
   bounceCart?: boolean;
@@ -55,6 +56,7 @@ export function CustomerHeaderBepHoa({
   activeTab = "shop",
   onChangeTab,
   userProfile,
+  isLoadingProfile: propIsLoadingProfile,
   cartCount,
   cartTotal,
   bounceCart = false,
@@ -67,6 +69,7 @@ export function CustomerHeaderBepHoa({
   onSelectLocation,
 }: CustomerHeaderBepHoaProps) {
   const storeProfile = useCustomerStore((s) => s.userProfile);
+  const storeIsLoadingProfile = useCustomerStore((s) => s.isLoadingProfile);
   const storeCurrentDebt = useCustomerStore((s) => s.currentDebt);
   const storeDebtLimit = useCustomerStore((s) => s.debtLimit);
   const storeCartCount = useCartStore((s) => s.getTotalItems());
@@ -75,9 +78,15 @@ export function CustomerHeaderBepHoa({
   const searchQuery = useUiStore((s) => s.searchQuery);
   const setSearchQuery = useUiStore((s) => s.setSearchQuery);
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const profile = userProfile !== undefined ? userProfile : storeProfile;
-  const count = cartCount !== undefined ? cartCount : storeCartCount;
-  const total = cartTotal !== undefined ? cartTotal : storeCartTotal;
+  const isLoadingProfile = propIsLoadingProfile !== undefined ? propIsLoadingProfile : storeIsLoadingProfile;
+  const count = mounted ? (cartCount !== undefined ? cartCount : storeCartCount) : 0;
+  const total = mounted ? (cartTotal !== undefined ? cartTotal : storeCartTotal) : 0;
 
   const handleOpenCart = () => {
     if (onOpenCart) onOpenCart();
@@ -126,6 +135,7 @@ export function CustomerHeaderBepHoa({
               type="button" 
               onClick={() => handleTabChange("shop")}
               className="flex items-center gap-2 sm:gap-2.5 group cursor-pointer text-left focus:outline-none"
+              aria-label="Về trang chủ thực đơn Tiệm Ăn Smart"
             >
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-md shadow-primary/25 group-hover:scale-105 transition-all">
                 <Leaf className="w-5 h-5 fill-white/10" />
@@ -146,6 +156,8 @@ export function CustomerHeaderBepHoa({
                 type="button"
                 onClick={() => setShowLocationDropdown(!showLocationDropdown)}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-stone-100/90 hover:bg-stone-200/70 text-stone-700 text-xs font-semibold transition-colors border border-stone-200/60 cursor-pointer"
+                aria-label="Chọn điểm giao văn phòng"
+                aria-expanded={showLocationDropdown}
               >
                 <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
                 <span className="max-w-[150px] truncate">{currentLocation}</span>
@@ -188,6 +200,7 @@ export function CustomerHeaderBepHoa({
             <input
               type="text"
               placeholder="Tìm kiếm món ăn ngon hôm nay..."
+              aria-label="Tìm kiếm món ăn ngon hôm nay"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-stone-100/90 border border-stone-200/80 rounded-full py-1.5 sm:py-2 pl-9.5 pr-4 text-xs text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"
@@ -201,6 +214,7 @@ export function CustomerHeaderBepHoa({
             <button
               type="button"
               onClick={handleOpenCart}
+              aria-label={`Giỏ hàng, hiện có ${count} món, tổng cộng ${formatPrice(total)} đồng`}
               className={`relative flex items-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl bg-primary hover:brightness-105 text-white font-bold transition-all shadow-md shadow-primary/25 cursor-pointer ${
                 bounceCart ? "scale-105 ring-4 ring-primary/30 transition-all duration-300" : "hover:scale-[1.02]"
               }`}
@@ -223,17 +237,29 @@ export function CustomerHeaderBepHoa({
 
             {/* USER PROFILE AVATAR & POPOVER */}
             <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowProfilePopover(!showProfilePopover)}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-stone-200 hover:ring-2 hover:ring-primary transition-all focus:outline-none block shadow-xs cursor-pointer"
-              >
-                <img
-                  alt="Profile photo"
-                  src={profile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"}
-                  className="w-full h-full object-cover"
-                />
-              </button>
+              {isLoadingProfile ? (
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-stone-200 animate-pulse border border-stone-300/80 shadow-2xs" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowProfilePopover(!showProfilePopover)}
+                  aria-label="Xem hồ sơ và số dư công nợ cá nhân"
+                  aria-expanded={showProfilePopover}
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-stone-200 hover:ring-2 hover:ring-primary transition-all focus:outline-none block shadow-xs cursor-pointer bg-stone-100"
+                >
+                  {profile?.avatarUrl ? (
+                    <img
+                      alt="Profile photo"
+                      src={profile.avatarUrl}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-primary text-white text-xs font-black uppercase">
+                      {profile?.fullName ? profile.fullName.trim().charAt(0) : <User className="w-4 h-4" />}
+                    </div>
+                  )}
+                </button>
+              )}
 
               <UserProfilePopover
                 isOpen={showProfilePopover}

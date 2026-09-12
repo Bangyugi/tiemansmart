@@ -285,12 +285,18 @@ function ProfileContent() {
                 accept="image/*"
                 className="hidden"
               />
-              <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white shadow-md bg-surface relative">
-                <img
-                  src={userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw"}
-                  alt={fullName || "User Avatar"}
-                  className={`w-full h-full object-cover transition-opacity ${isUploadingAvatar ? "opacity-40" : "opacity-100"}`}
-                />
+              <div className="w-24 h-24 md:w-28 md:h-28 rounded-full overflow-hidden border-4 border-white shadow-md bg-stone-100 relative flex-shrink-0">
+                {userProfile?.avatarUrl ? (
+                  <img
+                    src={userProfile.avatarUrl}
+                    alt={fullName || "User Avatar"}
+                    className={`w-full h-full object-cover transition-opacity ${isUploadingAvatar ? "opacity-40" : "opacity-100"}`}
+                  />
+                ) : (
+                  <div className={`w-full h-full flex items-center justify-center bg-primary text-white text-3xl md:text-4xl font-black uppercase transition-opacity ${isUploadingAvatar ? "opacity-40" : "opacity-100"}`}>
+                    {fullName ? fullName.trim().charAt(0) : <User className="w-10 h-10" />}
+                  </div>
+                )}
                 {isUploadingAvatar && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                     <Loader2 className="w-6 h-6 text-white animate-spin" />

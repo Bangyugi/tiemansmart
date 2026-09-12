@@ -26,6 +26,9 @@ const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
+const metricsCache: Record<string, { data: AdminDashboardMetricsDto; timestamp: number }> = {};
+const METRICS_CACHE_TTL = 60 * 1000;
+
 export default function AdminDashboardPage() {
   const [filterPeriod, setFilterPeriod] = useState<DashboardPeriod>("today");
   const [metrics, setMetrics] = useState<AdminDashboardMetricsDto | null>(null);
@@ -33,21 +36,30 @@ export default function AdminDashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const loadMetrics = async (period: DashboardPeriod, isSilent = false, isManualRefresh = false) => {
+    const cached = metricsCache[period];
+    const now = Date.now();
+    if (!isManualRefresh && cached && now - cached.timestamp < METRICS_CACHE_TTL) {
+      setMetrics(cached.data);
+      setIsLoading(false);
+      return;
+    }
+
     if (isManualRefresh) {
       setIsRefreshing(true);
-    } else if (!isSilent || !metrics) {
+    } else if (!isSilent) {
       setIsLoading(true);
     }
 
     try {
       const res = await getAdminDashboardMetricsAction(period);
       if (res.success && res.data) {
+        metricsCache[period] = { data: res.data, timestamp: Date.now() };
         setMetrics(res.data);
       }
     } catch (error) {
       console.error("Lỗi khi tải dữ liệu Admin Dashboard:", error);
     } finally {
-      if (!isSilent || !metrics) setIsLoading(false);
+      if (!isSilent) setIsLoading(false);
       if (isManualRefresh) setIsRefreshing(false);
     }
   };

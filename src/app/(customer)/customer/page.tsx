@@ -9,17 +9,34 @@ import { useCustomerStore, CustomerDishItem } from "@/stores/useCustomerStore";
 import { useCartStore, CartItem } from "@/stores/useCartStore";
 import { useUiStore } from "@/stores/useUiStore";
 
+import dynamic from "next/dynamic";
 import { CustomerTopAnnouncement } from "@/components/customer/CustomerTopAnnouncement";
 import { CustomerHeaderBepHoa } from "@/components/customer/CustomerHeaderBepHoa";
 import { CustomerHeroBannerSlider } from "@/components/customer/CustomerHeroBannerSlider";
 import { CustomerCategoryFoodSections } from "@/components/customer/CustomerCategoryFoodSections";
-import { CustomerCartDrawer } from "@/components/customer/CustomerCartDrawer";
-import { CustomerManagementViews } from "@/components/customer/CustomerManagementViews";
-import { FloatingChatbot } from "@/components/customer/FloatingChatbot";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
+
+const CustomerCartDrawer = dynamic(
+  () => import("@/components/customer/CustomerCartDrawer").then((mod) => mod.CustomerCartDrawer),
+  { ssr: false }
+);
+
+const CustomerManagementViews = dynamic(
+  () => import("@/components/customer/CustomerManagementViews").then((mod) => mod.CustomerManagementViews),
+  { ssr: false }
+);
+
+const FloatingChatbot = dynamic(
+  () => import("@/components/customer/FloatingChatbot").then((mod) => mod.FloatingChatbot),
+  { ssr: false }
+);
 
 export type { CustomerDishItem };
 
 export default function CustomerPage() {
+  // Kích hoạt Realtime Sync tự động cho Khách hàng
+  useRealtimeSync({ enableCustomer: true });
+
   // Navigation tab state: shop | orders | wallet | plans
   const [activeTab, setActiveTab] = useState<string>("shop");
 
@@ -81,17 +98,12 @@ export default function CustomerPage() {
   const [timeRemaining, setTimeRemaining] = useState("");
   const [isLocked, setIsLocked] = useState(false);
 
-  // 1. Tải dữ liệu ban đầu khi load trang
+  // 1. Tải dữ liệu ban đầu khi load trang (tự động áp dụng Cache TTL)
   useEffect(() => {
     fetchInitialData();
   }, [fetchInitialData]);
 
-  // 2. Tự động đồng bộ ngầm dữ liệu khi chuyển tab
-  useEffect(() => {
-    refreshAllCustomerData({ silent: true });
-  }, [activeTab, refreshAllCustomerData]);
-
-  // 3. Tự động đồng bộ khi focus lại trang hoặc định kỳ 15 giây
+  // 2. Tự động đồng bộ ngầm khi focus lại trang hoặc định kỳ 15 giây (tuân thủ Cache TTL)
   useEffect(() => {
     const handleSync = () => {
       if (document.visibilityState === "visible") {
@@ -118,12 +130,40 @@ export default function CustomerPage() {
     }
 
     const updateCountdown = () => {
+      // 1. Quản trị viên can thiệp thủ công (Manual Override: OPEN / LOCKED)
+      if (cutoffStatus.isManual) {
+        if (cutoffStatus.manualStatus === "OPEN" || !cutoffStatus.isLocked) {
+          setIsLocked(false);
+          const now = new Date();
+          const cutoff = new Date();
+          cutoff.setHours(10, 0, 0, 0);
+          const diff = cutoff.getTime() - now.getTime();
+          if (diff > 0) {
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            setTimeRemaining(
+              `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+            );
+          } else {
+            setTimeRemaining("");
+          }
+          return;
+        } else {
+          setIsLocked(true);
+          setTimeRemaining("Đã khóa sổ");
+          return;
+        }
+      }
+
+      // 2. Chế độ tự động: kiểm tra cờ khóa sổ hệ thống
       if (isTodayLocked || cutoffStatus.isLocked) {
         setIsLocked(true);
         setTimeRemaining("Đã khóa sổ");
         return;
       }
 
+      // 3. Chế độ tự động: đếm ngược đến 10:00 AM
       const now = new Date();
       const cutoff = new Date();
       cutoff.setHours(10, 0, 0, 0);
@@ -184,6 +224,7 @@ export default function CustomerPage() {
       
       {/* 1. TOP ANNOUNCEMENT BAR (Cut-off Countdown & Hotline) */}
       <CustomerTopAnnouncement
+        isLoading={isLoadingCutoff}
         isLocked={isLocked}
         timeRemaining={timeRemaining}
         lockMessage={cutoffStatus?.message}
@@ -198,6 +239,7 @@ export default function CustomerPage() {
           setActiveManagementView(null);
         }}
         userProfile={userProfile}
+        isLoadingProfile={isLoadingProfile}
         cartCount={getTotalItems()}
         cartTotal={getSubtotal()}
         bounceCart={bounceCart}

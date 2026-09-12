@@ -53,11 +53,12 @@ export default function MonthPicker({
 
   const current = parseYearMonth(value);
   const [viewYear, setViewYear] = useState<number>(current.year);
+  const [prevValue, setPrevValue] = useState<string>(value);
 
-  useEffect(() => {
-    const p = parseYearMonth(value);
-    setViewYear(p.year);
-  }, [value]);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setViewYear(parseYearMonth(value).year);
+  }
 
   // Click outside to close
   useEffect(() => {

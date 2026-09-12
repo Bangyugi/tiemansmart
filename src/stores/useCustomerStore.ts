@@ -21,6 +21,7 @@ import {
   CustomerPaymentRequestItemDto,
 } from "@/app/actions/payments";
 import { useCartStore } from "./useCartStore";
+import { broadcastRealtimeEvent } from "@/lib/realtime";
 
 export interface CustomerDishItem {
   id: string;
@@ -43,7 +44,22 @@ const getTodayKey = () => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
+const CACHE_TTL_MS = 60 * 1000; // 60s cache TTL
+
+interface CustomerCacheTimestamps {
+  profile: number;
+  todayMenu: number;
+  cutoffStatus: number;
+  orders: number;
+  debtDetails: number;
+  paymentRequests: number;
+  weeklyPlans: number;
+}
+
 interface CustomerState {
+  // Cache Timestamps
+  lastFetched: CustomerCacheTimestamps;
+
   // Profile & Debt
   userProfile: UserProfile | null;
   isLoadingProfile: boolean;
@@ -77,16 +93,16 @@ interface CustomerState {
   isLoadingWeeklyPlans: boolean;
   orderingPlanDate: string | null;
 
-  // Fetch Actions
-  fetchInitialData: () => Promise<void>;
-  refreshAllCustomerData: (options?: { silent?: boolean }) => Promise<void>;
-  fetchProfile: (silent?: boolean) => Promise<void>;
-  fetchTodayMenu: (silent?: boolean) => Promise<void>;
-  fetchCutoffStatus: (silent?: boolean) => Promise<DailyCutoffStatusDto | null>;
-  fetchOrders: (silent?: boolean) => Promise<void>;
-  fetchDebtDetails: (silent?: boolean) => Promise<void>;
-  fetchPaymentRequests: (silent?: boolean) => Promise<void>;
-  fetchWeeklyPlans: (silent?: boolean) => Promise<void>;
+  // Fetch Actions with Cache TTL support
+  fetchInitialData: (force?: boolean) => Promise<void>;
+  refreshAllCustomerData: (options?: { silent?: boolean; force?: boolean }) => Promise<void>;
+  fetchProfile: (silent?: boolean, force?: boolean) => Promise<void>;
+  fetchTodayMenu: (silent?: boolean, force?: boolean) => Promise<void>;
+  fetchCutoffStatus: (silent?: boolean, force?: boolean) => Promise<DailyCutoffStatusDto | null>;
+  fetchOrders: (silent?: boolean, force?: boolean) => Promise<void>;
+  fetchDebtDetails: (silent?: boolean, force?: boolean) => Promise<void>;
+  fetchPaymentRequests: (silent?: boolean, force?: boolean) => Promise<void>;
+  fetchWeeklyPlans: (silent?: boolean, force?: boolean) => Promise<void>;
 
   // Mutation Actions
   checkoutOrder: (
@@ -116,6 +132,16 @@ interface CustomerState {
 }
 
 export const useCustomerStore = create<CustomerState>((set, get) => ({
+  lastFetched: {
+    profile: 0,
+    todayMenu: 0,
+    cutoffStatus: 0,
+    orders: 0,
+    debtDetails: 0,
+    paymentRequests: 0,
+    weeklyPlans: 0,
+  },
+
   userProfile: null,
   isLoadingProfile: true,
   currentDebt: 0,
@@ -142,18 +168,23 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
   isLoadingWeeklyPlans: false,
   orderingPlanDate: null,
 
-  fetchProfile: async (silent = false) => {
+  fetchProfile: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().userProfile && now - get().lastFetched.profile < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && !get().userProfile) {
       set({ isLoadingProfile: true });
     }
     try {
       const profile = await getCurrentUserProfile();
       if (profile) {
-        set({
+        set((state) => ({
           userProfile: profile,
           currentDebt: profile.currentDebt,
           debtLimit: profile.debtLimit,
-        });
+          lastFetched: { ...state.lastFetched, profile: Date.now() },
+        }));
       }
     } catch (err) {
       console.error("fetchProfile error:", err);
@@ -162,7 +193,11 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }
   },
 
-  fetchCutoffStatus: async (silent = false) => {
+  fetchCutoffStatus: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().cutoffStatus && now - get().lastFetched.cutoffStatus < CACHE_TTL_MS) {
+      return get().cutoffStatus;
+    }
     if (!silent && !get().cutoffStatus) {
       set({ isLoadingCutoff: true });
     }
@@ -170,10 +205,11 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       const todayKey = getTodayKey();
       const status = await getDailyCutoffStatusAction(todayKey);
       if (status) {
-        set({
+        set((state) => ({
           cutoffStatus: status,
           isTodayLocked: status.isLocked,
-        });
+          lastFetched: { ...state.lastFetched, cutoffStatus: Date.now() },
+        }));
       }
       return status;
     } catch (err) {
@@ -184,7 +220,11 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }
   },
 
-  fetchTodayMenu: async (silent = false) => {
+  fetchTodayMenu: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().todayDishes.length > 0 && now - get().lastFetched.todayMenu < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && get().todayDishes.length === 0) {
       set({ isLoadingDishes: true });
     }
@@ -192,7 +232,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
       const todayKey = getTodayKey();
       const items = await getDailyMenuAction(todayKey);
       if (items && items.length > 0) {
-        set({
+        set((state) => ({
           todayDishes: items.map((item) => ({
             id: item.dish.id,
             name: item.dish.name,
@@ -212,9 +252,13 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
             calories: item.dish.calories || 400,
             isAvailable: item.dish.isAvailable,
           })),
-        });
+          lastFetched: { ...state.lastFetched, todayMenu: Date.now() },
+        }));
       } else {
-        set({ todayDishes: [] });
+        set((state) => ({
+          todayDishes: [],
+          lastFetched: { ...state.lastFetched, todayMenu: Date.now() },
+        }));
       }
     } catch (err) {
       console.error("fetchTodayMenu error:", err);
@@ -224,14 +268,21 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }
   },
 
-  fetchOrders: async (silent = false) => {
+  fetchOrders: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().userOrders.length > 0 && now - get().lastFetched.orders < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && get().userOrders.length === 0) {
       set({ isLoadingOrders: true });
     }
     try {
       const res = await getCustomerOrdersAction();
       if (res.success && res.data) {
-        set({ userOrders: res.data });
+        set((state) => ({
+          userOrders: res.data,
+          lastFetched: { ...state.lastFetched, orders: Date.now() },
+        }));
       }
     } catch (err) {
       console.error("fetchOrders error:", err);
@@ -240,7 +291,11 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }
   },
 
-  fetchDebtDetails: async (silent = false) => {
+  fetchDebtDetails: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().transactions.length > 0 && now - get().lastFetched.debtDetails < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && get().transactions.length === 0) {
       set({ isLoadingTransactions: true });
     }
@@ -251,6 +306,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
           currentDebt: res.data.currentDebt,
           debtLimit: res.data.debtLimit,
           transactions: res.data.transactions,
+          lastFetched: { ...state.lastFetched, debtDetails: Date.now() },
           userProfile: state.userProfile
             ? {
                 ...state.userProfile,
@@ -267,14 +323,21 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }
   },
 
-  fetchPaymentRequests: async (silent = false) => {
+  fetchPaymentRequests: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().paymentRequests.length > 0 && now - get().lastFetched.paymentRequests < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && get().paymentRequests.length === 0) {
       set({ isLoadingPaymentRequests: true });
     }
     try {
       const res = await getCustomerPaymentRequestsAction();
       if (res.success && res.data) {
-        set({ paymentRequests: res.data });
+        set((state) => ({
+          paymentRequests: res.data,
+          lastFetched: { ...state.lastFetched, paymentRequests: Date.now() },
+        }));
       }
     } catch (err) {
       console.error("fetchPaymentRequests error:", err);
@@ -283,14 +346,21 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }
   },
 
-  fetchWeeklyPlans: async (silent = false) => {
+  fetchWeeklyPlans: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().weeklyPlans.length > 0 && now - get().lastFetched.weeklyPlans < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && get().weeklyPlans.length === 0) {
       set({ isLoadingWeeklyPlans: true });
     }
     try {
       const plans = await getWeeklyMenuPlansAction();
       if (plans) {
-        set({ weeklyPlans: plans });
+        set((state) => ({
+          weeklyPlans: plans,
+          lastFetched: { ...state.lastFetched, weeklyPlans: Date.now() },
+        }));
       }
     } catch (err) {
       console.error("fetchWeeklyPlans error:", err);
@@ -299,28 +369,29 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     }
   },
 
-  fetchInitialData: async () => {
+  fetchInitialData: async (force = false) => {
     await Promise.allSettled([
-      get().fetchProfile(),
-      get().fetchTodayMenu(),
-      get().fetchCutoffStatus(),
-      get().fetchOrders(),
-      get().fetchDebtDetails(),
-      get().fetchPaymentRequests(),
-      get().fetchWeeklyPlans(),
+      get().fetchProfile(false, force),
+      get().fetchTodayMenu(false, force),
+      get().fetchCutoffStatus(false, force),
+      get().fetchOrders(true, force),
+      get().fetchDebtDetails(true, force),
+      get().fetchPaymentRequests(true, force),
+      get().fetchWeeklyPlans(true, force),
     ]);
   },
 
-  refreshAllCustomerData: async (options?: { silent?: boolean }) => {
+  refreshAllCustomerData: async (options?: { silent?: boolean; force?: boolean }) => {
     const silent = options?.silent ?? true;
+    const force = options?.force ?? false;
     await Promise.allSettled([
-      get().fetchProfile(silent),
-      get().fetchTodayMenu(silent),
-      get().fetchCutoffStatus(silent),
-      get().fetchOrders(silent),
-      get().fetchDebtDetails(silent),
-      get().fetchPaymentRequests(silent),
-      get().fetchWeeklyPlans(silent),
+      get().fetchProfile(silent, force),
+      get().fetchTodayMenu(silent, force),
+      get().fetchCutoffStatus(silent, force),
+      get().fetchOrders(silent, force),
+      get().fetchDebtDetails(silent, force),
+      get().fetchPaymentRequests(silent, force),
+      get().fetchWeeklyPlans(silent, force),
     ]);
   },
 
@@ -342,13 +413,23 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
         }));
         // Clear cart in cart store
         useCartStore.getState().clearCart();
+
+        // Broadcast Realtime sự kiện có đơn hàng mới
+        broadcastRealtimeEvent({
+          type: "ORDER_CREATED",
+          payload: {
+            orderId: res.data.orderCode,
+            date: todayKey,
+          },
+        });
+
         // Immediately refresh orders, debt transactions and weekly plans in background without page reload
         await Promise.allSettled([
-          get().fetchOrders(true),
-          get().fetchDebtDetails(true),
-          get().fetchWeeklyPlans(true),
-          get().fetchProfile(true),
-          get().fetchTodayMenu(true),
+          get().fetchOrders(true, true),
+          get().fetchDebtDetails(true, true),
+          get().fetchWeeklyPlans(true, true),
+          get().fetchProfile(true, true),
+          get().fetchTodayMenu(true, true),
         ]);
         return { success: true, orderCode: res.data.orderCode };
       } else {
@@ -374,12 +455,22 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
             o.id === orderId ? { ...o, status: "CANCELLED" } : o
           ),
         }));
+
+        // Broadcast Realtime sự kiện hủy đơn
+        broadcastRealtimeEvent({
+          type: "ORDER_STATUS_CHANGED",
+          payload: {
+            orderId,
+            status: "CANCELLED",
+          },
+        });
+
         await Promise.allSettled([
-          get().fetchOrders(true),
-          get().fetchDebtDetails(true),
-          get().fetchWeeklyPlans(true),
-          get().fetchProfile(true),
-          get().fetchTodayMenu(true),
+          get().fetchOrders(true, true),
+          get().fetchDebtDetails(true, true),
+          get().fetchWeeklyPlans(true, true),
+          get().fetchProfile(true, true),
+          get().fetchTodayMenu(true, true),
         ]);
         return { success: true };
       } else {
@@ -397,10 +488,18 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     try {
       const res = await requestDebtPaymentAction({ amount, note });
       if (res.success) {
+        // Broadcast Realtime yêu cầu thanh toán
+        broadcastRealtimeEvent({
+          type: "PAYMENT_REQUEST_CHANGED",
+          payload: {
+            status: "PENDING",
+          },
+        });
+
         await Promise.allSettled([
-          get().fetchPaymentRequests(true),
-          get().fetchDebtDetails(true),
-          get().fetchProfile(true),
+          get().fetchPaymentRequests(true, true),
+          get().fetchDebtDetails(true, true),
+          get().fetchProfile(true, true),
         ]);
         return { success: true };
       } else {
@@ -430,11 +529,20 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
             ? { ...state.userProfile, currentDebt: res.data.newDebt }
             : null,
         }));
+
+        // Broadcast Realtime đơn đặt trước theo tuần
+        broadcastRealtimeEvent({
+          type: "ORDER_CREATED",
+          payload: {
+            date,
+          },
+        });
+
         await Promise.allSettled([
-          get().fetchOrders(true),
-          get().fetchDebtDetails(true),
-          get().fetchWeeklyPlans(true),
-          get().fetchProfile(true),
+          get().fetchOrders(true, true),
+          get().fetchDebtDetails(true, true),
+          get().fetchWeeklyPlans(true, true),
+          get().fetchProfile(true, true),
         ]);
         return { success: true };
       } else {
@@ -452,7 +560,7 @@ export const useCustomerStore = create<CustomerState>((set, get) => ({
     try {
       const res = await updateUserProfile(data);
       if (res.success) {
-        await get().fetchProfile(true);
+        await get().fetchProfile(true, true);
         return { success: true };
       } else {
         return { success: false, error: res.error || "Không thể lưu hồ sơ" };

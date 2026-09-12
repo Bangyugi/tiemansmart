@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "benchmark:artillery": "npx artillery run ../bao_cao/benchmark/artillery_load_test.yml --output ../bao_cao/benchmark/artillery_report.json && npx artillery report ../bao_cao/benchmark/artillery_report.json --output ../bao_cao/benchmark/artillery_report.html",
+    "benchmark:lighthouse": "npx lighthouse http://localhost:3000 --output html --output-path ../bao_cao/benchmark/lighthouse_report.html --view=false --chrome-flags=\"--headless\"",
+    "benchmark:autocannon": "npx autocannon -c 50 -d 20 http://localhost:3000/api/menu/today"
   },
   "prisma": {
     "seed": "npx tsx prisma/seed.ts"
@@ -31,8 +34,11 @@
     "@types/pg": "^8.20.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "artillery": "^2.0.34",
+    "autocannon": "^8.0.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
+    "lighthouse": "^13.4.1",
     "prisma": "^7.8.0",
     "tailwindcss": "^4",
     "typescript": "^5"

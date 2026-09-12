@@ -227,18 +227,21 @@ model Order {
   @@index([userId, date])
 }
 
-/// Chi tiết từng món ăn trong đơn
+/// Chi tiết từng món ăn trong đơn (Snapshot cách ly hoàn toàn với món gốc)
 model OrderItem {
-  id        String   @id @default(uuid())
-  orderId   String
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  dishId    String
-  dish      Dish     @relation(fields: [dishId], references: [id])
-  dishName  String   // Snapshot tên món tại thời điểm đặt
-  price     Decimal  // Snapshot giá bán tại thời điểm đặt
-  quantity  Int      @default(1)
+  id           String   @id @default(uuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId       String?
+  dish         Dish?    @relation(fields: [dishId], references: [id], onDelete: SetNull)
+  dishName     String   // Snapshot tên món tại thời điểm đặt
+  price        Decimal  // Snapshot giá bán tại thời điểm đặt
+  imageUrl     String?  // Snapshot ảnh món tại thời điểm đặt
+  categoryName String?  // Snapshot tên danh mục món tại thời điểm đặt
+  quantity     Int      @default(1)
+  snapshot     Json?    // Snapshot dinh dưỡng & thông tin chi tiết (calo, protein, carbs, fat, tags)
   
-  createdAt DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   @@index([orderId])
 }

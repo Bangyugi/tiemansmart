@@ -32,7 +32,7 @@ export function UserProfilePopover({ isOpen, onClose, userProfile, debt, debtLim
   const fullName = userProfile?.fullName || "Khách hàng";
   const email = userProfile?.email || "user@tiemansmart.vn";
   const companyName = userProfile?.companyName || "Thành viên Doanh nghiệp";
-  const avatarUrl = userProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuAVeABTNhAB4VR9nkBdSyMZUYITURxRoSBIE-xLica_fSEI-SAWDfobLfukdfSl9c3sK_E3Pp3Ffm8doqaGv81FOE3TOkRqnLLLfM8wI7T8Spa_Qlntb3xYctGqudN2KQk_RJEUb8a6kKXNsMqQuSVdb5nrvkh5yMhgB81PLZ0dxcEfHERIqvjg8EZkD2InO8n3xm4rEAgdJ2r8t7SWQ3iQSbYueuSjvVSTGRli4h9tq_m0wj-ATyV6Dw";
+  const avatarUrl = userProfile?.avatarUrl;
 
   // Format currency
   const formatPrice = (price: number) => {
@@ -66,12 +66,18 @@ export function UserProfilePopover({ isOpen, onClose, userProfile, debt, debtLim
         >
           {/* User Header */}
           <div className="p-4 bg-gradient-to-r from-primary/10 via-surface-container-low to-surface-container border-b border-outline-variant/20 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-white shadow-sm flex-shrink-0">
-              <img
-                src={avatarUrl}
-                alt={fullName}
-                className="w-full h-full object-cover"
-              />
+            <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-white shadow-sm flex-shrink-0 bg-stone-100">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={fullName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-primary text-white text-base font-black uppercase">
+                  {fullName ? fullName.trim().charAt(0) : <User className="w-5 h-5" />}
+                </div>
+              )}
             </div>
             <div className="overflow-hidden flex-1">
               <h4 className="font-bold text-sm text-on-surface truncate">{fullName}</h4>

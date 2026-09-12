@@ -79,14 +79,9 @@ export function SmartKitchenInsightsWidget() {
             <Wand2 className="w-4.5 h-4.5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight">
-                AI Smart Kitchen Insights
-              </h3>
-              <span className="text-[9px] font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full uppercase tracking-wider border border-primary/20">
-                Gemini Flash
-              </span>
-            </div>
+            <h3 className="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight">
+              AI Smart Kitchen Insights
+            </h3>
             <p className="text-xs text-slate-500">Phân tích xu hướng & tối ưu vận hành bếp</p>
           </div>
         </div>

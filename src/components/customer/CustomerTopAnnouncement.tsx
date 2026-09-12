@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Clock, AlertTriangle, Sparkles, X, Megaphone, Phone } from "lucide-react";
+import { Clock, X, Phone } from "lucide-react";
 
 interface CustomerTopAnnouncementProps {
+  isLoading?: boolean;
   timeRemaining?: string;
   isLocked: boolean;
   lockMessage?: string;
@@ -11,6 +12,7 @@ interface CustomerTopAnnouncementProps {
 }
 
 export function CustomerTopAnnouncement({
+  isLoading = false,
   timeRemaining,
   isLocked,
   lockMessage,
@@ -32,6 +34,20 @@ export function CustomerTopAnnouncement({
 
   if (isDismissed) return null;
 
+  if (isLoading) {
+    return (
+      <div className="bg-primary/80 py-2 px-3 sm:px-4 animate-pulse border-b border-primary-container">
+        <div className="max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="h-4 w-20 bg-white/20 rounded-full" />
+            <div className="h-4 w-48 sm:w-64 bg-white/20 rounded-md" />
+          </div>
+          <div className="h-4 w-28 bg-white/20 rounded-md hidden md:block" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`relative py-1.5 px-3 sm:px-4 text-xs font-medium transition-colors shadow-xs ${
@@ -43,18 +59,8 @@ export function CustomerTopAnnouncement({
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
         {/* Left / Center Content */}
         <div className="flex-1 flex items-center justify-center sm:justify-start gap-2 sm:gap-3 flex-wrap">
-          <span className="flex items-center gap-1 bg-white/20 backdrop-blur-md px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
-            {isLocked ? (
-              <>
-                <AlertTriangle className="w-3 h-3 text-amber-300" />
-                Đã khóa sổ
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3 h-3 text-amber-300" />
-                Giờ đặt cơm
-              </>
-            )}
+          <span className="inline-flex items-center bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-white">
+            {isLocked ? "Đã khóa sổ" : "Giờ đặt cơm"}
           </span>
 
           {isLocked ? (
@@ -63,7 +69,11 @@ export function CustomerTopAnnouncement({
             </span>
           ) : (
             <span className="text-emerald-50 text-xs leading-snug">
-              Giờ chốt nhận đơn trưa hôm nay: <strong className="text-white font-black">10:00 AM</strong>.
+              {lockMessage ? (
+                <span>{lockMessage}</span>
+              ) : (
+                <>Giờ chốt nhận đơn trưa hôm nay: <strong className="text-white font-black">10:00 AM</strong>.</>
+              )}
             </span>
           )}
 
@@ -88,6 +98,7 @@ export function CustomerTopAnnouncement({
         <button
           type="button"
           onClick={handleDismiss}
+          aria-label="Đóng thông báo giờ chốt đơn"
           className="p-1 rounded-md hover:bg-white/15 text-white/80 hover:text-white transition-colors cursor-pointer shrink-0"
           title="Đóng thông báo"
         >

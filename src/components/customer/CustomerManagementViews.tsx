@@ -29,6 +29,11 @@ import { toast } from "@/lib/toast";
 import { BANK_CONFIG } from "@/lib/bankConfig";
 import { useCustomerStore } from "@/stores/useCustomerStore";
 import { useUiStore, ManagementViewType } from "@/stores/useUiStore";
+import {
+  OrderListSkeleton,
+  WeeklyPlanSkeleton,
+  TransactionListSkeleton,
+} from "@/components/skeletons/CustomerSkeletons";
 
 interface CustomerManagementViewsProps {
   activeView?: ManagementViewType;
@@ -202,10 +207,7 @@ export function CustomerManagementViews({
           </div>
 
           {isLoadingOrders ? (
-            <div className="text-center py-16">
-              <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
-              <p className="text-xs text-stone-500 font-bold">Đang tải danh sách đơn cơm...</p>
-            </div>
+            <OrderListSkeleton />
           ) : orders.length === 0 ? (
             <div className="text-center py-16 bg-white rounded-3xl border border-stone-200/80 p-8 space-y-3">
               <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-primary flex items-center justify-center">
@@ -415,9 +417,7 @@ export function CustomerManagementViews({
             </h4>
 
             {isLoadingTransactions ? (
-              <div className="text-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
-              </div>
+              <TransactionListSkeleton />
             ) : transactions.length === 0 ? (
               <p className="text-xs text-stone-400 py-6 text-center">
                 Chưa có lịch sử giao dịch phát sinh.
@@ -479,10 +479,7 @@ export function CustomerManagementViews({
           </div>
 
           {isLoadingWeeklyPlans ? (
-            <div className="text-center py-16">
-              <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-2" />
-              <p className="text-xs text-stone-500 font-bold">Đang tải kế hoạch tuần...</p>
-            </div>
+            <WeeklyPlanSkeleton />
           ) : weeklyPlans.length === 0 ? (
             <p className="text-xs text-stone-400 py-8 text-center">
               Chưa có thực đơn tuần mới được công bố.
@@ -568,7 +565,7 @@ export function CustomerManagementViews({
 
         {/* VIETQR PAYMENT MODAL */}
         {showPayModal && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
             <div className="relative w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl z-10 space-y-4 animate-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-extrabold text-stone-900">
@@ -644,7 +641,7 @@ export function CustomerManagementViews({
 
   // If displayed as popup / modal view
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6">
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
@@ -717,7 +714,7 @@ export function CustomerManagementViews({
 
       {/* VIETQR PAYMENT MODAL */}
       {showPayModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="relative w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl z-10 space-y-4 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-extrabold text-stone-900">

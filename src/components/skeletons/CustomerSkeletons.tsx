@@ -192,3 +192,83 @@ export function NutritionStatsSkeleton() {
     </div>
   );
 }
+
+export function HeroBannerSkeleton() {
+  return (
+    <div className="relative mb-6 sm:mb-8 overflow-hidden rounded-3xl bg-stone-200/80 animate-pulse h-[220px] sm:h-[300px] md:h-[360px] p-6 sm:p-10 md:p-14 flex flex-col justify-end space-y-3.5 border border-stone-200 shadow-sm">
+      <div className="h-5 w-36 bg-stone-300 rounded-full" />
+      <div className="h-8 sm:h-11 w-3/4 max-w-lg bg-stone-300 rounded-xl" />
+      <div className="h-4 sm:h-5 w-1/2 max-w-md bg-stone-300 rounded-lg" />
+      <div className="h-9 sm:h-10 w-36 sm:w-44 bg-stone-300 rounded-xl mt-2" />
+    </div>
+  );
+}
+
+export function OrderListSkeleton() {
+  return (
+    <div className="space-y-3 animate-pulse">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div className="h-5 w-28 bg-stone-200 rounded-lg" />
+            <div className="h-5 w-24 bg-stone-200 rounded-full" />
+          </div>
+          <div className="bg-stone-50 rounded-xl p-3 space-y-2">
+            <div className="flex justify-between">
+              <div className="h-4 w-40 bg-stone-200 rounded" />
+              <div className="h-4 w-16 bg-stone-200 rounded" />
+            </div>
+            <div className="flex justify-between">
+              <div className="h-4 w-32 bg-stone-200 rounded" />
+              <div className="h-4 w-16 bg-stone-200 rounded" />
+            </div>
+          </div>
+          <div className="flex justify-between items-center pt-1">
+            <div className="h-5 w-32 bg-stone-200 rounded" />
+            <div className="h-8 w-20 bg-stone-200 rounded-xl" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function WeeklyPlanSkeleton() {
+  return (
+    <div className="space-y-4 animate-pulse">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div key={i} className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 space-y-3 shadow-xs">
+          <div className="flex justify-between items-center">
+            <div className="h-5 w-36 bg-stone-200 rounded-lg" />
+            <div className="h-4 w-20 bg-stone-200 rounded" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {[1, 2, 3].map((j) => (
+              <div key={j} className="h-20 bg-stone-100 rounded-xl border border-stone-200/60" />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TransactionListSkeleton() {
+  return (
+    <div className="bg-white border border-stone-200/90 rounded-2xl overflow-hidden divide-y divide-stone-100 animate-pulse shadow-xs">
+      {[1, 2, 3, 4].map((i) => (
+        <div key={i} className="p-3 sm:p-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-stone-200" />
+            <div className="space-y-1.5">
+              <div className="h-4 w-32 bg-stone-200 rounded" />
+              <div className="h-3 w-20 bg-stone-200 rounded" />
+            </div>
+          </div>
+          <div className="h-4 w-16 bg-stone-200 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+

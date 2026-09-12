@@ -154,7 +154,7 @@ export function CustomerCartDrawer({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 overflow-hidden">
+      <div className="fixed inset-0 z-[60] overflow-hidden">
         {/* Backdrop */}
         <div 
           className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
@@ -162,7 +162,7 @@ export function CustomerCartDrawer({
         />
 
         <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-          <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col z-50 animate-in slide-in-from-right duration-300">
+          <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col z-[60] animate-in slide-in-from-right duration-300">
             
             {/* 1. DRAWER HEADER */}
             <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/90">
@@ -411,7 +411,7 @@ export function CustomerCartDrawer({
 
       {/* VIETQR POPUP MODAL */}
       {showQRModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
           <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-stone-200 space-y-4 text-center animate-in zoom-in-95">
             <div className="flex items-center justify-between pb-2 border-b border-stone-100">
               <h3 className="font-extrabold text-stone-900 text-base">Quét Mã VietQR Chuyển Khoản</h3>

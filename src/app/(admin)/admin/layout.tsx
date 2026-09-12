@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { signOutAction, getCurrentUserProfile, UserProfile } from "@/app/actions/auth";
 import { useAdminStore } from "@/stores/useAdminStore";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 import { toast } from "@/lib/toast";
 
 interface AdminLayoutProps {
@@ -31,6 +32,9 @@ interface AdminLayoutProps {
 }
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
+  // Kích hoạt Realtime Sync cấp toàn bộ Admin Portal
+  useRealtimeSync({ enableAdmin: true });
+
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminProfile, setAdminProfile] = useState<UserProfile | null>(null);
@@ -198,11 +202,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               ) : (
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
-                    <img
-                      alt="Admin Avatar"
-                      src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
-                      className="w-full h-full object-cover"
-                    />
+                    {adminProfile?.avatarUrl ? (
+                      <img
+                        alt="Admin Avatar"
+                        src={adminProfile.avatarUrl}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-primary text-white text-xs font-black uppercase">
+                        {adminProfile?.fullName ? adminProfile.fullName.trim().charAt(0) : <User className="w-4 h-4" />}
+                      </div>
+                    )}
                   </div>
                   <div>
                     <p className="text-sm font-bold text-on-surface">{adminProfile?.fullName || "Admin"}</p>
@@ -315,11 +325,17 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           ) : (
             <div className="flex items-center gap-3 px-2">
               <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border border-outline-variant/30 shrink-0">
-                <img
-                  alt="Admin Avatar"
-                  src={adminProfile?.avatarUrl || "https://lh3.googleusercontent.com/aida-public/AB6AXuDp05UILRlvEQZ8aTIFYFuvRxjKPA8BigGmm1oyEHcR3KfMiwRK5wJsRHEWSMwfmt6yzoMIjny8HczpsXe8A48EYZgwOLWyhjonRdOVZ8UulQI_bTaP7pO9aAq2xPRU_6yAfjbz9aPJ3TVWkjtC2itVt6AEM2crEDBYkr1QZm_jwFdwbPKFrMBGpSQjcfm9CIyBa-_Un37a3-bV_xxVneHXdCobUerv0d_enhZ9TRk5Euoja8uMFXbbvw"}
-                  className="w-full h-full object-cover"
-                />
+                {adminProfile?.avatarUrl ? (
+                  <img
+                    alt="Admin Avatar"
+                    src={adminProfile.avatarUrl}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-primary text-white text-xs font-black uppercase">
+                    {adminProfile?.fullName ? adminProfile.fullName.trim().charAt(0) : <User className="w-4 h-4" />}
+                  </div>
+                )}
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-bold text-on-surface truncate leading-tight">

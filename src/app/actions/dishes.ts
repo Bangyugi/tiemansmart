@@ -244,43 +244,22 @@ export async function updateDishAction(
   }
 }
 
-// 5. Xóa món ăn khỏi Thư viện (Kiểm tra ràng buộc đơn hàng lịch sử)
+// 5. Xóa món ăn khỏi Thư viện (Bảo toàn lịch sử đơn hàng bằng Snapshot)
 export async function deleteDishAction(id: string): Promise<{ success: boolean; softDeleted?: boolean; message?: string; error?: string }> {
   try {
     if (!id) return { success: false, error: 'Thiếu ID món ăn cần xóa.' };
 
-    // Kiểm tra xem món ăn đã có trong đơn hàng nào chưa
-    const orderItemsCount = await prisma.orderItem.count({
-      where: { dishId: id },
-    });
-
-    if (orderItemsCount > 0) {
-      // Đã có trong đơn hàng: Soft-delete bằng cách chuyển isAvailable = false
-      await prisma.dish.update({
-        where: { id },
-        data: { isAvailable: false },
-      });
-
-      // Xóa khỏi các thực đơn ngày tương lai nếu có
-      await prisma.dailyMenuItem.deleteMany({
-        where: { dishId: id },
-      });
-
-      safeRevalidatePath('/admin/menu-builder');
-      safeRevalidatePath('/customer');
-
-      return {
-        success: true,
-        softDeleted: true,
-        message: 'Món ăn đã có lịch sử đơn hàng. Hệ thống đã tự động chuyển sang trạng thái Ngừng kinh doanh để bảo toàn dữ liệu.',
-      };
-    }
-
-    // Chưa từng có đơn hàng: Xóa trực tiếp
+    // 1. Xóa các liên kết DailyMenuItem của món ăn này
     await prisma.dailyMenuItem.deleteMany({
       where: { dishId: id },
     });
 
+    // 2. Xóa vector embedding nếu có
+    await prisma.dishEmbedding.deleteMany({
+      where: { dishId: id },
+    });
+
+    // 3. Xóa vĩnh viễn món ăn khỏi Thư viện món (PostgreSQL foreign key onDelete: SetNull sẽ tự động chuyển dishId trên OrderItem về null mà không làm mất snapshot)
     await prisma.dish.delete({
       where: { id },
     });

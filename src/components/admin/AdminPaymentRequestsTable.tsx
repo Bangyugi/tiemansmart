@@ -29,12 +29,17 @@ import {
 import { DirectCashPaymentModal } from "@/components/admin/DirectCashPaymentModal";
 import { toast } from "@/lib/toast";
 import { BANK_CONFIG } from "@/lib/bankConfig";
+import { broadcastRealtimeEvent } from "@/lib/realtime";
+import { useRealtimeSync } from "@/hooks/useRealtimeSync";
 
 const formatPrice = (price: number) => {
   return Math.round(price).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 };
 
 export function AdminPaymentRequestsTable() {
+  // Lắng nghe Realtime yêu cầu thanh toán mới
+  useRealtimeSync({ enableAdmin: true });
+
   const [filterStatus, setFilterStatus] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [summaryData, setSummaryData] = useState<AdminPaymentRequestsSummaryDto | null>(null);
@@ -56,7 +61,7 @@ export function AdminPaymentRequestsTable() {
   const loadRequests = async (silent = false, isManualRefresh = false) => {
     if (isManualRefresh) {
       setIsRefreshing(true);
-    } else if (!silent || !summaryData) {
+    } else if (!silent) {
       setIsLoading(true);
     }
 
@@ -75,7 +80,7 @@ export function AdminPaymentRequestsTable() {
       console.error("Error loading payment requests:", err);
       if (!silent) toast.error("Lỗi", "Không thể tải danh sách yêu cầu thanh toán.");
     } finally {
-      if (!silent || !summaryData) setIsLoading(false);
+      if (!silent) setIsLoading(false);
       if (isManualRefresh) setIsRefreshing(false);
     }
   };
@@ -124,6 +129,17 @@ export function AdminPaymentRequestsTable() {
 
       if (res.success) {
         toast.success("Duyệt thành công!", res.message || "Đã xác nhận thanh toán và trừ nợ cho khách.");
+
+        // Broadcast Realtime sự kiện duyệt thanh toán
+        broadcastRealtimeEvent({
+          type: "PAYMENT_REQUEST_CHANGED",
+          payload: {
+            requestId: approvingReq.id,
+            userId: approvingReq.userId,
+            status: "APPROVED",
+          },
+        });
+
         setApprovingReq(null);
         setApproveNote("");
         await loadRequests(true);
@@ -156,6 +172,17 @@ export function AdminPaymentRequestsTable() {
 
       if (res.success) {
         toast.success("Đã từ chối yêu cầu!", res.message || "Đã cập nhật trạng thái từ chối.");
+
+        // Broadcast Realtime sự kiện từ chối thanh toán
+        broadcastRealtimeEvent({
+          type: "PAYMENT_REQUEST_CHANGED",
+          payload: {
+            requestId: rejectingReq.id,
+            userId: rejectingReq.userId,
+            status: "REJECTED",
+          },
+        });
+
         setRejectingReq(null);
         setRejectReason("");
         await loadRequests(true);

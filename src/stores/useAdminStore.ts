@@ -19,6 +19,7 @@ import {
   getAdminPaymentRequestsAction,
   AdminPaymentRequestsSummaryDto,
 } from "@/app/actions/payments";
+import { broadcastRealtimeEvent } from "@/lib/realtime";
 
 const getTodayStr = () => {
   const now = new Date();
@@ -28,7 +29,21 @@ const getTodayStr = () => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
+const CACHE_TTL_MS = 60 * 1000; // 60s cache TTL
+
+interface AdminCacheTimestamps {
+  categories: number;
+  libraryDishes: number;
+  dailyMenu: Record<string, number>;
+  orderSummary: Record<string, number>;
+  paymentRequests: number;
+  cutoffStatus: Record<string, number>;
+}
+
 interface AdminState {
+  // Cache Timestamps
+  lastFetched: AdminCacheTimestamps;
+
   selectedDate: string;
   categories: Array<{ id: string; name: string; slug: string }>;
   libraryDishes: DishItemDTO[];
@@ -48,20 +63,21 @@ interface AdminState {
 
   // Actions
   setSelectedDate: (date: string) => void;
-  refreshAllAdminData: (date?: string, options?: { silent?: boolean }) => Promise<void>;
-  fetchCategories: (silent?: boolean) => Promise<void>;
+  refreshAllAdminData: (date?: string, options?: { silent?: boolean; force?: boolean }) => Promise<void>;
+  fetchCategories: (silent?: boolean, force?: boolean) => Promise<void>;
   fetchLibraryDishes: (
     filter?: { search?: string; categoryId?: string },
-    silent?: boolean
+    silent?: boolean,
+    force?: boolean
   ) => Promise<void>;
-  fetchDailyMenu: (date: string, silent?: boolean) => Promise<void>;
+  fetchDailyMenu: (date: string, silent?: boolean, force?: boolean) => Promise<void>;
   publishMenu: (
     date: string,
     dishIds: string[]
   ) => Promise<{ success: boolean; count?: number; error?: string }>;
-  fetchOrderSummary: (date: string, silent?: boolean) => Promise<void>;
-  fetchPaymentRequests: (status?: string, silent?: boolean) => Promise<void>;
-  fetchCutoffStatus: (date: string, silent?: boolean) => Promise<DailyCutoffStatusDto | null>;
+  fetchOrderSummary: (date: string, silent?: boolean, force?: boolean) => Promise<void>;
+  fetchPaymentRequests: (status?: string, silent?: boolean, force?: boolean) => Promise<void>;
+  fetchCutoffStatus: (date: string, silent?: boolean, force?: boolean) => Promise<DailyCutoffStatusDto | null>;
   toggleCutoff: (
     date: string,
     lock: boolean
@@ -77,6 +93,15 @@ interface AdminState {
 }
 
 export const useAdminStore = create<AdminState>((set, get) => ({
+  lastFetched: {
+    categories: 0,
+    libraryDishes: 0,
+    dailyMenu: {},
+    orderSummary: {},
+    paymentRequests: 0,
+    cutoffStatus: {},
+  },
+
   selectedDate: getTodayStr(),
   categories: [],
   libraryDishes: [],
@@ -98,30 +123,42 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     get().fetchCutoffStatus(date);
   },
 
-  fetchCategories: async (silent = false) => {
+  fetchCategories: async (silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && get().categories.length > 0 && now - get().lastFetched.categories < CACHE_TTL_MS) {
+      return;
+    }
     try {
       const cats = await getCategoriesAction();
       if (cats) {
-        set({
+        set((state) => ({
           categories: cats.map((c) => ({
             id: c.id,
             name: c.name,
             slug: c.slug,
           })),
-        });
+          lastFetched: { ...state.lastFetched, categories: Date.now() },
+        }));
       }
     } catch (err) {
       console.error("fetchCategories error:", err);
     }
   },
 
-  fetchLibraryDishes: async (filter, silent = false) => {
+  fetchLibraryDishes: async (filter, silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && !filter && get().libraryDishes.length > 0 && now - get().lastFetched.libraryDishes < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && get().libraryDishes.length === 0) {
       set({ isLoadingDishes: true });
     }
     try {
       const dishes = await getDishesAction(filter);
-      set({ libraryDishes: dishes || [] });
+      set((state) => ({
+        libraryDishes: dishes || [],
+        lastFetched: filter ? state.lastFetched : { ...state.lastFetched, libraryDishes: Date.now() },
+      }));
     } catch (err) {
       console.error("fetchLibraryDishes error:", err);
     } finally {
@@ -129,16 +166,33 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     }
   },
 
-  fetchDailyMenu: async (date, silent = false) => {
+  fetchDailyMenu: async (date, silent = false, force = false) => {
+    const now = Date.now();
+    const lastMenuFetch = get().lastFetched.dailyMenu[date] || 0;
+    if (!force && get().dailyMenuDishes.length > 0 && now - lastMenuFetch < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent) {
       set({ isLoadingDailyMenu: true });
     }
     try {
       const items = await getDailyMenuAction(date);
       if (items) {
-        set({ dailyMenuDishes: items.map((i) => i.dish) });
+        set((state) => ({
+          dailyMenuDishes: items.map((i) => i.dish),
+          lastFetched: {
+            ...state.lastFetched,
+            dailyMenu: { ...state.lastFetched.dailyMenu, [date]: Date.now() },
+          },
+        }));
       } else {
-        set({ dailyMenuDishes: [] });
+        set((state) => ({
+          dailyMenuDishes: [],
+          lastFetched: {
+            ...state.lastFetched,
+            dailyMenu: { ...state.lastFetched.dailyMenu, [date]: Date.now() },
+          },
+        }));
       }
     } catch (err) {
       console.error("fetchDailyMenu error:", err);
@@ -152,10 +206,16 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     try {
       const res = await publishDailyMenuAction(date, dishIds);
       if (res.success) {
-        // Refresh daily menu dishes & order summary in background
+        // Broadcast sự kiện Realtime đến tất cả client
+        broadcastRealtimeEvent({
+          type: "MENU_UPDATED",
+          payload: { date, itemsCount: res.count },
+        });
+
+        // Refresh daily menu dishes & order summary in background with force
         await Promise.allSettled([
-          get().fetchDailyMenu(date, true),
-          get().fetchOrderSummary(date, true),
+          get().fetchDailyMenu(date, true, true),
+          get().fetchOrderSummary(date, true, true),
         ]);
         return { success: true, count: res.count };
       } else {
@@ -167,16 +227,33 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     }
   },
 
-  fetchOrderSummary: async (date, silent = false) => {
+  fetchOrderSummary: async (date, silent = false, force = false) => {
+    const now = Date.now();
+    const lastSummaryFetch = get().lastFetched.orderSummary[date] || 0;
+    if (!force && get().orderSummary && now - lastSummaryFetch < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && !get().orderSummary) {
       set({ isLoadingSummary: true });
     }
     try {
       const res = await getAdminDailyOrderSummaryAction(date);
       if (res.success && res.data) {
-        set({ orderSummary: res.data });
+        set((state) => ({
+          orderSummary: res.data,
+          lastFetched: {
+            ...state.lastFetched,
+            orderSummary: { ...state.lastFetched.orderSummary, [date]: Date.now() },
+          },
+        }));
       } else {
-        set({ orderSummary: null });
+        set((state) => ({
+          orderSummary: null,
+          lastFetched: {
+            ...state.lastFetched,
+            orderSummary: { ...state.lastFetched.orderSummary, [date]: Date.now() },
+          },
+        }));
       }
     } catch (err) {
       console.error("fetchOrderSummary error:", err);
@@ -186,7 +263,11 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     }
   },
 
-  fetchPaymentRequests: async (status, silent = false) => {
+  fetchPaymentRequests: async (status, silent = false, force = false) => {
+    const now = Date.now();
+    if (!force && !status && get().paymentRequestsSummary && now - get().lastFetched.paymentRequests < CACHE_TTL_MS) {
+      return;
+    }
     if (!silent && !get().paymentRequestsSummary) {
       set({ isLoadingPaymentRequests: true });
     }
@@ -195,7 +276,10 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         status: status as any,
       });
       if (res.success && res.data) {
-        set({ paymentRequestsSummary: res.data });
+        set((state) => ({
+          paymentRequestsSummary: res.data,
+          lastFetched: status ? state.lastFetched : { ...state.lastFetched, paymentRequests: Date.now() },
+        }));
       }
     } catch (err) {
       console.error("fetchPaymentRequests error:", err);
@@ -204,13 +288,24 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     }
   },
 
-  fetchCutoffStatus: async (date, silent = false) => {
+  fetchCutoffStatus: async (date, silent = false, force = false) => {
+    const now = Date.now();
+    const lastCutoffFetch = get().lastFetched.cutoffStatus[date] || 0;
+    if (!force && get().cutoffStatus && now - lastCutoffFetch < CACHE_TTL_MS) {
+      return get().cutoffStatus;
+    }
     if (!silent && !get().cutoffStatus) {
       set({ isLoadingCutoff: true });
     }
     try {
       const status = await getDailyCutoffStatusAction(date);
-      set({ cutoffStatus: status });
+      set((state) => ({
+        cutoffStatus: status,
+        lastFetched: {
+          ...state.lastFetched,
+          cutoffStatus: { ...state.lastFetched.cutoffStatus, [date]: Date.now() },
+        },
+      }));
       return status;
     } catch (err) {
       console.error("fetchCutoffStatus error:", err);
@@ -225,28 +320,38 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     try {
       const res = await toggleDailyCutoffAction(date, lock);
       if (res.success) {
+        const payload = {
+          date,
+          isLocked: lock,
+          isManual: true,
+          manualStatus: (lock ? "LOCKED" : "OPEN") as "LOCKED" | "OPEN",
+          message:
+            res.message ||
+            (lock
+              ? "Hệ thống đã được Quản trị viên chủ động khóa sổ nhận đơn."
+              : "Hệ thống đang mở nhận đơn (Admin đã mở lại nhận đơn)."),
+        };
+
         // Cập nhật ngay local state
         set((state) => ({
           cutoffStatus: state.cutoffStatus
             ? {
                 ...state.cutoffStatus,
-                isLocked: lock,
-                isManual: true,
-                manualStatus: lock ? "LOCKED" : "OPEN",
-                message: res.message || (lock ? "Đã khóa sổ nhận đơn." : "Đang mở nhận đơn."),
+                ...payload,
               }
-            : {
-                date,
-                isLocked: lock,
-                isManual: true,
-                manualStatus: lock ? "LOCKED" : "OPEN",
-                message: res.message || "",
-              },
+            : payload,
         }));
+
+        // Broadcast sự kiện Realtime tức thì
+        broadcastRealtimeEvent({
+          type: "CUTOFF_STATUS_CHANGED",
+          payload,
+        });
+
         // Refresh cutoff status & order summary in background
         await Promise.allSettled([
-          get().fetchCutoffStatus(date, true),
-          get().fetchOrderSummary(date, true),
+          get().fetchCutoffStatus(date, true, true),
+          get().fetchOrderSummary(date, true, true),
         ]);
       }
       return res;
@@ -261,13 +366,14 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   refreshAllAdminData: async (date, options) => {
     const targetDate = date || get().selectedDate;
     const silent = options?.silent ?? true;
+    const force = options?.force ?? false;
     await Promise.allSettled([
-      get().fetchCategories(silent),
-      get().fetchLibraryDishes(undefined, silent),
-      get().fetchDailyMenu(targetDate, silent),
-      get().fetchOrderSummary(targetDate, silent),
-      get().fetchCutoffStatus(targetDate, silent),
-      get().fetchPaymentRequests(undefined, silent),
+      get().fetchCategories(silent, force),
+      get().fetchLibraryDishes(undefined, silent, force),
+      get().fetchDailyMenu(targetDate, silent, force),
+      get().fetchOrderSummary(targetDate, silent, force),
+      get().fetchCutoffStatus(targetDate, silent, force),
+      get().fetchPaymentRequests(undefined, silent, force),
     ]);
   },
 

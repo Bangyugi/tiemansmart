@@ -62,14 +62,9 @@ export function KitchenForecastModal({
                 <ChefHat className="w-5 h-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-extrabold text-base leading-tight">
-                    AI Dự Báo Nhu Cầu Bếp & Khẩu Phần
-                  </h3>
-                  <span className="text-[9px] bg-white/20 text-white font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    Gemini Flash
-                  </span>
-                </div>
+                <h3 className="font-extrabold text-base leading-tight">
+                  AI Dự Báo Nhu Cầu Bếp & Khẩu Phần
+                </h3>
                 <p className="text-xs text-emerald-100/80">
                   Phân tích lịch sử 30 ngày & tối ưu hóa nguyên liệu nhà bếp
                 </p>

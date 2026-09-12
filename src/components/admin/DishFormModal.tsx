@@ -47,17 +47,110 @@ export function DishFormModal({
   const [fat, setFat] = useState<number | string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [customTag, setCustomTag] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+
+  const processFile = async (file: File) => {
+    if (!file) return;
+
+    const validExts = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.jfif', '.avif', '.svg'];
+    const hasValidExt = validExts.some((ext) => file.name.toLowerCase().endsWith(ext));
+    const isImage = file.type.startsWith('image/') || hasValidExt;
+
+    if (!isImage) {
+      setUploadError('Vui lòng chọn tệp tin hình ảnh (PNG, JPG, JPEG, WEBP, GIF).');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError('Kích thước tệp quá lớn. Vui lòng chọn ảnh dưới 5MB.');
+      return;
+    }
+
+    // Instant local preview
+    const localPreviewUrl = URL.createObjectURL(file);
+    setImageUrl(localPreviewUrl);
+    setUploadingImage(true);
+    setUploadError('');
+    setErrorMsg('');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      let publicUrl = '';
+      try {
+        const apiRes = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        const apiData = await apiRes.json();
+        if (apiData.success && apiData.publicUrl) {
+          publicUrl = apiData.publicUrl;
+        } else {
+          throw new Error(apiData.error || 'API upload error');
+        }
+      } catch {
+        // Fallback to Server Action
+        const actionRes = await uploadDishImageAction(formData);
+        if (actionRes.success && actionRes.publicUrl) {
+          publicUrl = actionRes.publicUrl;
+        } else {
+          throw new Error(actionRes.error || 'Không thể tải ảnh lên.');
+        }
+      }
+
+      if (publicUrl) {
+        setImageUrl(publicUrl);
+      }
+    } catch (err: any) {
+      console.error('[Upload Error]:', err);
+      setUploadError(err.message || 'Không thể tải ảnh lên kho lưu trữ.');
+      setImageUrl('');
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      processFile(file);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processFile(file);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
 
   useEffect(() => {
     if (initialDish) {
       setName(initialDish.name || '');
       setCategoryId(initialDish.categoryId || (categories[0]?.id ?? ''));
-      setPrice(initialDish.price || '');
+      setPrice(initialDish.price ?? '');
       setDescription(initialDish.description || '');
-      setCalories(initialDish.calories || '');
-      setProtein(initialDish.protein || '');
-      setCarbs(initialDish.carbs || '');
-      setFat(initialDish.fat || '');
+      setCalories(initialDish.calories ?? '');
+      setProtein(initialDish.protein ?? '');
+      setCarbs(initialDish.carbs ?? '');
+      setFat(initialDish.fat ?? '');
       setSelectedTags(initialDish.tags || []);
       setImageUrl(initialDish.imageUrl || '');
     } else {
@@ -73,6 +166,7 @@ export function DishFormModal({
       setImageUrl('');
     }
     setErrorMsg('');
+    setUploadError('');
   }, [initialDish, categories, isOpen]);
 
   if (!isOpen) return null;
@@ -96,35 +190,6 @@ export function DishFormModal({
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('Kích thước tệp quá lớn. Vui lòng chọn ảnh dưới 5MB.');
-      return;
-    }
-
-    setUploadingImage(true);
-    setErrorMsg('');
-
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const res = await uploadDishImageAction(formData);
-      if (res.success && res.publicUrl) {
-        setImageUrl(res.publicUrl);
-      } else {
-        setErrorMsg(res.error || 'Không thể tải ảnh lên. Vui lòng thử lại.');
-      }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Lỗi khi tải ảnh.');
-    } finally {
-      setUploadingImage(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
@@ -138,6 +203,16 @@ export function DishFormModal({
     const numPrice = Number(price);
     if (isNaN(numPrice) || numPrice <= 0) {
       setErrorMsg('Giá bán phải là số hợp lệ lớn hơn 0.');
+      return;
+    }
+
+    if (uploadingImage) {
+      setErrorMsg('Hình ảnh đang được tải lên. Vui lòng đợi trong giây lát...');
+      return;
+    }
+
+    if (imageUrl.startsWith('blob:')) {
+      setErrorMsg('Hình ảnh chưa được tải lên máy chủ hoàn tất. Vui lòng thử tải lại ảnh.');
       return;
     }
 
@@ -217,7 +292,7 @@ export function DishFormModal({
             </div>
           )}
 
-          {/* Row 1: Name & Category */}
+            {/* Row 1: Name & Category */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-on-surface mb-1.5">
@@ -227,7 +302,7 @@ export function DishFormModal({
                 type="text"
                 required
                 placeholder="VD: Cơm Gà Xối Mỡ, Bento Cá Hồi..."
-                value={name}
+                value={name ?? ''}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl px-3.5 py-2.5 text-xs text-on-surface font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
               />
@@ -238,7 +313,7 @@ export function DishFormModal({
                 Danh mục món <span className="text-error-custom">*</span>
               </label>
               <select
-                value={categoryId}
+                value={categoryId ?? ''}
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl px-3.5 py-2.5 text-xs text-on-surface font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
               >
@@ -264,7 +339,7 @@ export function DishFormModal({
                   min="0"
                   step="1000"
                   placeholder="VD: 55000"
-                  value={price}
+                  value={price ?? ''}
                   onChange={(e) => setPrice(e.target.value)}
                   className="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl px-3.5 py-2.5 text-xs text-on-surface font-semibold focus:outline-none focus:border-primary focus:bg-white transition-all pr-10"
                 />
@@ -278,7 +353,7 @@ export function DishFormModal({
                 type="number"
                 min="0"
                 placeholder="VD: 450"
-                value={calories}
+                value={calories ?? ''}
                 onChange={(e) => setCalories(e.target.value)}
                 className="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl px-3.5 py-2.5 text-xs text-on-surface font-medium focus:outline-none focus:border-primary focus:bg-white transition-all"
               />
@@ -298,7 +373,7 @@ export function DishFormModal({
                   min="0"
                   step="0.1"
                   placeholder="VD: 35"
-                  value={protein}
+                  value={protein ?? ''}
                   onChange={(e) => setProtein(e.target.value)}
                   className="w-full bg-white border border-outline-variant/25 rounded-lg px-2.5 py-1.5 text-xs text-on-surface font-medium focus:outline-none focus:border-primary"
                 />
@@ -310,7 +385,7 @@ export function DishFormModal({
                   min="0"
                   step="0.1"
                   placeholder="VD: 50"
-                  value={carbs}
+                  value={carbs ?? ''}
                   onChange={(e) => setCarbs(e.target.value)}
                   className="w-full bg-white border border-outline-variant/25 rounded-lg px-2.5 py-1.5 text-xs text-on-surface font-medium focus:outline-none focus:border-primary"
                 />
@@ -322,7 +397,7 @@ export function DishFormModal({
                   min="0"
                   step="0.1"
                   placeholder="VD: 12"
-                  value={fat}
+                  value={fat ?? ''}
                   onChange={(e) => setFat(e.target.value)}
                   className="w-full bg-white border border-outline-variant/25 rounded-lg px-2.5 py-1.5 text-xs text-on-surface font-medium focus:outline-none focus:border-primary"
                 />
@@ -336,7 +411,7 @@ export function DishFormModal({
             <textarea
               rows={2}
               placeholder="VD: Đùi gà xối mỡ màng đùi giòn rụm, ăn kèm cơm hồng ngọc thơm dẻo, dưa leo chua ngọt..."
-              value={description}
+              value={description ?? ''}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl p-3 text-xs text-on-surface font-medium focus:outline-none focus:border-primary focus:bg-white transition-all resize-none"
             />
@@ -367,7 +442,7 @@ export function DishFormModal({
             <input
               type="text"
               placeholder="Nhập thẻ tùy chỉnh rồi nhấn Enter..."
-              value={customTag}
+              value={customTag ?? ''}
               onChange={(e) => setCustomTag(e.target.value)}
               onKeyDown={handleAddCustomTag}
               className="w-full bg-surface-container-low border border-outline-variant/25 rounded-lg px-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary"
@@ -405,68 +480,133 @@ export function DishFormModal({
             </div>
 
             {imageMode === 'url' ? (
-              <input
-                type="url"
-                placeholder="https://example.com/images/dish.jpg"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                className="w-full bg-white border border-outline-variant/30 rounded-xl px-3.5 py-2 text-xs text-on-surface font-medium focus:outline-none focus:border-primary"
-              />
+              <div className="space-y-2">
+                <input
+                  key="dish-image-url-input"
+                  type="url"
+                  placeholder="https://example.com/images/dish.jpg"
+                  value={imageUrl ?? ''}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  className="w-full bg-white border border-outline-variant/30 rounded-xl px-3.5 py-2 text-xs text-on-surface font-medium focus:outline-none focus:border-primary"
+                />
+                {imageUrl && (
+                  <div className="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-outline-variant/20">
+                    <div className="w-12 h-12 rounded-lg overflow-hidden bg-slate-100 border border-outline-variant/20 shrink-0">
+                      <img
+                        src={imageUrl}
+                        alt="Xem trước"
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-[11px] font-bold text-on-surface block truncate">Ảnh xem trước từ URL</span>
+                      <span className="text-[10px] text-outline font-mono truncate block">{imageUrl}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl('')}
+                      className="text-xs font-bold text-error-custom hover:underline px-2"
+                    >
+                      Xóa
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <div>
                 <input
+                  key="dish-image-file-input"
                   type="file"
                   ref={fileInputRef}
-                  accept="image/png, image/jpeg, image/webp"
+                  accept="image/png, image/jpeg, image/jpg, image/webp, image/gif"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
-                <button
-                  type="button"
-                  disabled={uploadingImage}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full border-2 border-dashed border-outline-variant/40 hover:border-primary/50 bg-white rounded-xl p-4 flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  {uploadingImage ? (
-                    <>
-                      <Loader2 className="w-5 h-5 text-primary animate-spin" />
-                      <span className="text-xs font-semibold text-outline">Đang tải ảnh lên Supabase Storage...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Upload className="w-5 h-5 text-primary" />
-                      <span className="text-xs font-bold text-on-surface">Bấm để chọn file ảnh từ thiết bị</span>
-                      <span className="text-[10px] text-outline">Hỗ trợ JPG, PNG, WEBP tối đa 5MB</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
 
-            {/* Live Image Preview */}
-            {imageUrl && (
-              <div className="flex items-center gap-3 pt-2 border-t border-outline-variant/15">
-                <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 border border-outline-variant/30 shrink-0">
-                  <img
-                    src={imageUrl}
-                    alt="Xem trước"
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <span className="text-[11px] font-bold text-on-surface block truncate">Ảnh xem trước</span>
-                  <span className="text-[10px] text-outline font-mono truncate block">{imageUrl}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setImageUrl('')}
-                  className="text-xs font-bold text-error-custom hover:underline"
-                >
-                  Xóa ảnh
-                </button>
+                {imageUrl ? (
+                  <div className="relative bg-white rounded-xl border border-primary/30 p-3 flex items-center justify-between gap-3 shadow-xs">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 border border-outline-variant/30 shrink-0">
+                        <img
+                          src={imageUrl}
+                          alt="Ảnh món ăn đã tải"
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary">
+                            ✓ Đã tải ảnh lên
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-outline font-mono truncate max-w-[280px]">
+                          {imageUrl.split('/').pop()}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={uploadingImage}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-3 py-1.5 bg-surface-container-high/60 hover:bg-surface-container-high text-on-surface text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
+                      >
+                        Đổi ảnh khác
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setImageUrl('')}
+                        className="px-3 py-1.5 bg-error-container/20 hover:bg-error-container/40 text-error-custom text-[11px] font-bold rounded-lg transition-colors cursor-pointer"
+                      >
+                        Xóa ảnh
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => !uploadingImage && fileInputRef.current?.click()}
+                    className={`w-full border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      isDragging
+                        ? 'border-primary bg-primary/5 scale-[1.01]'
+                        : 'border-outline-variant/40 hover:border-primary/50 bg-white'
+                    }`}
+                  >
+                    {uploadingImage ? (
+                      <>
+                        <Loader2 className="w-6 h-6 text-primary animate-spin mb-1" />
+                        <span className="text-xs font-bold text-primary">Đang tải ảnh lên kho lưu trữ...</span>
+                        <span className="text-[10px] text-outline">Vui lòng chờ trong giây lát</span>
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center mb-0.5">
+                          <Upload className="w-5 h-5" />
+                        </div>
+                        <span className="text-xs font-bold text-on-surface">
+                          {isDragging ? 'Thả file ảnh vào đây' : 'Bấm để chọn file ảnh hoặc kéo thả vào đây'}
+                        </span>
+                        <span className="text-[10px] text-outline">Hỗ trợ JPG, PNG, WEBP, GIF tối đa 5MB</span>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {uploadError && (
+                  <div className="mt-2 p-2.5 bg-error-container/20 border border-error-custom/30 text-error-custom text-[11px] font-semibold rounded-lg flex items-center gap-1.5 animate-in fade-in">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>

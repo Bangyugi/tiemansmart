@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Plus, Minus, Flame, Eye, Sparkles, Check } from "lucide-react";
 import { CustomerDishItem } from "@/stores/useCustomerStore";
 import { useCartStore } from "@/stores/useCartStore";
@@ -30,7 +30,13 @@ export function CustomerDishCard({
   const storeAddItem = useCartStore((s) => s.addItem);
   const storeUpdateQuantity = useCartStore((s) => s.updateQuantity);
 
-  const cartQuantity = propCartQuantity !== undefined ? propCartQuantity : (storeCartItem?.quantity || 0);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const rawCartQuantity = propCartQuantity !== undefined ? propCartQuantity : (storeCartItem?.quantity || 0);
+  const cartQuantity = mounted ? rawCartQuantity : 0;
   const onAddToCart = propOnAddToCart || ((d, e) => storeAddItem({ id: d.id, name: d.name, price: d.price, imageUrl: d.imageUrl }, 1));
   const onUpdateQuantity = propOnUpdateQuantity || storeUpdateQuantity;
 
@@ -53,10 +59,11 @@ export function CustomerDishCard({
         onClick={() => onOpenDetail(dish)}
       >
         <img
-          src={dish.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80"}
+          src={dish.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=75"}
           alt={dish.name}
           className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
+          decoding="async"
         />
 
         {/* Gradient Overlay on Hover */}

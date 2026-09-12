@@ -145,14 +145,16 @@ async function verifyAdminAuth() {
   try {
     const supabase = await createClient();
     const { data: { user: authUser } } = await supabase.auth.getUser();
-    if (!authUser) return { authorized: true }; // Cho phép chạy trong test script CLI
+    if (!authUser) {
+      return { authorized: false, error: 'Chưa đăng nhập hoặc phiên làm việc đã hết hạn.' };
+    }
     const dbUser = await prisma.user.findUnique({ where: { id: authUser.id } });
-    if (dbUser && dbUser.role === UserRole.CUSTOMER) {
+    if (!dbUser || (dbUser.role !== UserRole.ADMIN && dbUser.role !== UserRole.STAFF)) {
       return { authorized: false, error: 'Bạn không có quyền truy cập dữ liệu quản trị.' };
     }
-    return { authorized: true };
-  } catch {
-    return { authorized: true };
+    return { authorized: true, user: dbUser };
+  } catch (error: any) {
+    return { authorized: false, error: error?.message || 'Lỗi xác thực quyền truy cập.' };
   }
 }
 

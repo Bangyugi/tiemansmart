@@ -1,9 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { supabaseResponse, user } = await updateSession(request)
   const path = request.nextUrl.pathname
+
+  // Bỏ qua các API route (API handler tự quản lý auth hoặc cho phép guest)
+  if (path.startsWith('/api/')) {
+    return supabaseResponse
+  }
 
   const isPublicPath =
     path === '/' ||
@@ -12,7 +17,12 @@ export async function middleware(request: NextRequest) {
     path === '/forgot-password' ||
     path === '/reset-password' ||
     path === '/unauthorized' ||
-    path.startsWith('/auth/callback')
+    path === '/blocked' ||
+    path === '/robots.txt' ||
+    path === '/manifest.json' ||
+    path === '/sitemap.xml' ||
+    path.startsWith('/auth/callback') ||
+    path.startsWith('/auth/signout')
 
   // Helper function to redirect while preserving Supabase session cookies
   const redirectWithCookies = (targetPath: string) => {
@@ -36,6 +46,11 @@ export async function middleware(request: NextRequest) {
     const status = metadata.status || 'ACTIVE'
     const onboarded = metadata.onboarded === true
 
+    // Miễn trừ redirect đối với callback và logout
+    if (path.startsWith('/auth/')) {
+      return supabaseResponse
+    }
+
     // 2. Suspended users -> redirect to /blocked
     if (status === 'SUSPENDED' && path !== '/blocked') {
       return redirectWithCookies('/blocked')
@@ -56,8 +71,8 @@ export async function middleware(request: NextRequest) {
       return redirectWithCookies(role === 'ADMIN' ? '/admin' : '/customer')
     }
 
-    // 6. Logged in users trying to access login/register -> redirect to dashboard
-    if (path === '/login' || path === '/register') {
+    // 6. Logged in users trying to access login/register/root -> redirect to dashboard
+    if (path === '/' || path === '/login' || path === '/register') {
       return redirectWithCookies(role === 'ADMIN' ? '/admin' : '/customer')
     }
 
@@ -76,7 +91,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|ico)$).*)',
   ],
 }
-

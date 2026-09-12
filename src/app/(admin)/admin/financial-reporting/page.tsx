@@ -42,7 +42,7 @@ export default function AdminFinancialReportingPage() {
   const [successToast, setSuccessToast] = useState("");
 
   const loadFinancialReport = async (monthYear: string, isSilent = false) => {
-    if (!isSilent && !reportData) setIsLoading(true);
+    if (!isSilent) setIsLoading(true);
     try {
       const res = await getAdminFinancialReportAction(monthYear);
       if (res.success && res.data) {
